@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { purgeCloudflareCache } from '@/lib/cloudflareCache';
+import { purgeBlogCache } from '@/lib/cloudflareCache';
 import connectToDatabase from '@/lib/db';
 import Blog from '@/models/Blog';
 import { auth } from '@/auth';
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       revalidatePath('/');
       revalidatePath('/blog');
       revalidateTag('blogs', 'max');
-      await purgeCloudflareCache().catch(() => {});
+      await purgeBlogCache(blog?.slug).catch(() => {});
     } catch (revalidateError) {
       console.error('[Admin Blog Create revalidatePath] error:', revalidateError);
     }

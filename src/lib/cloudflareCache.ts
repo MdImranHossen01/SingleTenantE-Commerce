@@ -1,10 +1,10 @@
 /**
  * Cloudflare Edge Cache Purge Utility
- * Automatically clears Cloudflare Cache when products, banners, blogs, or settings change.
+ * Supports both full-zone purge (for global settings/categories/brands)
+ * and surgical URL-only purge (for products, blogs, banners, landing pages).
  * Reads credentials strictly from environment variables:
  * - process.env.CLOUDFLARE_ZONE_ID
  * - process.env.CLOUDFLARE_API_TOKEN
- * Safe, asynchronous, non-blocking, and never crashes the API caller.
  */
 
 interface CloudflarePurgeOptions {
@@ -18,7 +18,6 @@ export async function purgeCloudflareCache(options?: CloudflarePurgeOptions): Pr
   const apiToken = options?.apiToken || process.env.CLOUDFLARE_API_TOKEN;
 
   if (!zoneId || !apiToken) {
-    // If not configured in environment, safely do nothing
     return;
   }
 
@@ -41,7 +40,8 @@ export async function purgeCloudflareCache(options?: CloudflarePurgeOptions): Pr
     const data = (await response.json().catch(() => null)) as any;
 
     if (response.ok && data?.success) {
-      console.log(`[Cloudflare Purge] Successfully purged cache for zone: ${zoneId.slice(0, 6)}...`);
+      const mode = payload.files ? `${payload.files.length} URL(s)` : 'everything';
+      console.log(`[Cloudflare Purge] Successfully purged ${mode} for zone: ${zoneId.slice(0, 6)}...`);
     } else {
       console.warn(`[Cloudflare Purge] Warning from Cloudflare API:`, data?.errors || data);
     }
@@ -50,3 +50,149 @@ export async function purgeCloudflareCache(options?: CloudflarePurgeOptions): Pr
   }
 }
 
+export function getMotherOrigins(): string[] {
+  const origins = new Set<string>();
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || '')
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/\/+$/, '');
+
+  if (siteUrl && /^https?:\/\//.test(siteUrl)) {
+    origins.add(siteUrl);
+    try {
+      const parsed = new URL(siteUrl);
+      const bareHost = parsed.hostname.replace(/^www\./, '');
+      origins.add(`${parsed.protocol}//${bareHost}`);
+      origins.add(`${parsed.protocol}//www.${bareHost}`);
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  if (rootDomain) {
+    origins.add(`https://${rootDomain}`);
+    origins.add(`https://www.${rootDomain}`);
+  }
+  return Array.from(origins);
+}
+
+export async function purgePathsForOrigins(origins: string[], paths: string[]): Promise<void> {
+  const cleanOrigins = Array.from(
+    new Set((origins || []).map((o) => String(o || '').trim().replace(/\/+$/, '')).filter((o) => /^https?:\/\//.test(o)))
+  );
+  const cleanPaths = Array.from(
+    new Set((paths || []).map((p) => (String(p || '').startsWith('/') ? String(p) : `/${p}`)).filter(Boolean))
+  );
+
+  if (cleanOrigins.length === 0 || cleanPaths.length === 0) return;
+
+  const files: string[] = [];
+  for (const origin of cleanOrigins) {
+    for (const p of cleanPaths) {
+      files.push(`${origin}${p}`);
+    }
+  }
+
+  for (let i = 0; i < files.length; i += 30) {
+    await purgeCloudflareCache({ files: files.slice(i, i + 30) }).catch(() => {});
+  }
+}
+
+export async function purgeOutOfStockProductUrls(
+  slugs: string[],
+  options?: { extraOrigins?: string[] }
+): Promise<void> {
+  const cleanSlugs = Array.from(new Set((slugs || []).map((s) => String(s || '').trim()).filter(Boolean)));
+  if (cleanSlugs.length === 0) return;
+
+  const origins = [...getMotherOrigins(), ...(options?.extraOrigins || [])];
+  const paths = cleanSlugs.map((slug) => `/product/${slug}`);
+  await purgePathsForOrigins(origins, paths);
+}
+
+export async function purgeProductCache(params: {
+  productId?: string;
+  slug?: string;
+  categorySlugs?: string[];
+}): Promise<void> {
+  const categorySlugSet = new Set<string>((params.categorySlugs || []).filter(Boolean));
+  let resolvedSlug = params.slug ? String(params.slug).trim() : '';
+  let resolvedBrandSlug = '';
+
+  if (params.productId || resolvedSlug) {
+    try {
+      const [{ default: Product }, { default: Category }] = await Promise.all([
+        import('@/models/Product'),
+        import('@/models/Category'),
+      ]);
+
+      const query = params.productId ? { _id: params.productId } : { slug: resolvedSlug };
+      const productDoc = await Product.findOne(query)
+        .select('slug categories brand')
+        .populate('categories', 'slug parentCategory')
+        .populate('brand', 'slug')
+        .lean() as any;
+
+      if (productDoc) {
+        if (!resolvedSlug && productDoc.slug) resolvedSlug = String(productDoc.slug).trim();
+        if (productDoc.brand?.slug) resolvedBrandSlug = String(productDoc.brand.slug).trim();
+        if (Array.isArray(productDoc.categories)) {
+          const parentIds = new Set<string>();
+          for (const cat of productDoc.categories) {
+            if (cat?.slug) categorySlugSet.add(String(cat.slug).trim());
+            if (cat?.parentCategory) parentIds.add(cat.parentCategory.toString());
+          }
+          if (parentIds.size > 0) {
+            const parentCats = await Category.find({ _id: { $in: Array.from(parentIds) } })
+              .select('slug parentCategory')
+              .lean() as any[];
+            const grandParentIds = new Set<string>();
+            for (const pc of parentCats) {
+              if (pc?.slug) categorySlugSet.add(String(pc.slug).trim());
+              if (pc?.parentCategory) grandParentIds.add(pc.parentCategory.toString());
+            }
+            if (grandParentIds.size > 0) {
+              const grandParents = await Category.find({ _id: { $in: Array.from(grandParentIds) } })
+                .select('slug')
+                .lean() as any[];
+              for (const gp of grandParents) {
+                if (gp?.slug) categorySlugSet.add(String(gp.slug).trim());
+              }
+            }
+          }
+        }
+      }
+    } catch (lookupErr) {
+      console.warn('[Cloudflare Purge] SingleTenant product lookup warning:', lookupErr);
+    }
+  }
+
+  const paths = ['/', '/shop', ...Array.from({ length: 30 }, (_, i) => `/shop?page=${i + 1}`)];
+  if (resolvedSlug) paths.push(`/product/${resolvedSlug}`);
+  for (const cSlug of categorySlugSet) {
+    if (cSlug) paths.push(`/shop?category=${encodeURIComponent(cSlug)}`);
+  }
+  if (resolvedBrandSlug) {
+    paths.push(`/shop?brand=${encodeURIComponent(resolvedBrandSlug)}`);
+  }
+  await purgePathsForOrigins(getMotherOrigins(), paths);
+}
+
+export async function purgeBlogCache(slug?: string): Promise<void> {
+  const blogPages = Array.from({ length: 30 }, (_, i) => `/blog?page=${i + 1}`);
+  const paths = ['/', '/blog', ...blogPages];
+  if (slug) {
+    paths.push(`/blog/${slug}`);
+  }
+  await purgePathsForOrigins(getMotherOrigins(), paths);
+}
+
+export async function purgeHomeCache(): Promise<void> {
+  await purgePathsForOrigins(getMotherOrigins(), ['/']);
+}
+
+export async function purgeLandingPageCache(slug?: string): Promise<void> {
+  if (!slug) return;
+  await purgePathsForOrigins(getMotherOrigins(), [`/lp/${slug}`]);
+}

@@ -4,7 +4,7 @@ import connectToDatabase from '@/lib/db';
 import Banner from '@/models/Banner';
 import { auth } from '@/auth';
 import mongoose from 'mongoose';
-import { purgeCloudflareCache } from '@/lib/cloudflareCache';
+import { purgeHomeCache } from '@/lib/cloudflareCache';
 
 export async function PUT(
   req: NextRequest,
@@ -50,7 +50,7 @@ export async function PUT(
     revalidateTag('banners', 'max');
     revalidatePath('/', 'layout');
     revalidatePath('/', 'page');
-    await purgeCloudflareCache().catch(() => {});
+    await purgeHomeCache().catch(() => {});
 
     return NextResponse.json(banner);
   } catch (error) {
@@ -85,7 +85,7 @@ export async function DELETE(
     revalidateTag('banners', 'max');
     revalidatePath('/', 'layout');
     revalidatePath('/', 'page');
-    await purgeCloudflareCache().catch(() => {});
+    await purgeHomeCache().catch(() => {});
 
     return NextResponse.json({ message: 'Banner deleted successfully' });
   } catch (error) {
