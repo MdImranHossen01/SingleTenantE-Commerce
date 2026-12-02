@@ -15,7 +15,7 @@ import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { generateOrganizationSchema } from "@/lib/seo";
 import FacebookPixel from "./components/FacebookPixel";
 import TikTokPixel from "./components/TikTokPixel";
-import { getCachedSettings, getCachedCategories } from "@/lib/data-fetching";
+import { getCachedSettings, getCachedCategories, getCachedBrands } from "@/lib/data-fetching";
 
 
 const geistSans = Geist({
@@ -153,13 +153,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [rawSettings, cachedCategories] = await Promise.all([
+  const [rawSettings, cachedCategories, cachedBrands] = await Promise.all([
     getCachedSettings(),
     getCachedCategories(),
+    getCachedBrands(),
   ]);
   const settings = rawSettings
-    ? { ...rawSettings, categories: cachedCategories || [] }
-    : { categories: cachedCategories || [] };
+    ? { ...rawSettings, categories: cachedCategories || [], brands: cachedBrands || [] }
+    : { categories: cachedCategories || [], brands: cachedBrands || [] };
 
   let jsonLd = null;
   try {

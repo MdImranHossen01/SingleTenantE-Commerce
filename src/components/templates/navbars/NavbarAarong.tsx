@@ -78,12 +78,11 @@ export default function NavbarAarong() {
   const wishlistCount = wishlistItems.length;
   const settings = useSettings();
 
-  const settingsBrands = (settings as any)?.brands;
   const [categories, setCategories] = useState<any[]>(() =>
     (settings?.categories || []).filter((c: any) => c.isActive !== false)
   );
   const [brands, setBrands] = useState<any[]>(() =>
-    Array.isArray(settingsBrands) ? settingsBrands.filter((b: any) => b.isActive !== false) : []
+    (settings?.brands || []).filter((b: any) => b.isActive !== false)
   );
   const [profile, setProfile] = useState<any>(null);
 
@@ -108,17 +107,16 @@ export default function NavbarAarong() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Fetch categories & brands
+  // Sync categories & brands from cached SSR settings (0 client API calls on storefront)
   useEffect(() => {
-    const settingsCats = settings?.categories;
-    const hasSettingsCats = Array.isArray(settingsCats) && settingsCats.length > 0;
-    const hasSettingsBrands = Array.isArray(settingsBrands) && settingsBrands.length > 0;
+    const hasSettingsCats = settings?.categories !== undefined;
+    const hasSettingsBrands = settings?.brands !== undefined;
 
-    if (hasSettingsCats && settingsCats) {
-      setCategories(settingsCats.filter((c: any) => c.isActive !== false));
+    if (hasSettingsCats) {
+      setCategories((settings.categories || []).filter((c: any) => c.isActive !== false));
     }
     if (hasSettingsBrands) {
-      setBrands(settingsBrands.filter((b: any) => b.isActive !== false));
+      setBrands((settings.brands || []).filter((b: any) => b.isActive !== false));
     }
     if (hasSettingsCats && hasSettingsBrands) {
       return;
@@ -147,7 +145,7 @@ export default function NavbarAarong() {
     }
     fetchData();
     return () => controller.abort();
-  }, [settings?.categories, settingsBrands]);
+  }, [settings?.categories, settings?.brands]);
 
   // Fetch profile
   useEffect(() => {

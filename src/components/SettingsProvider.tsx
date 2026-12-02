@@ -7,6 +7,7 @@ interface SettingsContextType {
   logoUrl?: string;
   marqueeText?: string;
   categories?: any[];
+  brands?: any[];
   freeDeliveryThreshold?: number;
   deliveryChargeInsideDhaka?: number;
   deliveryChargeOutsideDhaka?: number;
