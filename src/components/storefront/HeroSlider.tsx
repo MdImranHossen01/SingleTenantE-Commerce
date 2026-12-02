@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
@@ -9,7 +9,6 @@ import {
   Plus,
   Edit,
   Trash2,
-  Link as LinkIcon,
   Loader2,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -96,7 +95,6 @@ export function HeroSlider({
   // Dialog & Form State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
-  const [focusLinkField, setFocusLinkField] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [formImage, setFormImage] = useState('');
@@ -108,11 +106,8 @@ export function HeroSlider({
   const [formSecondaryBtnLink, setFormSecondaryBtnLink] = useState('');
   const [formOrder, setFormOrder] = useState<number>(1);
 
-  const primaryLinkRef = useRef<HTMLInputElement>(null);
-
-  const populateFormForCreate = (focusLink = false) => {
+  const populateFormForCreate = () => {
     setEditingBannerId(null);
-    setFocusLinkField(focusLink);
     setFormImage('');
     setFormTitle('');
     setFormSubtitle('');
@@ -122,18 +117,10 @@ export function HeroSlider({
     setFormSecondaryBtnLink(isV3 ? '/categories' : '');
     setFormOrder((localBanners?.length || 0) + 1);
     setIsModalOpen(true);
-
-    if (focusLink) {
-      setTimeout(() => {
-        primaryLinkRef.current?.focus();
-        primaryLinkRef.current?.select();
-      }, 120);
-    }
   };
 
-  const populateFormForEdit = (banner: HeroBannerItem, focusLink = false) => {
+  const populateFormForEdit = (banner: HeroBannerItem) => {
     setEditingBannerId(banner._id || null);
-    setFocusLinkField(focusLink);
     setFormImage(banner.image || '');
     setFormTitle(banner.title || '');
     setFormSubtitle(banner.subtitle || '');
@@ -145,13 +132,6 @@ export function HeroSlider({
     setFormSecondaryBtnLink(banner.secondaryBtnLink || '');
     setFormOrder(banner.order ?? 1);
     setIsModalOpen(true);
-
-    if (focusLink) {
-      setTimeout(() => {
-        primaryLinkRef.current?.focus();
-        primaryLinkRef.current?.select();
-      }, 120);
-    }
   };
 
   const handleSaveBanner = async (e: React.FormEvent) => {
@@ -299,7 +279,7 @@ export function HeroSlider({
                   <DropdownMenuItem
                     onClick={(e) => {
                       e.stopPropagation();
-                      populateFormForCreate(false);
+                      populateFormForCreate();
                     }}
                   >
                     <Plus className="mr-2 h-4 w-4" />
@@ -313,27 +293,14 @@ export function HeroSlider({
                 onClick={(e) => {
                   e.stopPropagation();
                   if (targetBanner) {
-                    populateFormForEdit(targetBanner, false);
+                    populateFormForEdit(targetBanner);
                   } else {
-                    populateFormForCreate(false);
+                    populateFormForCreate();
                   }
                 }}
               >
                 <Edit className="mr-2 h-4 w-4" />
-                Update Banner
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (targetBanner) {
-                    populateFormForEdit(targetBanner, true);
-                  } else {
-                    populateFormForCreate(true);
-                  }
-                }}
-              >
-                <LinkIcon className="mr-2 h-4 w-4" />
-                {isImageOnlyHero ? 'Edit Direct Link' : 'Edit Link & Buttons'}
+                Edit Banner
               </DropdownMenuItem>
               {targetBanner?._id && (
                 <>
@@ -388,7 +355,17 @@ export function HeroSlider({
               </div>
               <ImageUpload
                 value={formImage}
-                onUpload={(url) => setFormImage(url)}
+                onUpload={(url, fileName) => {
+                  setFormImage(url);
+                  if (url && fileName && (isImageOnlyHero || !formTitle.trim())) {
+                    const cleanTitle = fileName
+                      .replace(/\.[^/.]+$/, '')
+                      .replace(/[-_]+/g, ' ')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    if (cleanTitle) setFormTitle(cleanTitle);
+                  }
+                }}
                 folder="banners"
                 aspect="banner"
                 className="w-full"
@@ -455,11 +432,9 @@ export function HeroSlider({
                 <Label htmlFor="hero-banner-direct-link">Clickable Direct Link (URL or Path)</Label>
                 <Input
                   id="hero-banner-direct-link"
-                  ref={primaryLinkRef}
                   value={formPrimaryBtnLink}
                   onChange={(e) => setFormPrimaryBtnLink(e.target.value)}
                   placeholder="/shop or /shop?category=organic-food or https://..."
-                  autoFocus={focusLinkField}
                 />
               </div>
             ) : (
@@ -481,11 +456,9 @@ export function HeroSlider({
                   </Label>
                   <Input
                     id="hero-primary-btn-link"
-                    ref={primaryLinkRef}
                     value={formPrimaryBtnLink}
                     onChange={(e) => setFormPrimaryBtnLink(e.target.value)}
                     placeholder="/shop or https://..."
-                    autoFocus={focusLinkField}
                   />
                 </div>
               </div>

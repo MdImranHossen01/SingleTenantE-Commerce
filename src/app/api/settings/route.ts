@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag, revalidatePath } from 'next/cache';
-import { purgeCloudflareCache } from '@/lib/cloudflareCache';
+import { purgeCloudflareCache, purgeHomeCache } from '@/lib/cloudflareCache';
 import connectToDatabase from '@/lib/db';
 import GlobalSettings from '@/models/GlobalSettings';
 import { auth } from '@/auth';
@@ -211,16 +211,27 @@ export async function POST(req: NextRequest) {
       settings = await GlobalSettings.create({ ...allowedBody });
     }
 
-    revalidateTag('settings', 'max');
-    revalidateTag('banners', 'max');
-    revalidateTag('products', 'max');
-    revalidateTag('categories', 'max');
-    revalidateTag('faqs', 'max');
-    revalidatePath('/', 'layout');
-    revalidatePath('/', 'page');
-    revalidatePath('/shop', 'page');
-    revalidatePath('/blog', 'page');
-    await purgeCloudflareCache().catch(() => {});
+    const updatedKeys = Object.keys(allowedBody);
+    const isHomeOnlyUpdate =
+      updatedKeys.length > 0 &&
+      updatedKeys.every((key) => key === 'promoBanners' || key === 'testimonials');
+
+    if (isHomeOnlyUpdate) {
+      revalidateTag('settings', 'max');
+      revalidatePath('/', 'page');
+      await purgeHomeCache().catch(() => {});
+    } else {
+      revalidateTag('settings', 'max');
+      revalidateTag('banners', 'max');
+      revalidateTag('products', 'max');
+      revalidateTag('categories', 'max');
+      revalidateTag('faqs', 'max');
+      revalidatePath('/', 'layout');
+      revalidatePath('/', 'page');
+      revalidatePath('/shop', 'page');
+      revalidatePath('/blog', 'page');
+      await purgeCloudflareCache().catch(() => {});
+    }
 
     // Mask sensitive response data for the return
     const updatedRaw = settings.toObject({ getters: false });

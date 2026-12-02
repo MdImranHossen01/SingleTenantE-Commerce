@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -10,9 +10,7 @@ import {
   MoreVertical,
   Edit,
   Trash2,
-  Link as LinkIcon,
   Plus,
-  RotateCcw,
   Loader2,
   Image as ImageIcon,
 } from 'lucide-react';
@@ -106,26 +104,17 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
 
   // Edit Dialog State
   const [editingSlot, setEditingSlot] = useState<'left' | 'right' | null>(null);
-  const [focusLinkOnly, setFocusLinkOnly] = useState(false);
   const [formImage, setFormImage] = useState('');
   const [formLink, setFormLink] = useState('');
   const [formAlt, setFormAlt] = useState('');
   const [saving, setSaving] = useState(false);
-  const linkInputRef = useRef<HTMLInputElement>(null);
 
-  const openEditModal = (slot: 'left' | 'right', focusLink = false) => {
+  const openEditModal = (slot: 'left' | 'right') => {
     const current = banners[slot];
     setEditingSlot(slot);
-    setFocusLinkOnly(focusLink);
     setFormImage(current.image || '');
     setFormLink(current.link || '/shop');
     setFormAlt(current.alt || (slot === 'left' ? 'Left Promo Banner' : 'Right Promo Banner'));
-    if (focusLink) {
-      setTimeout(() => {
-        linkInputRef.current?.focus();
-        linkInputRef.current?.select();
-      }, 120);
-    }
   };
 
   const persistBanners = async (nextBanners: PromoBannersData, successMessage: string) => {
@@ -210,14 +199,6 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
     await persistBanners(nextBanners, 'Promo banner deleted & cache purged!');
   };
 
-  const handleResetSlot = async (slot: 'left' | 'right') => {
-    const nextBanners: PromoBannersData = {
-      ...banners,
-      [slot]: { ...DEFAULT_PROMO_BANNERS[slot] },
-    };
-    await persistBanners(nextBanners, 'Default promo banner restored!');
-  };
-
   const leftActive = Boolean(banners.left.isActive && banners.left.image);
   const rightActive = Boolean(banners.right.isActive && banners.right.image);
 
@@ -267,46 +248,30 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
                         )}
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-52 rounded-xl z-50">
+                    <DropdownMenuContent align="start" className="w-48 rounded-xl z-50">
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();
-                          openEditModal(key, false);
+                          openEditModal(key);
                         }}
                       >
                         <Edit className="mr-2 h-4 w-4" />
-                        {active ? 'Update Image & Banner' : 'Add Banner Image'}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openEditModal(key, true);
-                        }}
-                      >
-                        <LinkIcon className="mr-2 h-4 w-4" />
-                        {item.link ? 'Edit Direct Link' : 'Add Direct Link'}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleResetSlot(key);
-                        }}
-                      >
-                        <RotateCcw className="mr-2 h-4 w-4" />
-                        Reset to Default
+                        {active ? 'Edit Banner' : 'Add Banner'}
                       </DropdownMenuItem>
                       {active && (
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteSlot(key);
-                          }}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Banner
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteSlot(key);
+                            }}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete Banner
+                          </DropdownMenuItem>
+                        </>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -341,7 +306,7 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => openEditModal(key, false)}
+                    onClick={() => openEditModal(key)}
                     className="gap-1.5"
                   >
                     <Plus className="h-4 w-4" />
@@ -356,7 +321,7 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
 
       {/* Admin Edit / Add Modal */}
       <Dialog open={editingSlot !== null} onOpenChange={(open) => !open && setEditingSlot(null)}>
-        <DialogContent className="sm:max-w-lg rounded-2xl">
+        <DialogContent className="sm:max-w-lg rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingSlot === 'left' ? 'Update Left Promo Banner' : 'Update Right Promo Banner'}
@@ -376,7 +341,17 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
               </div>
               <ImageUpload
                 value={formImage}
-                onUpload={(url) => setFormImage(url)}
+                onUpload={(url, fileName) => {
+                  setFormImage(url);
+                  if (url && fileName) {
+                    const cleanTitle = fileName
+                      .replace(/\.[^/.]+$/, '')
+                      .replace(/[-_]+/g, ' ')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    if (cleanTitle) setFormAlt(cleanTitle);
+                  }
+                }}
                 folder="banners"
                 aspect="video"
                 className="w-full"
@@ -390,11 +365,9 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
               <Label htmlFor="promo-banner-link">Clickable Direct Link (URL or Path)</Label>
               <Input
                 id="promo-banner-link"
-                ref={linkInputRef}
                 value={formLink}
                 onChange={(e) => setFormLink(e.target.value)}
                 placeholder="/shop?category=home-decor or https://..."
-                autoFocus={focusLinkOnly}
               />
               <p className="text-[11px] text-muted-foreground">
                 Example: <code>/shop?category=home-decor</code>, <code>/product/item-slug</code>, or any full URL.

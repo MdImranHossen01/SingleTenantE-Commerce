@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 interface ImageUploadProps {
-  onUpload: (url: string) => void;
+  onUpload: (url: string, fileName?: string) => void;
   value?: string;
   label?: string;
   className?: string;
@@ -81,7 +81,7 @@ export function ImageUpload({
         maxWidthOrHeight: maxDim,
         targetMaxKB: maxKB,
       });
-      onUpload(url);
+      onUpload(url, file.name);
       toast.success('Image uploaded successfully');
     } catch (error: any) {
       toast.error(error.message || 'Failed to upload image');
