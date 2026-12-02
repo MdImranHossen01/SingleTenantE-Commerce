@@ -378,7 +378,8 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
                 value={formImage}
                 onUpload={(url) => setFormImage(url)}
                 folder="banners"
-                className="aspect-[16/10] w-full"
+                aspect="video"
+                className="w-full"
               />
               <p className="text-[11px] text-muted-foreground">
                 Recommended size: <strong>1600×1000px</strong> (or <strong>800×500px</strong>) in <strong>16:10</strong> aspect ratio (WebP format, Max 1MB).

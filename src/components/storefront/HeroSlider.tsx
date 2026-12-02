@@ -372,7 +372,7 @@ export function HeroSlider({
             </DialogTitle>
             <DialogDescription>
               {isAarong
-                ? 'Upload a banner image and set its clickable direct link.'
+                ? 'Upload a 21:9 banner image and set its clickable direct link.'
                 : 'Upload a banner image and configure the text and action buttons.'}
             </DialogDescription>
           </DialogHeader>
@@ -380,18 +380,24 @@ export function HeroSlider({
           <form onSubmit={handleSaveBanner} className="space-y-4">
             {/* 1. Banner Image */}
             <div className="space-y-2">
-              <Label>
-                Banner Image{' '}
-                <span className="text-xs font-normal text-muted-foreground">
-                  ({activeStyle === 'v1' ? '21:9 / 2100×900px recommended' : 'WebP recommended'})
+              <div className="flex items-center justify-between gap-2">
+                <Label>Banner Image</Label>
+                <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                  {activeStyle === 'v1' || isAarong ? '21:9 Ratio • 2100×900px' : 'WebP Recommended'}
                 </span>
-              </Label>
+              </div>
               <ImageUpload
                 value={formImage}
                 onUpload={(url) => setFormImage(url)}
                 folder="banners"
-                className="aspect-[21/9] w-full"
+                aspect="banner"
+                className="w-full"
               />
+              {(activeStyle === 'v1' || isAarong) && (
+                <p className="text-[11px] text-muted-foreground">
+                  Recommended size: <strong>2100×900px</strong> in <strong>21:9</strong> aspect ratio (WebP format, Max 1MB).
+                </p>
+              )}
             </div>
 
             {/* 2. Title / Alt Text */}
