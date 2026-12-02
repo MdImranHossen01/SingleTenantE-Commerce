@@ -40,16 +40,31 @@ import { divisions, bdDivisions, bdLocations } from '@/lib/bd-locations';
 import { Logo } from '@/components/ui/logo';
 
 const registerSchema = z.object({
-  name: z.string().min(2, { message: 'Name must be at least 2 characters' }),
+  name: z
+    .string()
+    .optional()
+    .refine((val) => !val || val.trim().length >= 2, {
+      message: 'Name must be at least 2 characters',
+    }),
   email: z.string().email({ message: 'Invalid email address' }),
-  phone: z.string().min(11, { message: 'Enter a valid mobile number' }),
-  address: z.string().min(5, { message: 'Address is required' }),
-  division: z.string().min(1, { message: 'Division is required' }),
-  district: z.string().min(1, { message: 'District is required' }),
-  thana: z.string().min(1, { message: 'Thana is required' }),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
-  confirmPassword: z.string().min(1, { message: 'Confirm your password' }),
-}).refine((data) => data.password === data.confirmPassword, {
+  phone: z
+    .string()
+    .optional()
+    .refine((val) => !val || val.trim().length >= 11, {
+      message: 'Enter a valid mobile number',
+    }),
+  address: z.string().optional(),
+  division: z.string().optional(),
+  district: z.string().optional(),
+  thana: z.string().optional(),
+  password: z
+    .string()
+    .optional()
+    .refine((val) => !val || val.length >= 6, {
+      message: 'Password must be at least 6 characters',
+    }),
+  confirmPassword: z.string().optional(),
+}).refine((data) => !data.password || data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
 });
@@ -88,7 +103,12 @@ export default function RegisterPage() {  const { t } = useLanguage();
       const { normalizePhoneNumber } = await import('@/lib/utils');
       const payload = {
         ...values,
-        phone: normalizePhoneNumber(values.phone),
+        name: values.name?.trim() || undefined,
+        phone: values.phone?.trim() ? normalizePhoneNumber(values.phone.trim()) : undefined,
+        address: values.address?.trim() || undefined,
+        division: values.division?.trim() || undefined,
+        district: values.district?.trim() || undefined,
+        thana: values.thana?.trim() || undefined,
       };
       const response = await fetch('/api/register', {
         method: 'POST',
@@ -153,7 +173,10 @@ export default function RegisterPage() {  const { t } = useLanguage();
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t('auth.register.full_name') || 'Full Name'}</FormLabel>
+                          <FormLabel>
+                            {t('auth.register.full_name') || 'Full Name'}{' '}
+                            <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+                          </FormLabel>
                           <FormControl>
                             <Input placeholder="John Doe" {...field} disabled={isLoading} className="h-11 focus-visible:ring-primary/20" />
                           </FormControl>
@@ -166,7 +189,10 @@ export default function RegisterPage() {  const { t } = useLanguage();
                       name="phone"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t('auth.register.mobile') || 'Mobile Number'}</FormLabel>
+                          <FormLabel>
+                            {t('auth.register.mobile') || 'Mobile Number'}{' '}
+                            <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+                          </FormLabel>
                           <FormControl>
                             <Input placeholder="017XXXXXXXX" {...field} disabled={isLoading} className="h-11 focus-visible:ring-primary/20" />
                           </FormControl>
@@ -195,7 +221,10 @@ export default function RegisterPage() {  const { t } = useLanguage();
                     name="address"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('auth.register.address') || 'Address Line'}</FormLabel>
+                        <FormLabel>
+                          {t('auth.register.address') || 'Address Line'}{' '}
+                          <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+                        </FormLabel>
                         <FormControl>
                           <Input placeholder="House #, Road #, Area" {...field} disabled={isLoading} className="h-11 focus-visible:ring-primary/20" />
                         </FormControl>
@@ -303,7 +332,10 @@ export default function RegisterPage() {  const { t } = useLanguage();
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('auth.login.password') || 'Password'}</FormLabel>
+                        <FormLabel>
+                          {t('auth.login.password') || 'Password'}{' '}
+                          <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+                        </FormLabel>
                         <FormControl>
                           <div className="relative">
                             <Input
@@ -342,7 +374,10 @@ export default function RegisterPage() {  const { t } = useLanguage();
                     name="confirmPassword"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('auth.register.confirm_password') || 'Confirm Password'}</FormLabel>
+                        <FormLabel>
+                          {t('auth.register.confirm_password') || 'Confirm Password'}{' '}
+                          <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+                        </FormLabel>
                         <FormControl>
                           <div className="relative">
                             <Input

@@ -8,14 +8,16 @@ export async function POST(req: NextRequest) {
   try {
     const { name, email, password, phone, address, division, district, thana } = await req.json();
 
-    if (!password || (!email && !phone)) {
+    if (!email && !phone) {
       return NextResponse.json(
-        { message: 'Password and either email or phone are required.' },
+        { message: 'Email or phone number is required.' },
         { status: 400 }
       );
     }
 
-    if (password.length < 6) {
+    const cleanPassword = typeof password === 'string' && password.length > 0 ? password : undefined;
+
+    if (cleanPassword && cleanPassword.length < 6) {
       return NextResponse.json(
         { message: 'Password must be at least 6 characters long.' },
         { status: 400 }
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
     await connectToDatabase();
 
     const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
-    const cleanPhone = phone ? normalizePhoneNumber(phone) : undefined;
+    const cleanPhone = phone?.trim() ? normalizePhoneNumber(phone.trim()) : undefined;
 
     const query: any[] = [];
     if (normalizedEmail) query.push({ email: normalizedEmail });
@@ -48,16 +50,19 @@ export async function POST(req: NextRequest) {
 
         if (phoneMatches && isGuestAccount && normalizedEmail && !realEmailConflict) {
           // Upgrade guest account → real account (bcrypt manually — updateOne skips pre-save hook)
-          const bcrypt = (await import('bcryptjs')).default;
-          const hashedPassword = await bcrypt.hash(password, 12);
+          let hashedPassword: string | undefined;
+          if (cleanPassword) {
+            const bcrypt = (await import('bcryptjs')).default;
+            hashedPassword = await bcrypt.hash(cleanPassword, 12);
+          }
 
           await User.updateOne(
             { _id: existingUser._id },
             {
               $set: {
                 email: normalizedEmail,
-                password: hashedPassword,
-                ...(name ? { name } : {}),
+                ...(hashedPassword ? { password: hashedPassword } : {}),
+                ...(name?.trim() ? { name: name.trim() } : {}),
               },
             }
           );
@@ -81,23 +86,31 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const bcrypt = (await import('bcryptjs')).default;
-    const hashedPassword = await bcrypt.hash(password, 12);
+    let hashedPassword: string | undefined;
+    if (cleanPassword) {
+      const bcrypt = (await import('bcryptjs')).default;
+      hashedPassword = await bcrypt.hash(cleanPassword, 12);
+    }
+
+    const hasAddress = Boolean(address?.trim() || division?.trim() || district?.trim() || thana?.trim());
+    const userRole = normalizedEmail === 'imranshuvo101@gmail.com' ? 'super_admin' : 'user';
 
     const user = await User.create({
-      name: name || cleanPhone || normalizedEmail || '',
+      name: name?.trim() || cleanPhone || normalizedEmail?.split('@')[0] || '',
       email: normalizedEmail,
-      password: hashedPassword,
-      phone: cleanPhone,
-      addresses: [{
-        street: address,
-        division: division,
-        state: district,
-        city: thana,
-        country: 'Bangladesh',
-        isDefault: true
-      }],
-      role: 'user',
+      ...(hashedPassword ? { password: hashedPassword } : {}),
+      ...(cleanPhone ? { phone: cleanPhone } : {}),
+      addresses: hasAddress
+        ? [{
+            street: address?.trim() || '',
+            division: division?.trim() || '',
+            state: district?.trim() || '',
+            city: thana?.trim() || '',
+            country: 'Bangladesh',
+            isDefault: true,
+          }]
+        : [],
+      role: userRole,
     });
 
     return NextResponse.json(

