@@ -151,7 +151,7 @@ export default function FooterAarong() {
                <LanguageToggle />
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-sm">
-              {t('store.footer.description')}
+              {settings?.footerDescription?.trim() || t('store.footer.description')}
             </p>
             <div className="space-y-3 pt-2 text-xs">
               {settings?.contact?.address && (

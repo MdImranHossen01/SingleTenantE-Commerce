@@ -18,6 +18,7 @@ export interface IGlobalSettings extends Document {
     whatsapp?: string;
   };
   marqueeText?: string;
+  footerDescription?: string;
   freeDeliveryThreshold?: number;
   deliveryChargeInsideDhaka?: number;
   deliveryChargeOutsideDhaka?: number;
@@ -145,6 +146,7 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     logoUrl: { type: String, default: '/logo.webp' },
     socialLinks: { type: Object, default: {} },
     marqueeText: { type: String },
+    footerDescription: { type: String, default: '' },
     freeDeliveryThreshold: { type: Number, default: 0 },
     deliveryChargeInsideDhaka: { type: Number, default: 60 },
     deliveryChargeOutsideDhaka: { type: Number, default: 120 },

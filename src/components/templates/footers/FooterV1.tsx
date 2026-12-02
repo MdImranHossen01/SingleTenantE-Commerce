@@ -129,7 +129,7 @@ export default function FooterV1() {
               <LanguageToggle />
             </div>
             <p className="text-sm text-muted-foreground w-full md:w-4/5">
-              {t('store.footer.description')}
+              {settings?.footerDescription?.trim() || t('store.footer.description')}
             </p>
 
             {/* PWA Download App Button */}

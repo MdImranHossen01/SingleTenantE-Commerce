@@ -6,6 +6,7 @@ interface SettingsContextType {
   brandName?: string;
   logoUrl?: string;
   marqueeText?: string;
+  footerDescription?: string;
   categories?: any[];
   brands?: any[];
   freeDeliveryThreshold?: number;

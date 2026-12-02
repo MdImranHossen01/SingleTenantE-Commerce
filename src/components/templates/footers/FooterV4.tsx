@@ -47,7 +47,7 @@ export default function FooterV4() {
                      <LanguageToggle />
                   </div>
                   <p className="text-muted-foreground text-lg font-serif italic leading-relaxed max-w-xs">
-                     {t('store.footer.description')}
+                     {settings?.footerDescription?.trim() || t('store.footer.description')}
                   </p>
                   {hasSocialLinks && (
                      <div className="flex items-center gap-8">

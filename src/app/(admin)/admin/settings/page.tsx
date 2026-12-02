@@ -63,12 +63,15 @@ const FONT_OPTIONS = [
 ];
 
 const settingsSchema = z.object({
-  brandName: z.string().min(2, 'Brand Name is required'),
+  brandName: z.string().nullish().transform(v => v ?? ''),
   contact: z.object({
-    email: z.string().email('Invalid email'),
-    phone: z.string().min(10, 'Invalid phone number'),
-    address: z.string().min(5, 'Address is required'),
-  }),
+    email: z.string().nullish().transform(v => v ?? '').refine(
+      (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+      'Invalid email'
+    ),
+    phone: z.string().nullish().transform(v => v ?? ''),
+    address: z.string().nullish().transform(v => v ?? ''),
+  }).optional(),
   socialLinks: z.object({
     facebook: z.string().nullish().transform(v => v ?? ''),
     twitter: z.string().nullish().transform(v => v ?? ''),
@@ -77,8 +80,9 @@ const settingsSchema = z.object({
     linkedin: z.string().nullish().transform(v => v ?? ''),
     tiktok: z.string().nullish().transform(v => v ?? ''),
     whatsapp: z.string().nullish().transform(v => v ?? ''),
-  }),
+  }).optional(),
   marqueeText: z.string().nullish().transform(val => val ?? ''),
+  footerDescription: z.string().nullish().transform(val => val ?? ''),
   metaTitle: z.string().nullish().transform(val => val ?? ''),
   metaDescription: z.string().nullish().transform(val => val ?? ''),
   subscriptionConfig: z.object({
@@ -187,6 +191,7 @@ export default function SettingsPage() {
         whatsapp: ''
       },
       marqueeText: '',
+      footerDescription: '',
       metaTitle: '',
       metaDescription: '',
       subscriptionConfig: {
@@ -256,6 +261,7 @@ export default function SettingsPage() {
                   address: result.data.contact?.address || '',
                 },
                 marqueeText: result.data.marqueeText || '',
+                footerDescription: result.data.footerDescription || '',
                 socialLinks: {
                   facebook: result.data.socialLinks?.facebook || '',
                   twitter: result.data.socialLinks?.twitter || '',
@@ -479,6 +485,28 @@ export default function SettingsPage() {
                       )}
                     />
                   )}
+
+                  <FormField
+                    control={form.control}
+                    name="footerDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Footer Description</FormLabel>
+                        <FormControl>
+                          <textarea
+                            rows={3}
+                            placeholder="Write a short description about your store to display in the website footer..."
+                            {...field}
+                            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Displayed under your store logo in the storefront footer. Leave blank to use the default description.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   {/* Delivery Charges & Free Delivery Threshold */}
                   <div className="border-t border-border pt-5 mt-2 space-y-4">

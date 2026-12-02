@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     // Whitelist allowed fields for standard admins
     const allowedFields = [
       'brandName', 'contact', 'socialLinks',
-      'marqueeText', 'metaTitle', 'metaDescription',
+      'marqueeText', 'footerDescription', 'metaTitle', 'metaDescription',
       'subscriptionConfig',
       'freeDeliveryThreshold',
       'deliveryChargeInsideDhaka',

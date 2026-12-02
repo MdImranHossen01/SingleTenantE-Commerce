@@ -42,7 +42,7 @@ export default function FooterV3() {
                      <LanguageToggle />
                   </div>
                   <p className="text-[10px] text-neutral-500 uppercase tracking-widest leading-relaxed">
-                     {t('store.footer.description')}
+                     {settings?.footerDescription?.trim() || t('store.footer.description')}
                   </p>
                   {hasSocialLinks && (
                      <div className="flex items-center gap-4">
