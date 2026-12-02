@@ -18,6 +18,8 @@ import {
   Package,
   Truck,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   X,
   Sparkles
 } from 'lucide-react';
@@ -76,8 +78,12 @@ export default function NavbarAarong() {
   const wishlistCount = wishlistItems.length;
   const settings = useSettings();
 
+  const settingsBrands = (settings as any)?.brands;
   const [categories, setCategories] = useState<any[]>(() =>
     (settings?.categories || []).filter((c: any) => c.isActive !== false)
+  );
+  const [brands, setBrands] = useState<any[]>(() =>
+    Array.isArray(settingsBrands) ? settingsBrands.filter((b: any) => b.isActive !== false) : []
   );
   const [profile, setProfile] = useState<any>(null);
 
@@ -102,29 +108,46 @@ export default function NavbarAarong() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Fetch categories
+  // Fetch categories & brands
   useEffect(() => {
-    if (settings?.categories) {
-      setCategories(settings.categories.filter((c: any) => c.isActive !== false));
+    const settingsCats = settings?.categories;
+    const hasSettingsCats = Array.isArray(settingsCats) && settingsCats.length > 0;
+    const hasSettingsBrands = Array.isArray(settingsBrands) && settingsBrands.length > 0;
+
+    if (hasSettingsCats && settingsCats) {
+      setCategories(settingsCats.filter((c: any) => c.isActive !== false));
+    }
+    if (hasSettingsBrands) {
+      setBrands(settingsBrands.filter((b: any) => b.isActive !== false));
+    }
+    if (hasSettingsCats && hasSettingsBrands) {
       return;
     }
+
     const controller = new AbortController();
-    async function fetchCats() {
+    async function fetchData() {
       try {
-        const res = await fetch('/api/categories', { signal: controller.signal });
-        if (res.ok) {
-          const data = await res.json();
-          setCategories(data.filter((c: any) => c.isActive));
+        const [catsRes, brandsRes] = await Promise.all([
+          !hasSettingsCats ? fetch('/api/categories', { signal: controller.signal }) : Promise.resolve(null),
+          !hasSettingsBrands ? fetch('/api/brands', { signal: controller.signal }) : Promise.resolve(null),
+        ]);
+        if (catsRes && catsRes.ok) {
+          const data = await catsRes.json();
+          setCategories(Array.isArray(data) ? data.filter((c: any) => c.isActive !== false) : []);
+        }
+        if (brandsRes && brandsRes.ok) {
+          const brandData = await brandsRes.json();
+          setBrands(Array.isArray(brandData) ? brandData.filter((b: any) => b.isActive !== false) : []);
         }
       } catch (e: any) {
         if (e.name !== 'AbortError') {
-          console.error('Failed to fetch categories', e);
+          console.error('Failed to fetch categories/brands', e);
         }
       }
     }
-    fetchCats();
+    fetchData();
     return () => controller.abort();
-  }, []);
+  }, [settings?.categories, settingsBrands]);
 
   // Fetch profile
   useEffect(() => {
@@ -198,6 +221,118 @@ export default function NavbarAarong() {
 
   const getChildren = (subId: string) => {
     return categories.filter(c => getParentId(c) === subId);
+  };
+
+  // Sticky Mode Scroll Strip Logic (Arrows + Drag to scroll)
+  const stickyNavRef = useRef<HTMLDivElement>(null);
+  const [canStickyScrollLeft, setCanStickyScrollLeft] = useState(false);
+  const [canStickyScrollRight, setCanStickyScrollRight] = useState(false);
+  const [isStickyDragging, setIsStickyDragging] = useState(false);
+  const [stickyDragStartX, setStickyDragStartX] = useState(0);
+  const [stickyDragScrollLeft, setStickyDragScrollLeft] = useState(0);
+
+  const checkStickyScroll = () => {
+    if (stickyNavRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = stickyNavRef.current;
+      setCanStickyScrollLeft(scrollLeft > 5);
+      setCanStickyScrollRight(scrollLeft < scrollWidth - clientWidth - 5);
+    }
+  };
+
+  useEffect(() => {
+    checkStickyScroll();
+    const t1 = setTimeout(checkStickyScroll, 120);
+    const t2 = setTimeout(checkStickyScroll, 400);
+    window.addEventListener('resize', checkStickyScroll);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      window.removeEventListener('resize', checkStickyScroll);
+    };
+  }, [categories, isScrolled]);
+
+  const handleStickyScroll = (direction: 'left' | 'right') => {
+    if (stickyNavRef.current) {
+      const offset = direction === 'left' ? -220 : 220;
+      stickyNavRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+      setTimeout(checkStickyScroll, 300);
+    }
+  };
+
+  const handleStickyMouseDown = (e: React.MouseEvent) => {
+    if (!stickyNavRef.current) return;
+    setIsStickyDragging(true);
+    setStickyDragStartX(e.pageX - stickyNavRef.current.offsetLeft);
+    setStickyDragScrollLeft(stickyNavRef.current.scrollLeft);
+  };
+
+  const handleStickyMouseLeaveOrUp = () => {
+    setIsStickyDragging(false);
+  };
+
+  const handleStickyMouseMove = (e: React.MouseEvent) => {
+    if (!isStickyDragging || !stickyNavRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - stickyNavRef.current.offsetLeft;
+    const walk = (x - stickyDragStartX) * 1.5;
+    stickyNavRef.current.scrollLeft = stickyDragScrollLeft - walk;
+    checkStickyScroll();
+  };
+
+  // Row 2 Category Scroll Strip Logic (Arrows + Drag to scroll)
+  const row2NavRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStartX, setDragStartX] = useState(0);
+  const [dragScrollLeft, setDragScrollLeft] = useState(0);
+
+  const checkRow2Scroll = () => {
+    if (row2NavRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = row2NavRef.current;
+      setCanScrollLeft(scrollLeft > 5);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 5);
+    }
+  };
+
+  useEffect(() => {
+    checkRow2Scroll();
+    const t1 = setTimeout(checkRow2Scroll, 120);
+    const t2 = setTimeout(checkRow2Scroll, 400);
+    window.addEventListener('resize', checkRow2Scroll);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      window.removeEventListener('resize', checkRow2Scroll);
+    };
+  }, [categories, isScrolled]);
+
+  const handleRow2Scroll = (direction: 'left' | 'right') => {
+    if (row2NavRef.current) {
+      const offset = direction === 'left' ? -240 : 240;
+      row2NavRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+      setTimeout(checkRow2Scroll, 300);
+    }
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!row2NavRef.current) return;
+    setIsDragging(true);
+    setDragStartX(e.pageX - row2NavRef.current.offsetLeft);
+    setDragScrollLeft(row2NavRef.current.scrollLeft);
+  };
+
+  const handleMouseLeaveOrUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !row2NavRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - row2NavRef.current.offsetLeft;
+    const walk = (x - dragStartX) * 1.5;
+    row2NavRef.current.scrollLeft = dragScrollLeft - walk;
+    checkRow2Scroll();
   };
 
   const handleMegaMenuEnter = (catId: string) => {
@@ -662,85 +797,181 @@ export default function NavbarAarong() {
                 </Link>
               </div>
 
-              {/* Center: Category Navigation Menu Tabs */}
-              <div className="flex-1 flex justify-center min-w-0">
-                <nav className="flex items-center gap-5 xl:gap-7 flex-nowrap overflow-x-auto">
-                  {mainCategories.map((cat) => {
-                    const subs = getSubcategories(cat._id);
-                    return (
-                      <div
-                        key={cat._id}
-                        className="py-1"
-                        onMouseEnter={() => handleMegaMenuEnter(cat._id)}
-                        onMouseLeave={handleMegaMenuLeave}
-                      >
-                        <Link
-                          href={`/shop?category=${cat.slug}`}
-                          onClick={handleCloseMegaMenu}
-                          className="text-[12px] xl:text-[13px] font-medium uppercase tracking-[0.14em] text-foreground/85 hover:text-primary transition-colors flex items-center whitespace-nowrap"
+              {/* Center: Category Navigation Menu Slider + Brand & Shop right after categories */}
+              <div className="flex-1 flex items-center justify-start min-w-0 px-2 gap-2">
+                {/* Scrollable Category Strip with Left & Right arrows */}
+                <div className="relative flex items-center min-w-0 max-w-full shrink group/stickyscroll">
+                  {canStickyScrollLeft && (
+                    <button
+                      type="button"
+                      onClick={() => handleStickyScroll('left')}
+                      aria-label="Previous categories"
+                      className="shrink-0 h-6 w-5 bg-muted/60 hover:bg-muted text-foreground/80 hover:text-primary rounded flex items-center justify-center transition-all cursor-pointer mr-1 shadow-sm border border-border/40 z-10"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  <div
+                    ref={stickyNavRef}
+                    onScroll={checkStickyScroll}
+                    onMouseDown={handleStickyMouseDown}
+                    onMouseLeave={handleStickyMouseLeaveOrUp}
+                    onMouseUp={handleStickyMouseLeaveOrUp}
+                    onMouseMove={handleStickyMouseMove}
+                    className="overflow-x-auto scroll-smooth min-w-0 max-w-full select-none"
+                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                  >
+                    <nav className="flex items-center gap-0.5 xl:gap-1 flex-nowrap w-max py-0.5 px-0.5">
+                      {mainCategories.map((cat) => (
+                        <div
+                          key={cat._id}
+                          className="py-1 shrink-0"
+                          onMouseEnter={() => handleMegaMenuEnter(cat._id)}
+                          onMouseLeave={handleMegaMenuLeave}
                         >
-                          {cat.name}
-                        </Link>
-
-                        {/* Mega Menu Dropdown */}
-                        {subs.length > 0 && megaMenuHovered === cat._id && (
-                          <div
-                            onMouseEnter={() => handleMegaMenuEnter(cat._id)}
-                            onMouseLeave={handleMegaMenuLeave}
-                            className="absolute top-full left-0 right-0 w-full bg-background border-t border-b border-border shadow-2xl rounded-none p-6 flex gap-6 animate-in fade-in slide-in-from-top-2 duration-200 z-50 before:content-[''] before:absolute before:-top-4 before:left-0 before:right-0 before:h-4"
+                          <Link
+                            href={`/shop?category=${cat.slug}`}
+                            onClick={handleCloseMegaMenu}
+                            className="text-[12px] xl:text-[13px] font-medium uppercase tracking-tight text-foreground/85 hover:text-primary transition-colors flex items-center whitespace-nowrap py-0.5 px-1.5 rounded-md hover:bg-muted/40 cursor-pointer"
                           >
-                            {/* Subcategories columns */}
-                            <div className="flex-1 grid grid-cols-4 gap-6 max-h-[400px] overflow-y-auto pr-2">
-                              {subs.map((sub) => {
-                                const children = getChildren(sub._id);
-                                return (
-                                  <div key={sub._id} className="space-y-2">
-                                    <Link
-                                      href={`/shop?category=${sub.slug}`}
-                                      onClick={handleCloseMegaMenu}
-                                      className="text-xs font-semibold uppercase tracking-wider text-foreground hover:text-primary transition-colors block pb-1 border-b border-border/40"
-                                    >
-                                      {sub.name}
-                                    </Link>
-                                    {children.length > 0 && (
-                                      <div className="flex flex-col gap-1">
-                                        {children.map((child) => (
-                                          <Link
-                                            key={child._id}
-                                            href={`/shop?category=${child.slug}`}
-                                            onClick={handleCloseMegaMenu}
-                                            className="text-[12px] font-normal text-muted-foreground hover:text-primary transition-colors block py-0.5"
-                                          >
-                                            {child.name}
-                                          </Link>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
+                            {cat.name}
+                          </Link>
+                        </div>
+                      ))}
+                    </nav>
+                  </div>
 
-                            {/* Right part: Category Banner Image */}
-                            {cat.image && (
-                              <div className="w-[200px] h-[280px] relative hidden xl:block flex-shrink-0 bg-muted">
-                                <Image
-                                  src={cat.image}
-                                  alt={cat.name}
-                                  fill
-                                  sizes="200px"
-                                  className="object-cover"
-                                  priority
-                                />
-                                <div className="absolute inset-0 bg-black/10 hover:bg-black/0 transition-colors duration-300" />
-                              </div>
-                            )}
+                  {canStickyScrollRight && (
+                    <button
+                      type="button"
+                      onClick={() => handleStickyScroll('right')}
+                      aria-label="Next categories"
+                      className="shrink-0 h-6 w-5 bg-muted/60 hover:bg-muted text-foreground/80 hover:text-primary rounded flex items-center justify-center transition-all cursor-pointer ml-1 shadow-sm border border-border/40 z-10"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Brand & Shop immediately after categories */}
+                <div className="flex items-center gap-1 shrink-0 border-l border-border/20 pl-2">
+                  {/* Brand Tab */}
+                  <div
+                    className="py-1 relative group/brand shrink-0"
+                    onMouseEnter={() => handleMegaMenuEnter('brands_menu')}
+                    onMouseLeave={handleMegaMenuLeave}
+                  >
+                    <Link
+                      href="/shop"
+                      onClick={handleCloseMegaMenu}
+                      className="text-[12px] xl:text-[13px] font-semibold uppercase tracking-tight text-foreground/85 hover:text-primary transition-colors flex items-center gap-0.5 whitespace-nowrap py-0.5 px-1.5 rounded-md hover:bg-muted/40 cursor-pointer"
+                    >
+                      Brand <ChevronDown className="h-3 w-3 transition-transform group-hover/brand:rotate-180" />
+                    </Link>
+
+                    {megaMenuHovered === 'brands_menu' && (
+                      <div
+                        onMouseEnter={() => handleMegaMenuEnter('brands_menu')}
+                        onMouseLeave={handleMegaMenuLeave}
+                        className={`absolute top-full ${mainCategories.length <= 1 ? 'left-0' : 'right-0'} mt-1 w-60 bg-background border border-border shadow-2xl rounded-xl p-3 flex flex-col gap-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150 max-h-72 overflow-y-auto`}
+                      >
+                        <div className="text-[10px] font-bold text-muted-foreground uppercase px-2 py-1 border-b border-border/50 mb-1">
+                          Popular Brands
+                        </div>
+                        {brands.length > 0 ? (
+                          brands.map((b) => (
+                            <Link
+                              key={b._id}
+                              href={`/shop?brand=${b.slug || b.name}`}
+                              onClick={handleCloseMegaMenu}
+                              className="px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/60 hover:text-primary rounded-lg transition-colors flex items-center justify-between"
+                            >
+                              <span>{b.name}</span>
+                              <span className="text-[10px] text-muted-foreground font-normal">Explore →</span>
+                            </Link>
+                          ))
+                        ) : (
+                          <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                            No brands added yet
                           </div>
                         )}
                       </div>
-                    );
-                  })}
-                </nav>
+                    )}
+                  </div>
+
+                  {/* Shop Tab */}
+                  <div className="py-1 shrink-0">
+                    <Link
+                      href="/shop"
+                      onClick={handleCloseMegaMenu}
+                      className={`text-[12px] xl:text-[13px] font-semibold uppercase tracking-tight transition-colors flex items-center whitespace-nowrap py-0.5 px-1.5 rounded-md hover:bg-muted/40 ${pathname === '/shop' ? 'text-primary font-bold' : 'text-foreground/85 hover:text-primary'}`}
+                    >
+                      Shop
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Active Category Mega Menu Dropdown (Sticky Mode) */}
+                {(() => {
+                  const activeCat = mainCategories.find((c) => c._id === megaMenuHovered);
+                  if (!activeCat) return null;
+                  const subs = getSubcategories(activeCat._id);
+                  if (subs.length === 0) return null;
+
+                  return (
+                    <div
+                      onMouseEnter={() => handleMegaMenuEnter(activeCat._id)}
+                      onMouseLeave={handleMegaMenuLeave}
+                      className="absolute top-full left-0 right-0 w-full bg-background border-t border-b border-border shadow-2xl rounded-none p-6 flex gap-6 animate-in fade-in slide-in-from-top-2 duration-200 z-50 before:content-[''] before:absolute before:-top-4 before:left-0 before:right-0 before:h-4"
+                    >
+                      <div className="flex-1 grid grid-cols-4 gap-6 max-h-[400px] overflow-y-auto pr-2">
+                        {subs.map((sub) => {
+                          const children = getChildren(sub._id);
+                          return (
+                            <div key={sub._id} className="space-y-2">
+                              <Link
+                                href={`/shop?category=${sub.slug}`}
+                                onClick={handleCloseMegaMenu}
+                                className="text-xs font-semibold uppercase tracking-wider text-foreground hover:text-primary transition-colors block pb-1 border-b border-border/40"
+                              >
+                                {sub.name}
+                              </Link>
+                              {children.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  {children.map((child) => (
+                                    <Link
+                                      key={child._id}
+                                      href={`/shop?category=${child.slug}`}
+                                      onClick={handleCloseMegaMenu}
+                                      className="text-[12px] font-normal text-muted-foreground hover:text-primary transition-colors block py-0.5"
+                                    >
+                                      {child.name}
+                                    </Link>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {activeCat.image && (
+                        <div className="w-[200px] h-[280px] relative hidden xl:block flex-shrink-0 bg-muted">
+                          <Image
+                            src={activeCat.image}
+                            alt={activeCat.name}
+                            fill
+                            sizes="200px"
+                            className="object-cover"
+                            priority
+                          />
+                          <div className="absolute inset-0 bg-black/10 hover:bg-black/0 transition-colors duration-300" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Right: Utilities */}
@@ -1143,86 +1374,182 @@ export default function NavbarAarong() {
                   </div>
                 </div>
 
-                {/* Row 2: Category Navigation Menu */}
-                <div className="flex pt-0.5 pb-0">
-                  <nav className="flex items-center gap-6 xl:gap-8">
-                    {mainCategories.map((cat) => {
-                      const subs = getSubcategories(cat._id);
-                      return (
-                        <div
-                          key={cat._id}
-                          className="py-0.5"
-                          onMouseEnter={() => handleMegaMenuEnter(cat._id)}
-                          onMouseLeave={handleMegaMenuLeave}
-                        >
-                          <Link
-                            href={`/shop?category=${cat.slug}`}
-                            onClick={handleCloseMegaMenu}
-                            className="text-[12px] xl:text-[13px] font-medium uppercase tracking-[0.14em] text-foreground/85 hover:text-primary transition-colors flex items-center whitespace-nowrap"
+                {/* Row 2: Category Slider (arrows on overflow) + Brand & Shop immediately after categories */}
+                <div className="flex items-center justify-start w-full min-w-0 pt-0.5 pb-0.5 gap-2">
+                  {/* Category Slider Container: Shrinks to content width, scrolls only when overflowing */}
+                  <div className="relative flex items-center min-w-0 max-w-full shrink">
+                    {canScrollLeft && (
+                      <button
+                        type="button"
+                        onClick={() => handleRow2Scroll('left')}
+                        aria-label="Previous categories"
+                        className="shrink-0 h-6 w-5 bg-muted/60 hover:bg-muted text-foreground/80 hover:text-primary rounded flex items-center justify-center transition-all cursor-pointer mr-1 shadow-sm border border-border/40 z-10"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    <div
+                      ref={row2NavRef}
+                      onScroll={checkRow2Scroll}
+                      onMouseDown={handleMouseDown}
+                      onMouseLeave={handleMouseLeaveOrUp}
+                      onMouseUp={handleMouseLeaveOrUp}
+                      onMouseMove={handleMouseMove}
+                      className="overflow-x-auto scroll-smooth min-w-0 max-w-full select-none"
+                      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                    >
+                      <nav className="flex items-center gap-0.5 xl:gap-1 flex-nowrap w-max py-0.5 px-0.5">
+                        {mainCategories.map((cat) => (
+                          <div
+                            key={cat._id}
+                            className="py-1 shrink-0"
+                            onMouseEnter={() => handleMegaMenuEnter(cat._id)}
+                            onMouseLeave={handleMegaMenuLeave}
                           >
-                            {cat.name}
-                          </Link>
-
-                          {/* Mega Menu Dropdown */}
-                          {subs.length > 0 && megaMenuHovered === cat._id && (
-                            <div
-                              onMouseEnter={() => handleMegaMenuEnter(cat._id)}
-                              onMouseLeave={handleMegaMenuLeave}
-                              className="absolute top-full left-0 right-0 w-full bg-background border-t border-b border-border shadow-2xl rounded-none p-6 flex gap-6 animate-in fade-in slide-in-from-top-2 duration-200 z-50 before:content-[''] before:absolute before:-top-4 before:left-0 before:right-0 before:h-4"
+                            <Link
+                              href={`/shop?category=${cat.slug}`}
+                              onClick={handleCloseMegaMenu}
+                              className="text-[12px] xl:text-[13px] font-medium uppercase tracking-tight text-foreground/85 hover:text-primary transition-colors flex items-center whitespace-nowrap py-0.5 px-1.5 rounded-md hover:bg-muted/40 cursor-pointer"
                             >
-                              {/* Subcategories columns (Left part) */}
-                              <div className="flex-1 grid grid-cols-4 gap-6 max-h-[400px] overflow-y-auto pr-2">
-                                {subs.map((sub) => {
-                                  const children = getChildren(sub._id);
-                                  return (
-                                    <div key={sub._id} className="space-y-2">
-                                      <Link
-                                        href={`/shop?category=${sub.slug}`}
-                                        onClick={handleCloseMegaMenu}
-                                        className="text-xs font-semibold uppercase tracking-wider text-foreground hover:text-primary transition-colors block pb-1 border-b border-border/40"
-                                      >
-                                        {sub.name}
-                                      </Link>
-                                      {children.length > 0 && (
-                                        <div className="flex flex-col gap-1">
-                                          {children.map((child) => (
-                                            <Link
-                                              key={child._id}
-                                              href={`/shop?category=${child.slug}`}
-                                              onClick={handleCloseMegaMenu}
-                                              className="text-[12px] font-normal text-muted-foreground hover:text-primary transition-colors block py-0.5"
-                                            >
-                                              {child.name}
-                                            </Link>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
+                              {cat.name}
+                            </Link>
+                          </div>
+                        ))}
+                      </nav>
+                    </div>
 
-                              {/* Right part: Category Banner Image (like Aarong) */}
-                              {cat.image && (
-                                <div className="w-[200px] h-[280px] relative hidden xl:block flex-shrink-0 bg-muted">
-                                  <Image
-                                    src={cat.image}
-                                    alt={cat.name}
-                                    fill
-                                    sizes="200px"
-                                    className="object-cover"
-                                    priority
-                                  />
-                                  <div className="absolute inset-0 bg-black/10 hover:bg-black/0 transition-colors duration-300" />
-                                </div>
-                              )}
+                    {canScrollRight && (
+                      <button
+                        type="button"
+                        onClick={() => handleRow2Scroll('right')}
+                        aria-label="Next categories"
+                        className="shrink-0 h-6 w-5 bg-muted/60 hover:bg-muted text-foreground/80 hover:text-primary rounded flex items-center justify-center transition-all cursor-pointer ml-1 shadow-sm border border-border/40 z-10"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Brand & Shop Tabs immediately after categories */}
+                  <div className="flex items-center gap-1 xl:gap-1.5 shrink-0 border-l border-border/20 pl-2">
+                    {/* Brand Tab */}
+                    <div
+                      className="py-1 relative group/brand shrink-0"
+                      onMouseEnter={() => handleMegaMenuEnter('brands_menu')}
+                      onMouseLeave={handleMegaMenuLeave}
+                    >
+                      <Link
+                        href="/shop"
+                        onClick={handleCloseMegaMenu}
+                        className="text-[12px] xl:text-[13px] font-semibold uppercase tracking-tight text-foreground/85 hover:text-primary transition-colors flex items-center gap-0.5 whitespace-nowrap py-0.5 px-1.5 rounded-md hover:bg-muted/40 cursor-pointer"
+                      >
+                        Brand <ChevronDown className="h-3 w-3 transition-transform group-hover/brand:rotate-180" />
+                      </Link>
+
+                      {megaMenuHovered === 'brands_menu' && (
+                        <div
+                          onMouseEnter={() => handleMegaMenuEnter('brands_menu')}
+                          onMouseLeave={handleMegaMenuLeave}
+                          className={`absolute top-full ${mainCategories.length <= 1 ? 'left-0' : 'right-0'} mt-1 w-60 bg-background border border-border shadow-2xl rounded-xl p-3 flex flex-col gap-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150 max-h-72 overflow-y-auto`}
+                        >
+                          <div className="text-[10px] font-bold text-muted-foreground uppercase px-2 py-1 border-b border-border/50 mb-1">
+                            Popular Brands
+                          </div>
+                          {brands.length > 0 ? (
+                            brands.map((b) => (
+                              <Link
+                                key={b._id}
+                                href={`/shop?brand=${b.slug || b.name}`}
+                                onClick={handleCloseMegaMenu}
+                                className="px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/60 hover:text-primary rounded-lg transition-colors flex items-center justify-between"
+                              >
+                                <span>{b.name}</span>
+                                <span className="text-[10px] text-muted-foreground font-normal">Explore →</span>
+                              </Link>
+                            ))
+                          ) : (
+                            <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                              No brands added yet
                             </div>
                           )}
                         </div>
-                      );
-                    })}
-                  </nav>
+                      )}
+                    </div>
+
+                    {/* Shop Tab */}
+                    <div className="py-1 shrink-0">
+                      <Link
+                        href="/shop"
+                        onClick={handleCloseMegaMenu}
+                        className={`text-[12px] xl:text-[13px] font-semibold uppercase tracking-tight transition-colors flex items-center whitespace-nowrap py-0.5 px-1.5 rounded-md hover:bg-muted/40 ${pathname === '/shop' ? 'text-primary font-bold' : 'text-foreground/85 hover:text-primary'}`}
+                      >
+                        Shop
+                      </Link>
+                    </div>
+                  </div>
                 </div>
+
+                {/* Active Category Mega Menu Dropdown (Expanded Mode) */}
+                {(() => {
+                  const activeCat = mainCategories.find((c) => c._id === megaMenuHovered);
+                  if (!activeCat) return null;
+                  const subs = getSubcategories(activeCat._id);
+                  if (subs.length === 0) return null;
+
+                  return (
+                    <div
+                      onMouseEnter={() => handleMegaMenuEnter(activeCat._id)}
+                      onMouseLeave={handleMegaMenuLeave}
+                      className="absolute top-full left-0 right-0 w-full bg-background border-t border-b border-border shadow-2xl rounded-none p-6 flex gap-6 animate-in fade-in slide-in-from-top-2 duration-200 z-50 before:content-[''] before:absolute before:-top-4 before:left-0 before:right-0 before:h-4"
+                    >
+                      <div className="flex-1 grid grid-cols-4 gap-6 max-h-[400px] overflow-y-auto pr-2">
+                        {subs.map((sub) => {
+                          const children = getChildren(sub._id);
+                          return (
+                            <div key={sub._id} className="space-y-2">
+                              <Link
+                                href={`/shop?category=${sub.slug}`}
+                                onClick={handleCloseMegaMenu}
+                                className="text-xs font-semibold uppercase tracking-wider text-foreground hover:text-primary transition-colors block pb-1 border-b border-border/40"
+                              >
+                                {sub.name}
+                              </Link>
+                              {children.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                  {children.map((child) => (
+                                    <Link
+                                      key={child._id}
+                                      href={`/shop?category=${child.slug}`}
+                                      onClick={handleCloseMegaMenu}
+                                      className="text-[12px] font-normal text-muted-foreground hover:text-primary transition-colors block py-0.5"
+                                    >
+                                      {child.name}
+                                    </Link>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {activeCat.image && (
+                        <div className="w-[200px] h-[280px] relative hidden xl:block flex-shrink-0 bg-muted">
+                          <Image
+                            src={activeCat.image}
+                            alt={activeCat.name}
+                            fill
+                            sizes="200px"
+                            className="object-cover"
+                            priority
+                          />
+                          <div className="absolute inset-0 bg-black/10 hover:bg-black/0 transition-colors duration-300" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
               </div>
 
