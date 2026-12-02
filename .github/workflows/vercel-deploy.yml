@@ -221,7 +221,7 @@ jobs:
             API_TOKEN="$(echo "$ENV_FILE" | grep -E '^\s*CLOUDFLARE_API_TOKEN\s*=' | tail -n 1 | cut -d '=' -f2- | tr -d '[:space:]"'\''')"
           fi
 
-          if [ -n "$ZONE_ID" ] && [ -n "$API_TOKEN" ]; then
+          if [[ -n "$ZONE_ID" && "$ZONE_ID" != PASTE_* && -n "$API_TOKEN" && "$API_TOKEN" != PASTE_* ]]; then
             echo "Purging Cloudflare edge cache for zone: ${ZONE_ID:0:6}..."
             RESP=$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
               -H "Authorization: Bearer ${API_TOKEN}" \
