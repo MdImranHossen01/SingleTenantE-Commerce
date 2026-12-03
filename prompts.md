@@ -1,37 +1,41 @@
 
 ---
 
-# Best Price Mobile Shop — Hero Banner V2 Prompts (16:9 Full-Screen, No Baked-In Text)
+# Best Price Mobile Shop — 5 Core Category Images (1:1 Square, No Text)
 
-> **Hero V2 Exact Size & Ratio:** **16:9** aspect ratio — **1920×1080px** (WebP format, Max 1MB).
-> **Important Hero V2 Design Rule:** `HeroV2` automatically renders the **Heading + CTA Buttons in HTML at the bottom-left** with a dark gradient overlay and smooth zoom animation. Therefore, all 3 prompts below have **ZERO text/buttons inside the image** and position the smartphones & tech products cleanly on the **right / center-right** so the bottom-left HTML headline never covers the products.
+> **Usage Note:** Designed for `bestpricemobileshop`. All 5 prompts generate cohesive, luxury dark-studio **1:1 square** commercial tech photographs with **ZERO text** inside the image (the storefront renders the category name cleanly on the card). Recommended size: **800×800px** (WebP, under 150KB).
 
 ---
 
-## Mobile Hero 1: Flagship Smartphones Showcase
-- **Suggested Modal Title:** `Flagship Smartphones, Best Prices`
-- **Suggested Primary Button:** `Shop Smartphones` → `/shop`
-
+## Mobile Category 1: Smartphones
 ```text
-One single uninterrupted 16:9 widescreen luxury commercial product photograph for a flagship smartphone store ("Best Price Mobile Shop"). On the right half of the frame, three sleek modern flagship titanium and obsidian-black smartphones with glowing edge-to-edge OLED displays and precision triple-lens camera modules float and rest dynamically on a dark brushed basalt stone plinth with subtle warm-gold and cool-cyan rim lighting, dramatic studio reflections, and crisp micro-details. Across the left half, the deep charcoal-black architectural studio background continues seamlessly in moody atmospheric shadow with clean visual breathing room for UI text overlay. Ultra-sharp 8k commercial tech photography in the style of Apple and Samsung keynote visuals, cinematic depth of field, zero text, zero logos, zero buttons, no watermarks, --ar 16:9
+Square 1:1 luxury commercial tech product photography in the sleek style of Apple and Samsung keynote visuals. Two modern flagship smartphones in brushed titanium and matte obsidian black, standing slightly angled to showcase their precision triple-lens camera modules and edge-to-edge dark OLED screens, resting on a dark textured basalt stone plinth with soft warm-gold and cool-silver studio rim lighting. Ultra-sharp focus, clean dark charcoal architectural background, refined reflections, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
 ```
 
 ---
 
-## Mobile Hero 2: Audio, Smartwatches & Mobile Accessories
-- **Suggested Modal Title:** `Next-Gen Audio & Smart Accessories`
-- **Suggested Primary Button:** `Explore Accessories` → `/shop`
-
+## Mobile Category 2: Audio & Earbuds
 ```text
-One single uninterrupted 16:9 widescreen luxury commercial studio photograph for a modern mobile & gadget store ("Best Price Mobile Shop"). On the right two-thirds, a curated arrangement of matte-black wireless ANC earbuds in an open charging case, a sleek titanium smartwatch with glowing fitness rings, a braided magnetic MagSafe fast-charging power bank, and a modern smartphone resting on dark slate stone and brushed dark-walnut wood under dramatic directional studio lighting with soft emerald and amber rim highlights. On the left third, the dark moody studio surface and subtle ambient bokeh continue seamlessly with clean uncluttered shadow space for overlaid web typography. Photorealistic 8k tech commercial photography, crisp specular reflections, zero text, zero watermarks, zero UI elements, --ar 16:9
+Square 1:1 luxury commercial tech product photography in a refined dark-studio aesthetic. A pair of matte-black wireless ANC earbuds inside their open charging case arranged beside sleek metallic-charcoal over-ear wireless headphones on dark slate stone and brushed dark-walnut wood. Soft directional studio rim lighting, subtle acoustic luxury atmosphere, crisp micro-details, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
 ```
 
 ---
 
-## Mobile Hero 3: Official Warranty & Best Deal Offers
-- **Suggested Modal Title:** `100% Authentic Devices, Unbeatable Deals`
-- **Suggested Primary Button:** `View Flash Deals` → `/shop`
-
+## Mobile Category 3: Smartwatches & Wearables
 ```text
-One single uninterrupted 16:9 widescreen cinematic tech lifestyle photograph for "Best Price Mobile Shop". On the right side, a stylish close-up studio scene of a modern flagship smartphone standing upright beside sleek wireless over-ear headphones and a compact GaN fast charger on a dark architectural glass-and-slate desk, illuminated by dramatic moody blue-violet and warm-white studio edge lights casting sleek reflections across the dark surface. Toward the left side, the dark minimalist tech studio background fades naturally into deep clean shadow, leaving unobstructed space for website headline overlay. Magazine-grade 8k commercial photography, ultra-clean composition, rich contrast, zero text, zero letters, zero logos, no watermarks, --ar 16:9
+Square 1:1 luxury commercial tech product photography in a sleek dark-studio aesthetic. A premium brushed-titanium smartwatch with a glowing minimalist watch face and dark fluoroelastomer band resting upright on a sculpted dark basalt block beside a sleek metallic-mesh sport band. Dramatic soft studio edge lighting, crisp specular highlights on sapphire glass, clean dark moody background, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
+```
+
+---
+
+## Mobile Category 4: Chargers & Power Banks
+```text
+Square 1:1 luxury commercial tech product photography in a minimalist dark-studio aesthetic. A sleek matte-black magnetic MagSafe wireless power bank, a compact multi-port GaN fast charger adapter, and a neatly coiled braided charcoal USB-C cable artfully arranged on dark textured slate stone. Clean studio rim highlights, subtle amber power LED glow, ultra-sharp commercial clarity, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
+```
+
+---
+
+## Mobile Category 5: Cases & Accessories
+```text
+Square 1:1 luxury commercial tech product photography in a refined dark-studio aesthetic. A curated flat-lay and angled display of minimalist matte-leather and carbon-fiber MagSafe smartphone cases, a precision aluminum desk phone stand, and a sleek camera lens protector resting on dark slate stone and warm espresso wood. Soft directional studio lighting, crisp textures, clean high-end tech boutique mood, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
 ```
