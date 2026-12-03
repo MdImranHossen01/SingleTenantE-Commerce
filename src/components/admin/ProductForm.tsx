@@ -540,18 +540,21 @@ export function ProductForm({ initialData }: ProductFormProps) {
     if (!category) return;
 
     if (currentCats.includes(catId)) {
-      // Removing category
-      let newCats = currentCats.filter(id => id !== catId);
-
-      // If it's a main category (no parent), also remove its subcategories
-      if (!category.parentCategory) {
-        newCats = newCats.filter(id => {
-          const sub = categories.find(c => c._id === id);
-          const parentId = sub?.parentCategory?._id || sub?.parentCategory;
-          return parentId !== catId;
-        });
+      // Recursively collect this category and all of its descendant IDs (sub + child)
+      const toRemove = new Set<string>([catId]);
+      let added = true;
+      while (added) {
+        added = false;
+        for (const c of categories) {
+          const parentId = c.parentCategory?._id || c.parentCategory;
+          if (parentId && toRemove.has(parentId) && !toRemove.has(c._id)) {
+            toRemove.add(c._id);
+            added = true;
+          }
+        }
       }
 
+      const newCats = currentCats.filter(id => !toRemove.has(id));
       form.setValue('categories', newCats, {
         shouldValidate: true,
         shouldDirty: true,
@@ -570,6 +573,20 @@ export function ProductForm({ initialData }: ProductFormProps) {
   const selectedMainCategoryIds = mainCategories
     .filter(mc => selectedCats.includes(mc._id))
     .map(mc => mc._id);
+
+  const availableSubCategories = categories.filter((sub) => {
+    const parentId = sub.parentCategory?._id || sub.parentCategory;
+    return parentId && selectedMainCategoryIds.includes(parentId);
+  });
+
+  const selectedSubCategoryIds = availableSubCategories
+    .filter(sc => selectedCats.includes(sc._id))
+    .map(sc => sc._id);
+
+  const availableChildCategories = categories.filter((child) => {
+    const parentId = child.parentCategory?._id || child.parentCategory;
+    return parentId && selectedSubCategoryIds.includes(parentId);
+  });
 
   // Validation Check: ensure at least one main category is selected
   const hasMainCategory = selectedMainCategoryIds.length > 0;
@@ -1465,13 +1482,9 @@ export function ProductForm({ initialData }: ProductFormProps) {
               </div>
               <div className="space-y-4 pt-2">
                 {selectedMainCategoryIds.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {categories
-                      .filter((sub) => {
-                        const parentId = sub.parentCategory?._id || sub.parentCategory;
-                        return selectedMainCategoryIds.includes(parentId);
-                      })
-                      .map((subCat) => (
+                  availableSubCategories.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {availableSubCategories.map((subCat) => (
                         <Badge
                           key={subCat._id}
                           variant={selectedCats.includes(subCat._id) ? 'default' : 'outline'}
@@ -1481,10 +1494,50 @@ export function ProductForm({ initialData }: ProductFormProps) {
                           {subCat.name}
                         </Badge>
                       ))}
-                  </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">
+                      No subcategories available for the selected product category
+                    </p>
+                  )
                 ) : (
                   <p className="text-sm text-muted-foreground italic">
                     {t("products.form.select_category_to_see_sub")}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-base font-bold">Child Category</Label>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold">{t("products.form.optional")}</span>
+              </div>
+              <div className="space-y-4 pt-2">
+                {selectedSubCategoryIds.length > 0 ? (
+                  availableChildCategories.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {availableChildCategories.map((childCat) => (
+                        <Badge
+                          key={childCat._id}
+                          variant={selectedCats.includes(childCat._id) ? 'default' : 'outline'}
+                          className="cursor-pointer py-1 px-3 text-xs"
+                          onClick={() => toggleCategory(childCat._id)}
+                        >
+                          {childCat.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">
+                      No child categories available for the selected subcategory
+                    </p>
+                  )
+                ) : (
+                  <p className="text-sm text-muted-foreground italic">
+                    Select a subcategory to see available child categories
                   </p>
                 )}
               </div>

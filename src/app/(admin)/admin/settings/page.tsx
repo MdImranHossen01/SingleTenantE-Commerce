@@ -418,11 +418,10 @@ export default function SettingsPage() {
       </div>
 
       <Tabs defaultValue="general" className="w-full">
-        <TabsList className="grid w-full grid-cols-5 lg:w-[600px]">
+        <TabsList className="grid w-full grid-cols-4 lg:w-[480px]">
           <TabsTrigger value="general">{t("settings.tab_general")}</TabsTrigger>
           <TabsTrigger value="contact">{t("settings.tab_contact")}</TabsTrigger>
           <TabsTrigger value="social">{t("settings.tab_social")}</TabsTrigger>
-          <TabsTrigger value="appearance">{t("settings.tab_appearance")}</TabsTrigger>
           <TabsTrigger value="ai">{t("settings.tab_ai_api")}</TabsTrigger>
         </TabsList>
 
@@ -776,150 +775,6 @@ export default function SettingsPage() {
                         </FormItem>
                       )}
                     />
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="appearance" className="space-y-4">
-              <Card className="border-2 border-primary/10 shadow-none overflow-hidden rounded-3xl">
-                <CardHeader className="bg-primary/5 border-b">
-                  <CardTitle>{t("settings.brand_aesthetics")}</CardTitle>
-                  <CardDescription>{t("settings.brand_aesthetics_desc")}</CardDescription>
-                </CardHeader>
-                <CardContent className="px-0 py-4 md:p-6">
-                  <FormField
-                    control={form.control}
-                    name="uiTemplates.theme"
-                    render={({ field }) => (
-                      <FormItem className="space-y-4">
-                        <FormLabel className="text-base font-bold">{t("settings.theme_preset")}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="h-14 rounded-2xl bg-background border-2 border-muted hover:border-primary/50 transition-all text-lg font-medium">
-                              <SelectValue placeholder={t("settings.select_theme")} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="rounded-2xl p-2 max-h-[400px]">
-                            {[
-                              { id: 'default', label: 'Default (System)', color: 'bg-slate-500' },
-                              { id: 'black', label: 'Black and White Theme', color: 'bg-black' },
-                              { id: 'caffeine', label: 'Caffeine Theme', color: 'bg-[#6F4E37]' },
-                              { id: 'claude', label: 'Claude Theme', color: 'bg-[#D97757]' },
-                              { id: 'elegant', label: 'Elegant Luxury Theme', color: 'bg-[#D4AF37]' },
-                              { id: 'marvel', label: 'Marvel Theme', color: 'bg-[#ED1D24]' },
-                              { id: 'material', label: 'Material Design Theme', color: 'bg-[#6200EE]' },
-                              { id: 'midnight', label: 'Midnight Bloom Theme', color: 'bg-[#2D1B69]' },
-                              { id: 'nature', label: 'Nature Theme', color: 'bg-[#2E7D32]' },
-                              { id: 'perplexity', label: 'Perplexity Theme', color: 'bg-[#202124]' },
-                              { id: 'slack', label: 'Slack Theme', color: 'bg-[#4A154B]' },
-                              { id: 'summer', label: 'Summer Theme', color: 'bg-[#FFD700]' },
-                              { id: 'sunset', label: 'Sunset Theme', color: 'bg-[#FD5E53]' },
-                              { id: 'valorant', label: 'Valorant Theme', color: 'bg-[#FF4655]' },
-                              { id: 'supabase', label: 'Supabase Theme', color: 'bg-[#3ECF8E]' },
-                              { id: 'amber', label: 'Amber Minimal Theme', color: 'bg-[#FFBF00]' },
-                              { id: 'catppuccin', label: 'Catppuccin Theme', color: 'bg-[#CBA6F7]' },
-                              { id: 'clay', label: 'Claymorphism Theme', color: 'bg-[#91A6FF]' },
-                              { id: 'cyberpunk', label: 'Cyberpunk Theme', color: 'bg-[#FF00FF]' },
-                              { id: 'darkmatter', label: 'Dark Matter Theme', color: 'bg-[#000000]' },
-                              { id: 'ocean', label: 'Ocean Breeze Theme', color: 'bg-[#0077BE]' },
-                              { id: 'quantum', label: 'Quantum Rose Theme', color: 'bg-[#FF1493]' },
-                              { id: 't3', label: 'T3 Chat Theme', color: 'bg-[#E02424]' },
-                              { id: 'tangerine', label: 'Tangerine Theme', color: 'bg-[#F28500]' },
-                              { id: 'vintage', label: 'Vintage Paper Theme', color: 'bg-[#F5F5DC]' },
-                              { id: 'green', label: 'Green Theme', color: 'bg-green-500' },
-                              { id: 'red', label: 'Red Theme', color: 'bg-red-500' },
-                              { id: 'rose', label: 'Rose Theme', color: 'bg-rose-500' },
-                              { id: 'orange', label: 'Orange Theme', color: 'bg-orange-500' },
-                              { id: 'blue', label: 'Blue Theme', color: 'bg-blue-500' },
-                              { id: 'yellow', label: 'Yellow Theme', color: 'bg-yellow-500' },
-                              { id: 'violet', label: 'Violet Theme', color: 'bg-violet-500' }
-                            ].map((t) => (
-                              <SelectItem key={t.id} value={t.id} className="rounded-xl h-12">
-                                <div className="flex items-center gap-3">
-                                  <div className={`h-4 w-4 rounded-full ${t.color} border border-black/10`} />
-                                  <span className="font-medium">{t.label}</span>
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormDescription className="text-sm">
-                          {t("settings.theme_desc")}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Logo Font Selection */}
-                  <FormField
-                    control={form.control}
-                    name="uiTemplates.logoFont"
-                    render={({ field }) => (
-                      <FormItem className="space-y-4 mt-6">
-                        <FormLabel className="text-base font-bold">{t("settings.logo_typography")}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="h-14 rounded-2xl bg-background border-2 border-muted hover:border-primary/50 transition-all text-lg font-medium">
-                              <SelectValue placeholder={t("settings.select_logo_font")} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="rounded-2xl p-2 max-h-[300px]">
-                            {FONT_OPTIONS.map((f) => (
-                              <SelectItem key={f.id} value={f.id} className="rounded-xl h-12">
-                                <span className="font-medium">{f.label}</span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormDescription className="text-sm">
-                          {t("settings.logo_font_desc")}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Body Font Selection */}
-                  <FormField
-                    control={form.control}
-                    name="uiTemplates.bodyFont"
-                    render={({ field }) => (
-                      <FormItem className="space-y-4 mt-6">
-                        <FormLabel className="text-base font-bold">{t("settings.body_typography")}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="h-14 rounded-2xl bg-background border-2 border-muted hover:border-primary/50 transition-all text-lg font-medium">
-                              <SelectValue placeholder={t("settings.select_body_font")} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="rounded-2xl p-2 max-h-[300px]">
-                            {FONT_OPTIONS.map((f) => (
-                              <SelectItem key={f.id} value={f.id} className="rounded-xl h-12">
-                                <span className="font-medium">{f.label}</span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormDescription className="text-sm">
-                          {t("settings.body_font_desc")}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="mt-8 p-6 rounded-3xl bg-muted/30 border-2 border-dashed border-muted flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="h-12 w-12 rounded-full bg-background flex items-center justify-center">
-                      <Truck className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold">{t("settings.live_preview")}</h4>
-                      <p className="text-xs text-muted-foreground max-w-[250px] mx-auto">
-                        {t("settings.live_preview_desc")}
-                      </p>
-                    </div>
                   </div>
                 </CardContent>
               </Card>
