@@ -1343,6 +1343,8 @@ const translations = {
     "auth.register.district": "District",
     "auth.register.thana": "Thana/Upazila",
     "auth.register.confirm_password": "Confirm Password",
+    "auth.register.create_account": "Create Account",
+    "auth.register.already_have": "Already have an account?",
     "auth.forgot.title": "Forgot Password",
 
     "store.dashboard.dashboard": "Dashboard",
@@ -2706,6 +2708,8 @@ const translations = {
     "auth.register.district": "জেলা",
     "auth.register.thana": "থানা/উপজেলা",
     "auth.register.confirm_password": "পাসওয়ার্ড নিশ্চিত করুন",
+    "auth.register.create_account": "অ্যাকাউন্ট তৈরি করুন",
+    "auth.register.already_have": "ইতিমধ্যেই অ্যাকাউন্ট আছে?",
     "auth.forgot.title": "পাসওয়ার্ড ভুলে গেছেন?",
 
     "store.dashboard.dashboard": "ড্যাশবোর্ড",

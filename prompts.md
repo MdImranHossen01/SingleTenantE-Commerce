@@ -1,48 +1,37 @@
 
 ---
 
-# Category Images — 6 Core Categories (Aarong Editorial Style, 1:1 Square)
+# Best Price Mobile Shop — Hero Banner V2 Prompts (16:9 Full-Screen, No Baked-In Text)
 
-> **Usage Note:** Designed for `new-live-nursing` (Medical Wellness, Surgical Items & Nursing Services). All 6 prompts generate clean, cohesive **1:1 square** editorial product/lifestyle photographs with **NO text** inside the image (the storefront renders the category name cleanly on the card). Recommended upload size: **800×800px** (WebP, under 150KB).
+> **Hero V2 Exact Size & Ratio:** **16:9** aspect ratio — **1920×1080px** (WebP format, Max 1MB).
+> **Important Hero V2 Design Rule:** `HeroV2` automatically renders the **Heading + CTA Buttons in HTML at the bottom-left** with a dark gradient overlay and smooth zoom animation. Therefore, all 3 prompts below have **ZERO text/buttons inside the image** and position the smartphones & tech products cleanly on the **right / center-right** so the bottom-left HTML headline never covers the products.
 
 ---
 
-## Category 1: Surgical Instruments & Supplies
+## Mobile Hero 1: Flagship Smartphones Showcase
+- **Suggested Modal Title:** `Flagship Smartphones, Best Prices`
+- **Suggested Primary Button:** `Shop Smartphones` → `/shop`
+
 ```text
-Square 1:1 luxury editorial product photography in a refined Aarong lookbook aesthetic. An artfully arranged studio composition of gleaming stainless-steel surgical scissors, medical forceps, sterile gauze packs, and a matte black clinical stethoscope resting on warm textured travertine stone and soft sage-linen fabric. Soft directional morning sunlight, crisp natural shadows, ultra-sharp focus, clean harmonious warm-neutral palette, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
+One single uninterrupted 16:9 widescreen luxury commercial product photograph for a flagship smartphone store ("Best Price Mobile Shop"). On the right half of the frame, three sleek modern flagship titanium and obsidian-black smartphones with glowing edge-to-edge OLED displays and precision triple-lens camera modules float and rest dynamically on a dark brushed basalt stone plinth with subtle warm-gold and cool-cyan rim lighting, dramatic studio reflections, and crisp micro-details. Across the left half, the deep charcoal-black architectural studio background continues seamlessly in moody atmospheric shadow with clean visual breathing room for UI text overlay. Ultra-sharp 8k commercial tech photography in the style of Apple and Samsung keynote visuals, cinematic depth of field, zero text, zero logos, zero buttons, no watermarks, --ar 16:9
 ```
 
 ---
 
-## Category 2: Diagnostic & Monitoring Devices
+## Mobile Hero 2: Audio, Smartwatches & Mobile Accessories
+- **Suggested Modal Title:** `Next-Gen Audio & Smart Accessories`
+- **Suggested Primary Button:** `Explore Accessories` → `/shop`
+
 ```text
-Square 1:1 luxury editorial product photography in a refined Aarong lookbook aesthetic. A sleek modern digital upper-arm blood pressure monitor, fingertip pulse oximeter, and contactless infrared thermometer neatly styled on a warm natural oak and travertine surface beside a subtle green indoor leaf. Soft diffused studio daylight, gentle shadows, calm clinical-luxury atmosphere, ultra-crisp detail, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
+One single uninterrupted 16:9 widescreen luxury commercial studio photograph for a modern mobile & gadget store ("Best Price Mobile Shop"). On the right two-thirds, a curated arrangement of matte-black wireless ANC earbuds in an open charging case, a sleek titanium smartwatch with glowing fitness rings, a braided magnetic MagSafe fast-charging power bank, and a modern smartphone resting on dark slate stone and brushed dark-walnut wood under dramatic directional studio lighting with soft emerald and amber rim highlights. On the left third, the dark moody studio surface and subtle ambient bokeh continue seamlessly with clean uncluttered shadow space for overlaid web typography. Photorealistic 8k tech commercial photography, crisp specular reflections, zero text, zero watermarks, zero UI elements, --ar 16:9
 ```
 
 ---
 
-## Category 3: Respiratory & Nebulizer Care
+## Mobile Hero 3: Official Warranty & Best Deal Offers
+- **Suggested Modal Title:** `100% Authentic Devices, Unbeatable Deals`
+- **Suggested Primary Button:** `View Flash Deals` → `/shop`
+
 ```text
-Square 1:1 luxury editorial product photography in a refined Aarong lookbook aesthetic. A compact modern white-and-teal ultrasonic mesh nebulizer, clean medical inhalation mask, and neatly folded white cotton towel arranged on a sunlit warm stone countertop in a serene minimal interior. Soft natural morning light, shallow depth of field, calming trustworthy healthcare aesthetic, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
-```
-
----
-
-## Category 4: Mobility & Orthopedic Support
-```text
-Square 1:1 luxury editorial lifestyle product photography in a refined Aarong lookbook aesthetic. A sleek modern lightweight folding wheelchair angled gracefully beside an ergonomic memory-foam orthopedic lumbar cushion and brushed-aluminum walking cane in a bright, warm timber-accented living room. Soft afternoon window light, dignified and comforting atmosphere, sharp focus, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
-```
-
----
-
-## Category 5: Wound Care & Hygiene Essentials
-```text
-Square 1:1 luxury editorial product photography in a refined Aarong lookbook aesthetic. Neatly organized sterile dressing pads, rolled cotton bandages, medical-grade surgical tape, amber glass antiseptic bottle, and an open minimalist first-aid care kit arranged on warm travertine stone and soft cream linen. Crisp natural studio light, clean symmetrical composition, high-end healthcare editorial look, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
-```
-
----
-
-## Category 6: Home Nursing & Caregiver Services
-```text
-Square 1:1 warm editorial lifestyle photography in a dignified Aarong lookbook aesthetic. A compassionate, smiling South Asian female nurse in a neat deep-teal clinical uniform gently holding the hand of a serene elderly mother seated comfortably in a sunlit modern home living room with warm wood accents and soft natural window light. Genuine human warmth, trustworthy healthcare editorial mood, shallow depth of field, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
+One single uninterrupted 16:9 widescreen cinematic tech lifestyle photograph for "Best Price Mobile Shop". On the right side, a stylish close-up studio scene of a modern flagship smartphone standing upright beside sleek wireless over-ear headphones and a compact GaN fast charger on a dark architectural glass-and-slate desk, illuminated by dramatic moody blue-violet and warm-white studio edge lights casting sleek reflections across the dark surface. Toward the left side, the dark minimalist tech studio background fades naturally into deep clean shadow, leaving unobstructed space for website headline overlay. Magazine-grade 8k commercial photography, ultra-clean composition, rich contrast, zero text, zero letters, zero logos, no watermarks, --ar 16:9
 ```
