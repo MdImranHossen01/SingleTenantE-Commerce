@@ -355,7 +355,7 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
           <Button
             onClick={handleAddToCartClick}
             disabled={product.stock === 0}
-            className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200"
+            className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 px-5 py-2.5 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200"
           >
             <ShoppingBag className="h-4 w-4" />
             {product.stock === 0 ? 'Out' : 'Add'}

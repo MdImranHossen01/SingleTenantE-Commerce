@@ -26,22 +26,22 @@ export function BlogRecent({ blogs }: BlogRecentProps) {
   const blog = blogs[0];
 
   return (
-    <section className="py-12 bg-muted/20">
-      <div className="container mx-auto px-4 ">
+    <section className="py-5 md:py-6 bg-muted/20">
+      <div className="px-2 md:px-4">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-12 gap-6">
-          <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-4">
-            <h2 className="text-2xl md:text-4xl font-black tracking-tighter">
+        <div className="flex flex-row items-center justify-between mb-4 md:mb-6 gap-4">
+          <div className="flex flex-col items-start text-left space-y-1">
+            <h2 className="text-lg md:text-2xl font-bold tracking-tight">
               Latest from our <span className="text-primary italic">Blog</span>
             </h2>
-            <p className="text-muted-foreground max-w-2xl">
+            <p className="text-xs md:text-sm text-muted-foreground max-w-2xl hidden sm:block">
               Discover tips, news, and trends from the {process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} community.
             </p>
           </div>
-          <Button asChild variant="default" className="rounded-full font-bold group">
+          <Button asChild size="sm" variant="default" className="rounded-full h-7 md:h-8 px-3 md:px-4 text-[11px] md:text-xs font-semibold group shrink-0">
             <Link href="/blog">
               View All
-              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
         </div>

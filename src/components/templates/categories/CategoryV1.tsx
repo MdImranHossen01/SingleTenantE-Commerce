@@ -112,10 +112,10 @@ export default function CategoryV1({ categories }: CategoryShowcaseProps) {
   const manyCategories = categories.length > 6;
 
   return (
-    <section className="bg-muted/30 py-6 md:py-12 overflow-hidden">
-      <div className="container px-4 mx-auto">
-        <div className="flex flex-col items-center justify-center text-center space-y-2 mb-5 md:space-y-4 md:mb-10">
-          <h2 className="text-2xl font-bold tracking-tighter md:text-4xl text-foreground">
+    <section className="bg-muted/30 py-4 md:py-6 overflow-hidden">
+      <div className="px-2 md:px-4">
+        <div className="flex flex-col items-center justify-center text-center space-y-1 mb-3 md:mb-5">
+          <h2 className="text-lg md:text-2xl font-bold tracking-tight text-foreground">
             {t('store.categories.browse_by_category') || 'Browse by Category'}
           </h2>
         </div>

@@ -215,8 +215,8 @@ export function AarongPromoBanners({ settings: propSettings }: { settings?: any 
   const visibleSlots = isAdmin ? slots : slots.filter((s) => s.active);
 
   return (
-    <section className="w-full bg-background py-1">
-      <div className="w-full px-4 lg:px-6">
+    <section className="w-full bg-background py-2">
+      <div className="w-full px-[2px] md:px-4">
         <div
           className={
             visibleSlots.length > 1
