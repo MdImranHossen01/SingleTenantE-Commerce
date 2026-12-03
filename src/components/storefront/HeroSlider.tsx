@@ -120,8 +120,14 @@ export function HeroSlider({
     setFormSubtitle('');
     setFormPrimaryBtnText(isV3 ? 'Explore Selection' : isV5 ? 'Enter Atelier' : 'Shop Now');
     setFormPrimaryBtnLink('/shop');
-    setFormSecondaryBtnText(isV3 ? 'Categories' : '');
-    setFormSecondaryBtnLink(isV3 ? '/categories' : '');
+    const rawWhatsapp = (settings?.socialLinks?.whatsapp || '').trim();
+    const defaultWhatsappUrl = rawWhatsapp
+      ? rawWhatsapp.startsWith('http')
+        ? rawWhatsapp
+        : `https://wa.me/${rawWhatsapp.replace(/[^0-9]/g, '')}`
+      : '';
+    setFormSecondaryBtnText(isV3 ? 'Categories' : 'Contact');
+    setFormSecondaryBtnLink(isV3 ? '/categories' : defaultWhatsappUrl);
     setFormOrder((localBanners?.length || 0) + 1);
     setIsModalOpen(true);
   };
