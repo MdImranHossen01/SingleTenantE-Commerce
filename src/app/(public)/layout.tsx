@@ -34,7 +34,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <>
       {showBlocker && <SubscriptionBlocker brandName={storeName} />}
-      {ui.layout !== 'v2' && ui.layout !== 'aarong' && ui.navbar !== 'aarong' && <Marquee marqueeText={marqueeText} />}
+      {ui.layout !== 'v2' && <Marquee marqueeText={marqueeText} />}
       <Navbar style={ui.navbar} />
       <main className="flex-1">{children}</main>
       <div className="pb-16 md:pb-0">
