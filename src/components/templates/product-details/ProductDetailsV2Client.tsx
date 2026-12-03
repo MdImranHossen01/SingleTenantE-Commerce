@@ -400,9 +400,9 @@ export default function ProductDetailsV2Client({ product }: ProductDetailsV2Clie
                  <TabsTrigger value="specs" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-0 py-4 font-black uppercase tracking-widest text-[10px]">{t('store.product.specifications') || 'Specifications'}</TabsTrigger>
                  <TabsTrigger value="reviews" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-0 py-4 font-black uppercase tracking-widest text-[10px]">{t('store.product.reviews') || 'Reviews'}</TabsTrigger>
               </TabsList>
-              <TabsContent value="specs" className="py-8">
+              <TabsContent value="specs" className="py-4 md:py-6">
                  <div 
-                    className="ProseMirror max-w-none text-muted-foreground"
+                    className="ProseMirror !px-0 !py-1 max-w-none text-muted-foreground"
                     dangerouslySetInnerHTML={{ __html: generateHtml(product.description) }}
                  />
               </TabsContent>

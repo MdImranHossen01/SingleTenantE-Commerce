@@ -43,8 +43,13 @@ export function MobileMenu({ navItems, categories, session, triggerClassName }: 
       <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 border-r-0 pb-20 lg:pb-0">
         <div className="flex flex-col h-full bg-background font-jost">
           {/* Header */}
-          <div className="p-6 border-b">
-            <Logo onClick={() => setOpen(false)} />
+          <div className="px-4 py-4 pr-10 border-b flex items-center">
+            <Logo
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 min-w-0"
+              imageClassName="!size-7 shrink-0 rounded-md"
+              textClassName="!text-[13px] font-black tracking-tight font-logo truncate max-w-[200px]"
+            />
           </div>
 
           {/* Navigation Items */}

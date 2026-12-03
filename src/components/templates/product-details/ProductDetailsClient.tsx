@@ -866,30 +866,28 @@ export default function ProductDetailsClient({ product }: ProductDetailsClientPr
       </div>
 
       {/* Tabs Section for Description & Reviews */}
-      <div className="col-span-full mt-16">
+      <div className="col-span-full mt-8 md:mt-14">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 mb-8 h-auto">
+          <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 mb-4 md:mb-6 h-auto">
             <TabsTrigger
               value="description"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4 font-bold uppercase tracking-wider text-muted-foreground data-[state=active]:text-foreground"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 sm:px-6 py-3 font-bold uppercase tracking-wider text-muted-foreground data-[state=active]:text-foreground"
             >
               {t('store.product.description') || 'Description'}
             </TabsTrigger>
             <TabsTrigger
               value="reviews"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4 font-bold uppercase tracking-wider text-muted-foreground data-[state=active]:text-foreground"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 sm:px-6 py-3 font-bold uppercase tracking-wider text-muted-foreground data-[state=active]:text-foreground"
             >
               {t('store.product.reviews') || 'Reviews'}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="description" className="animate-in fade-in-50 duration-500">
-            <div className="ProseMirror max-w-none">
-              <div
-                className="ProseMirror max-w-none text-muted-foreground"
-                dangerouslySetInnerHTML={{ __html: generateHtml(product.description) }}
-              />
-            </div>
+            <div
+              className="ProseMirror !px-0 !py-1 max-w-none text-muted-foreground"
+              dangerouslySetInnerHTML={{ __html: generateHtml(product.description) }}
+            />
           </TabsContent>
 
           <TabsContent value="reviews" className="animate-in fade-in-50 duration-500">

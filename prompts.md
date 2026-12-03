@@ -1,126 +1,126 @@
 
 ---
 
-# Best Price Mobile Shop — 20 Product Image Prompts (1:1 E-Commerce Studio, 4 per Category)
+# AC Service Dhaka — 20 Product & Service Image Prompts (1:1 E-Commerce Studio, 4 per Category)
 
-> **Usage Note:** Clean, cohesive **1:1 square** commercial e-commerce product photography on a soft minimalist light-gray/off-white studio backdrop so every product card looks crisp on both Light and Dark themes. **ZERO text, ZERO watermarks.** Save images as `<Product Name>.webp` so seeding matches automatically!
-
----
-
-## Category 1: Smartphones (4 Products)
-
-### 1. iPhone 16 Pro Max Titanium
-```text
-Square 1:1 clean e-commerce studio product photography of a sleek desert-titanium flagship smartphone standing at a slight three-quarter angle showing its precision triple-lens camera array and brushed titanium frame. Soft diffused studio lighting on a clean minimalist off-white seamless background with a gentle natural contact shadow beneath. Ultra-sharp commercial clarity, zero text, zero logos, no watermarks, 8k, --ar 1:1
-```
-
-### 2. Samsung Galaxy S24 Ultra
-```text
-Square 1:1 clean e-commerce studio product photography of a matte titanium-gray squared-edge flagship smartphone with an integrated stylus pen resting neatly beside it, displaying its multi-lens vertical camera rings and sharp minimalist bezel. Soft studio lighting on a clean light-gray seamless background with subtle natural shadow. Crisp commercial product shot, zero text, zero logos, no watermarks, 8k, --ar 1:1
-```
-
-### 3. Google Pixel 9 Pro
-```text
-Square 1:1 clean e-commerce studio product photography of a modern obsidian-black flagship smartphone featuring a distinctive sleek horizontal pill-shaped metal camera visor and polished aluminum frame, angled slightly on a clean minimalist off-white studio background with soft natural shadows. Ultra-sharp 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
-```
-
-### 4. OnePlus 13 5G
-```text
-Square 1:1 clean e-commerce studio product photography of a midnight-ocean matte-glass flagship smartphone featuring a refined circular rear camera module and slim metallic rails, standing at a clean three-quarter angle on a pure minimalist light-gray studio backdrop with soft studio highlights and gentle shadow. 8k commercial product photography, zero text, zero logos, no watermarks, --ar 1:1
-```
+> **Usage Note:** Clean, cohesive **1:1 square** commercial e-commerce product & service photography on a minimalist light-gray/off-white studio backdrop so every card looks sharp on both Light and Dark themes. **ZERO text, ZERO brand logos, ZERO watermarks.**
 
 ---
 
-## Category 2: Audio & Earbuds (4 Products)
+## Category 1: Air Conditioners (4 Products)
 
-### 5. AirPods Pro 2nd Gen ANC
+### 1. 1.5 Ton Inverter Split Air Conditioner
 ```text
-Square 1:1 clean e-commerce studio product photography of sleek glossy-white in-ear wireless ANC earbuds with silicone ear tips resting gracefully beside their open compact white charging case. Crisp softbox studio lighting on a clean minimalist off-white background with subtle natural reflection and contact shadow. Ultra-sharp 8k product shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 clean e-commerce studio product photography of a sleek modern matte-white 1.5-ton inverter split air conditioner indoor unit angled slightly with its streamlined airflow louver open and a subtle soft icy-blue indicator light, floating cleanly on a minimalist off-white studio background with gentle natural shadow. Ultra-sharp 8k commercial shot, zero text, zero brand logos, no watermarks, --ar 1:1
 ```
 
-### 6. Sony WH-1000XM5 Wireless Headphones
+### 2. 2 Ton Heavy-Duty Non-Inverter Split AC
 ```text
-Square 1:1 clean e-commerce studio product photography of premium matte-black over-ear wireless noise-cancelling headphones with plush leatherette ear cups and a slim minimalist headband, positioned upright at a three-quarter angle on a clean light-gray studio background with soft shadows. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 clean e-commerce studio product photography of a complete white split air conditioner set showing both the wide modern indoor wall unit and the heavy-duty outdoor condenser unit with protective fan grille arranged neatly on a clean minimalist light-gray studio backdrop with soft contact shadows. 8k commercial product shot, zero text, zero logos, no watermarks, --ar 1:1
 ```
 
-### 7. Samsung Galaxy Buds 3 Pro
+### 3. 4-Way Ceiling Cassette Air Conditioner
 ```text
-Square 1:1 clean e-commerce studio product photography of futuristic silver-titanium stem-style wireless ANC earbuds resting next to their sleek translucent-lid charging case. Clean diffused studio lighting on a minimalist off-white background with subtle shadow and crisp metallic highlights. 8k commercial photography, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 clean e-commerce studio product photography of a modern white square 4-way ceiling cassette commercial air conditioner panel with symmetrical louvers and central intake grille, photographed at a clean three-quarter studio angle on a minimalist off-white seamless background with soft shadow. 8k commercial photography, zero text, zero logos, no watermarks, --ar 1:1
 ```
 
-### 8. JBL Flip 6 Portable Bluetooth Speaker
+### 4. 1 Ton Portable Room Air Conditioner
 ```text
-Square 1:1 clean e-commerce studio product photography of a rugged cylindrical matte-black fabric-wrapped portable waterproof Bluetooth speaker with passive bass radiators on both ends and a subtle woven wrist strap, angled cleanly on a minimalist light-gray studio backdrop with soft shadow. 8k commercial product shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 clean e-commerce studio product photography of a sleek compact matte-white standing portable air conditioner on smooth caster wheels with top directional air vents and minimalist touch control panel, photographed upright at a three-quarter angle on a pure light-gray studio backdrop with soft natural shadow. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
 ```
 
 ---
 
-## Category 3: Smartwatches & Wearables (4 Products)
+## Category 2: AC Servicing & Cleaning (4 Services)
 
-### 9. Apple Watch Ultra 2 Titanium
+### 5. Split AC Jet Wash Deep Cleaning Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a rugged brushed-titanium square smartwatch with a flat sapphire display showing a clean minimalist dark analog-digital watch face and an orange-accented trail-loop nylon band, standing upright on a clean off-white studio background with soft shadow. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 crisp commercial service photography of a professional South Asian HVAC technician in a neat navy-blue polo shirt and black protective gloves using a high-pressure jet washer to clean a wall-mounted white split air conditioner fitted with a clean black waterproof service cover bag in a bright modern room. Clean natural daylight, trustworthy service aesthetic, zero text, zero logos, no watermarks, 8k, --ar 1:1
 ```
 
-### 10. Samsung Galaxy Watch 7 Classic
+### 6. AC Foam Wash & Master Overhaul Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a refined round stainless-steel smartwatch with a sleek rotating bezel, crisp dark minimalist watch face, and stitched black hybrid-leather strap, shot upright at a three-quarter angle on a clean minimalist light-gray studio backdrop. 8k commercial photography, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 crisp commercial service photography showing a technician's black-gloved hand applying thick white coil-cleaning foam spray onto the blue-fin evaporator coils of an opened white split air conditioner indoor unit in a bright clean interior. Sharp focus, hygienic maintenance mood, zero text, zero logos, no watermarks, 8k commercial photography, --ar 1:1
 ```
 
-### 11. Xiaomi Smart Band 9 Pro
+### 7. Split AC Installation & Shifting Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a slim rectangular metallic-graphite AMOLED fitness tracker band with a sleek black silicone sport strap and glowing minimalist fitness ring icons on the screen, positioned neatly on a clean off-white studio background with soft shadow. 8k product photography, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 crisp commercial service photography of a friendly Bangladeshi HVAC technician in a neat navy uniform using a spirit level and cordless drill to precisely mount a stainless-steel split AC wall bracket and indoor unit on a clean light-gray interior wall. Bright daylight, professional workmanship, zero text, zero logos, no watermarks, 8k, --ar 1:1
 ```
 
-### 12. Amazfit GTR 4 AMOLED Smartwatch
+### 8. Outdoor AC Condenser Pressure Wash Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a stylish dark-gunmetal round aluminum smartwatch with dual side crowns and a textured charcoal fluoroelastomer strap, displaying a clean minimalist chronograph dial on a crisp light-gray seamless studio background. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
-```
-
----
-
-## Category 4: Chargers & Power Banks (4 Products)
-
-### 13. Anker 65W 3-Port GaN Fast Charger
-```text
-Square 1:1 clean e-commerce studio product photography of a compact matte-black 3-port GaN wall fast charger cube featuring two USB-C ports and one USB-A port with sleek chamfered metallic trim, angled cleanly on a minimalist off-white studio backdrop with soft natural shadow. 8k product shot, zero text, zero logos, no watermarks, --ar 1:1
-```
-
-### 14. Baseus 20000mAh PD Fast Power Bank
-```text
-Square 1:1 clean e-commerce studio product photography of a sleek matte-charcoal slim portable 20,000mAh fast-charging power bank with a subtle minimalist LED battery indicator strip and USB-C ports visible on the edge, resting at an angle on a clean light-gray studio background. 8k commercial product shot, zero text, zero logos, no watermarks, --ar 1:1
-```
-
-### 15. Apple MagSafe 15W Wireless Charger
-```text
-Square 1:1 clean e-commerce studio product photography of a minimalist white-and-silver aluminum circular magnetic wireless charging puck with a neatly coiled white braided USB-C cable arranged symmetrically on a clean off-white seamless studio background with gentle shadows. 8k product photography, zero text, zero logos, no watermarks, --ar 1:1
-```
-
-### 16. UGREEN 100W Braided USB-C Cable
-```text
-Square 1:1 clean e-commerce studio product photography of a neatly coiled heavy-duty charcoal nylon-braided USB-C to USB-C fast charging cable with brushed gunmetal aluminum connector housings and reinforced strain relief, shot cleanly on a minimalist off-white studio background. 8k commercial product shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 crisp commercial service photography of a technician in a navy uniform and protective gloves spraying a clean high-pressure water jet onto the metallic finned coil of a white outdoor air conditioner condenser unit mounted on a balcony bracket, sparkling water droplets in bright natural daylight. Sharp commercial clarity, zero text, zero logos, no watermarks, 8k, --ar 1:1
 ```
 
 ---
 
-## Category 5: Cases & Accessories (4 Products)
+## Category 3: Gas Refill & Repair (4 Services)
 
-### 17. Carbon Fiber MagSafe Armor Case
+### 9. R32 Inverter AC Full Gas Recharge Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a precision-molded woven black carbon-fiber smartphone protective case featuring a subtle metallic magnetic MagSafe ring and raised aluminum camera bezel, displayed at a clean three-quarter angle on a minimalist light-gray studio backdrop. 8k product shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 clean commercial studio photography of a precision brass dual-dial HVAC manifold pressure gauge connected with blue and red charging hoses to a sleek light-blue refrigerant gas cylinder on a minimalist off-white studio surface with soft natural shadows. Crisp industrial clarity, zero text, zero brand labels, no watermarks, 8k, --ar 1:1
 ```
 
-### 18. 9H Privacy Tempered Glass Protector
+### 10. R410A Split AC Full Gas Refill Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a sleek tinted-black edge-to-edge 9H tempered glass smartphone screen protector with subtle light reflection hovering cleanly beside its minimalist installation alignment frame on a pure off-white studio background with soft shadow. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 clean commercial studio photography of a modern digital HVAC manifold gauge with backlit display, brass charging valves, and a matte-rose refrigerant cylinder neatly arranged on a clean light-gray seamless studio background with gentle contact shadows. Ultra-sharp 8k product photography, zero text, zero brand logos, no watermarks, --ar 1:1
 ```
 
-### 19. Aluminum Foldable Desk Phone Stand
+### 11. AC Copper Pipe Leak Detection & Brazing
 ```text
-Square 1:1 clean e-commerce studio product photography of a precision CNC-machined space-gray brushed aluminum foldable desktop smartphone stand with smooth anti-slip silicone pads, angled cleanly on a minimalist off-white studio backdrop with soft directional shadow. 8k commercial product photography, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 crisp commercial technical photography of a skilled HVAC technician's gloved hands using a precision electronic refrigerant leak detector probe along insulated copper air conditioner tubing beside an outdoor condenser valve in clean bright studio lighting. Sharp focus, professional repair mood, zero text, zero logos, no watermarks, 8k, --ar 1:1
 ```
 
-### 20. Magnetic RGB Mobile Cooling Fan
+### 12. Inverter AC PCB Diagnostic & Repair Service
 ```text
-Square 1:1 clean e-commerce studio product photography of a compact circular matte-black magnetic semiconductor smartphone gaming cooler with precision aluminum heatsink fins and a subtle cool-cyan circular ambient LED glow inside, resting cleanly on a light-gray seamless studio background. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
+Square 1:1 crisp commercial technical studio photography of a technician's hands using precision digital multimeter probes to test a green inverter air conditioner PCB circuit board on a clean anti-static workbench with soft bright overhead studio lighting. Ultra-sharp detail, zero text, zero logos, no watermarks, 8k, --ar 1:1
+```
+
+---
+
+## Category 4: AC Spare Parts (4 Products)
+
+### 13. 1.5 Ton Rotary AC Compressor Unit
+```text
+Square 1:1 clean e-commerce studio product photography of a heavy-duty glossy-black vertical rotary air conditioner compressor with sealed copper suction and discharge tubes and mounting base feet, photographed at a clean three-quarter angle on a minimalist off-white seamless studio background with soft shadow. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
+```
+
+### 14. Universal Split AC Inverter PCB Control Board
+```text
+Square 1:1 clean e-commerce studio product photography of a precision green inverter air conditioner main PCB control circuit board featuring black aluminum heatsink fins, capacitors, relays, and color-coded wire connectors, angled cleanly on a light-gray seamless studio backdrop. Ultra-sharp 8k product shot, zero text, zero logos, no watermarks, --ar 1:1
+```
+
+### 15. Copper Blue-Fin AC Evaporator Coil
+```text
+Square 1:1 clean e-commerce studio product photography of a brand-new air conditioner evaporator heat-exchanger coil featuring gleaming curved copper U-bend tubes and pristine blue-coated aluminum cooling fins, positioned at a clean three-quarter angle on a pure off-white studio background. 8k commercial photography, zero text, zero logos, no watermarks, --ar 1:1
+```
+
+### 16. Outdoor AC Condenser Fan Motor & Blade
+```text
+Square 1:1 clean e-commerce studio product photography of a brushed-aluminum cylindrical AC outdoor condenser fan motor paired cleanly beside a sleek three-blade matte-black axial condenser fan propeller on a minimalist light-gray studio background with soft contact shadows. 8k product shot, zero text, zero logos, no watermarks, --ar 1:1
+```
+
+---
+
+## Category 5: AC Accessories & Installation (4 Products)
+
+### 17. Insulated AC Copper Pipe Roll (10 Feet)
+```text
+Square 1:1 clean e-commerce studio product photography of a neatly coiled roll of white foam-insulated air conditioner copper refrigerant piping with gleaming bare copper flared ends and brass flare nuts visible, resting cleanly on a minimalist light-gray studio backdrop with soft shadow. 8k product shot, zero text, zero logos, no watermarks, --ar 1:1
+```
+
+### 18. Heavy-Duty Powder-Coated Outdoor AC Wall Bracket
+```text
+Square 1:1 clean e-commerce studio product photography of a pair of heavy-duty white powder-coated steel L-shaped outdoor air conditioner wall mounting brackets with cross-brace support and stainless-steel anchor bolts arranged neatly on an off-white studio background. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
+```
+
+### 19. Universal Digital Split AC Remote Control
+```text
+Square 1:1 clean e-commerce studio product photography of a sleek modern matte-white universal air conditioner remote control with a clear backlit LCD screen showing 24°C and clean minimalist soft-touch buttons, standing at a slight angle on a light-gray seamless studio background. 8k product photography, zero text, zero brand logos, no watermarks, --ar 1:1
+```
+
+### 20. 5kVA Automatic AC Voltage Stabilizer
+```text
+Square 1:1 clean e-commerce studio product photography of a compact modern matte-white wall-mountable automatic AC voltage stabilizer box with a sleek dark digital voltage display panel and rounded chamfered edges, photographed at a clean three-quarter angle on an off-white studio backdrop with soft natural shadow. 8k commercial shot, zero text, zero logos, no watermarks, --ar 1:1
 ```
