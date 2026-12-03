@@ -197,14 +197,14 @@ export default function NavbarV2() {
               triggerClassName={!isHomePage || isScrolled ? 'text-foreground hover:text-primary' : 'text-white hover:text-white/70'}
             />
 
-            <Link href="/" className={`text-2xl md:text-3xl font-black tracking-tighter hover:scale-105 transition-all flex items-center gap-2 group ${!isHomePage || isScrolled ? 'text-foreground' : 'text-white'}`}>
-              <Image src={settings?.logoUrl || "/logo.webp"} width={40} height={40} alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-contain" />
-              {settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'}
+            <Link href="/" className={`text-lg md:text-xl font-black tracking-tight hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 group ${!isHomePage || isScrolled ? 'text-foreground' : 'text-white'}`}>
+              <Image src={settings?.logoUrl || "/logo.webp"} width={34} height={34} alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-contain shrink-0" />
+              <span>{settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'}</span>
             </Link>
           </div>
 
           {/* Center: Search Bar (Desktop) */}
-          <div ref={searchContainerRef} className="hidden lg:flex flex-1 max-w-md mx-8 relative">
+          <div ref={searchContainerRef} className="hidden lg:flex flex-1 max-w-sm mx-4 relative">
             <form className="relative w-full group" onSubmit={handleSearch}>
               <input
                 type="text"

@@ -14,6 +14,7 @@ import {
 import Swal from 'sweetalert2';
 import { toast } from 'sonner';
 import { HeroSelector } from '@/components/templates/Registry';
+import { useSettings } from '@/components/SettingsProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,6 +60,7 @@ export function HeroSlider({
 }) {
   const router = useRouter();
   const { data: session } = useSession();
+  const settings = useSettings();
 
   const isAdmin = Boolean(
     session?.user && ['admin', 'super_admin', 'manager'].includes((session.user as any)?.role)
@@ -72,6 +74,11 @@ export function HeroSlider({
   }, [banners]);
 
   const activeStyle = (style || 'v1').toLowerCase();
+  const isV2 = activeStyle === 'v2';
+  const isNavbarV2 =
+    ((settings?.uiTemplates as any)?.navbar || '').toLowerCase() === 'v2' ||
+    (layout || '').toLowerCase() === 'v2' ||
+    isV2;
   const isAarong = activeStyle === 'aarong';
   const isGhorerBazar = activeStyle === 'ghorer-bazar';
   const isFalak = activeStyle === 'falak';
@@ -248,9 +255,9 @@ export function HeroSlider({
 
   return (
     <div className="relative w-full group/hero-admin">
-      {/* Top-Left 3-Dot Admin Action Button (No rounded background) */}
+      {/* 3-Dot Admin Action Button (Bottom-Right on Navbar/Hero V2 so transparent fixed navbar never blocks clicks) */}
       {isAdmin && (
-        <div className="absolute top-3 left-3 z-40">
+        <div className={`absolute z-40 ${isNavbarV2 ? 'bottom-4 right-4' : 'top-3 left-3'}`}>
           <DropdownMenu
             onOpenChange={(open) => {
               if (open) {
@@ -273,7 +280,11 @@ export function HeroSlider({
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52 rounded-xl z-50">
+            <DropdownMenuContent
+              align={isNavbarV2 ? 'end' : 'start'}
+              side={isNavbarV2 ? 'top' : 'bottom'}
+              className="w-52 rounded-xl z-50"
+            >
               {(!isSingleBannerVersion || localBanners.length === 0) && (
                 <>
                   <DropdownMenuItem
@@ -350,7 +361,11 @@ export function HeroSlider({
               <div className="flex items-center justify-between gap-2">
                 <Label>Banner Image</Label>
                 <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                  {activeStyle === 'v1' || isAarong ? '21:9 Ratio • 2100×900px' : 'WebP Recommended'}
+                  {activeStyle === 'v1' || isAarong
+                    ? '21:9 Ratio • 2100×900px'
+                    : isV2
+                    ? '16:9 Ratio • 1920×1080px'
+                    : 'WebP Recommended'}
                 </span>
               </div>
               <ImageUpload
@@ -367,12 +382,17 @@ export function HeroSlider({
                   }
                 }}
                 folder="banners"
-                aspect="banner"
+                aspect={isV2 ? 'video' : 'banner'}
                 className="w-full"
               />
               {(activeStyle === 'v1' || isAarong) && (
                 <p className="text-[11px] text-muted-foreground">
                   Recommended size: <strong>2100×900px</strong> in <strong>21:9</strong> aspect ratio (WebP format, Max 1MB).
+                </p>
+              )}
+              {isV2 && (
+                <p className="text-[11px] text-muted-foreground">
+                  Recommended size: <strong>1920×1080px</strong> in <strong>16:9</strong> aspect ratio (WebP format, Max 1MB).
                 </p>
               )}
             </div>
