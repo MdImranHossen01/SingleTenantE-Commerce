@@ -4,10 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       target_client:
-        description: 'Client slug, comma list (a,b), batch (batch:1-25), or all'
+        description: 'কোন ক্লায়েন্ট ডিপ্লয় করতে চান? (all = সবাই)'
         required: true
         default: 'all'
-        type: string
+        type: choice
+        options:
+          - all
+          - janopriyo-shop
+          - bestpricemobileshop
+          - ac-servicing-dhaka
+          - new-live-nursing
+          - smart-touch-it
+          - alzamzamstore
+          - sr4-fashion-lifestyle
+          - natural-vertex
+          - real-fashion
+          - gitft-shop
+          - taqwa-online-shop
 
 jobs:
   prepare:

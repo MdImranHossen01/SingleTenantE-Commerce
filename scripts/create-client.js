@@ -289,6 +289,21 @@ VERCEL_PROJECT_ID=${vercelProjectId}
     console.log(`ℹ️ "${slug}" already exists in clients.json`);
   }
 
+  // 4b. Auto-sync dropdown options in .github/workflows/vercel-deploy.yml
+  const workflowPath = path.join(ROOT_DIR, '.github', 'workflows', 'vercel-deploy.yml');
+  if (fs.existsSync(workflowPath)) {
+    const wfContent = fs.readFileSync(workflowPath, 'utf8');
+    const optionsBlock = ['all', ...clientsData.clients].map((c) => `          - ${c}`).join('\n');
+    const updatedWf = wfContent.replace(
+      /(        options:\r?\n)((?:          - .*\r?\n?)+)/,
+      `$1${optionsBlock}\n`
+    );
+    if (updatedWf !== wfContent) {
+      fs.writeFileSync(workflowPath, updatedWf, 'utf8');
+      console.log(`✅ Synced GitHub Actions dropdown in .github/workflows/vercel-deploy.yml`);
+    }
+  }
+
   // 5. Optional: Auto-create GitHub Environment if GITHUB_TOKEN is provided
   const githubToken = process.env.GITHUB_TOKEN || base.get('GITHUB_TOKEN');
   const githubRepo = process.env.GITHUB_REPO || base.get('GITHUB_REPO') || 'MdImranHossen01/SingleTenantE-Commerce';
