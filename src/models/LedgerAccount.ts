@@ -3,12 +3,16 @@ import mongoose, { Document, Model, Schema } from 'mongoose';
 export interface ILedgerAccount extends Document {
   name: string;
   code: string;
-  accountCategory?: 'MFS' | 'Bank' | 'Cash';
-  mfsProvider?: 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'mCash';
+  category?: 'MFS' | 'Bank' | 'Cash' | 'Other';
+  accountCategory?: 'MFS' | 'Bank' | 'Cash' | 'Other';
+  mfsProvider?: 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'mCash' | 'Other';
   mfsType?: 'Merchant' | 'Agent' | 'Personal';
+  bankName?: string;
   branchName?: string;
   bankAccountType?: 'Savings' | 'Current';
+  accountNumber?: string;
   accountNo?: string;
+  description?: string;
   note?: string;
   openingBalance: number;
   currentBalance: number;
@@ -22,12 +26,16 @@ const LedgerAccountSchema: Schema<ILedgerAccount> = new Schema(
   {
     name: { type: String, required: true },
     code: { type: String, required: true, unique: true },
-    accountCategory: { type: String, enum: ['MFS', 'Bank', 'Cash'] },
-    mfsProvider: { type: String, enum: ['bKash', 'Nagad', 'Rocket', 'Upay', 'mCash'] },
+    category: { type: String, enum: ['MFS', 'Bank', 'Cash', 'Other'] },
+    accountCategory: { type: String, enum: ['MFS', 'Bank', 'Cash', 'Other'] },
+    mfsProvider: { type: String, enum: ['bKash', 'Nagad', 'Rocket', 'Upay', 'mCash', 'Other'] },
     mfsType: { type: String, enum: ['Merchant', 'Agent', 'Personal'] },
+    bankName: { type: String },
     branchName: { type: String },
     bankAccountType: { type: String, enum: ['Savings', 'Current'] },
+    accountNumber: { type: String },
     accountNo: { type: String },
+    description: { type: String },
     note: { type: String },
     openingBalance: { type: Number, default: 0 },
     currentBalance: { type: Number, default: 0 },

@@ -146,8 +146,12 @@ export default function RegisterPage() {  const { t } = useLanguage();
     <div className="relative min-h-screen">
       {/* Register Form centered */}
       <div className="flex flex-col p-6 md:p-10 bg-background min-h-screen items-center justify-center w-full">
-        <div className="flex justify-center mb-8">
-          <Logo />
+        <div className="flex justify-center mb-6">
+          <Logo
+            showText={false}
+            imageClassName="!size-16 sm:!size-20 rounded-full border border-border/60 shadow-md bg-card p-1.5"
+            sizes="80px"
+          />
         </div>
 
         <motion.div

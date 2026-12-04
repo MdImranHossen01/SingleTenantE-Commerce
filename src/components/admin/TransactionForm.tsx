@@ -47,15 +47,24 @@ type TransactionFormValues = z.infer<typeof transactionSchema>;
 
 interface TransactionFormProps {
   initialData?: any;
+  presetType?: 'expense' | 'income';
+  presetAccountCode?: string;
+  presetTab?: 'transaction' | 'transfer';
   onSuccess: (wasEdit: boolean) => void;
 }
 
-export function TransactionForm({ initialData, onSuccess }: TransactionFormProps) {
+export function TransactionForm({
+  initialData,
+  presetType: propPresetType,
+  presetAccountCode: propPresetAccountCode,
+  presetTab: propPresetTab,
+  onSuccess,
+}: TransactionFormProps) {
   const searchParams = useSearchParams();
-  const presetType = searchParams.get('type') as 'expense' | 'income' | null;
-  const presetAccountCode = searchParams.get('accountCode') as 'CASH' | null;
+  const presetType = propPresetType || (searchParams.get('type') as 'expense' | 'income' | null);
+  const presetAccountCode = propPresetAccountCode || (searchParams.get('accountCode') as string | null);
   const presetCategory = searchParams.get('category') || '';
-  const presetTab = searchParams.get('tab') as 'transaction' | 'transfer' | null;
+  const presetTab = propPresetTab || (searchParams.get('tab') as 'transaction' | 'transfer' | null);
 
   const { data: session } = useSession();
   const [loading, setLoading] = useState(false);
@@ -79,7 +88,7 @@ export function TransactionForm({ initialData, onSuccess }: TransactionFormProps
 
   // Transfer state
   const [transferDate, setTransferDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [fromAccountCode, setFromAccountCode] = useState<string>('CASH');
+  const [fromAccountCode, setFromAccountCode] = useState<string>(presetAccountCode || 'CASH');
   const [toAccountCode, setToAccountCode] = useState<string>('CASH');
   const [transferTitle, setTransferTitle] = useState('');
   const [transferAmount, setTransferAmount] = useState('');

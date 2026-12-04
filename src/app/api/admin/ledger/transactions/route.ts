@@ -14,7 +14,10 @@ export async function GET(req: NextRequest) {
     await connectToDatabase();
     await seedLedgerAccounts();
 
-    const transactions = await LedgerTransaction.find()
+    const accountId = req.nextUrl.searchParams.get('accountId');
+    const filter = accountId ? { account: accountId } : {};
+
+    const transactions = await LedgerTransaction.find(filter)
       .populate('account')
       .sort({ date: -1, createdAt: -1 });
 

@@ -148,6 +148,33 @@ export async function recalculateLedgerBalance(accountCode: string, session?: an
 }
 
 /**
+ * Recalculate ledger balance for an account by its MongoDB _id
+ */
+export async function recalculateLedgerBalanceByAccountId(accountId: any, session?: any) {
+  await connectToDatabase();
+  const account = await LedgerAccount.findById(accountId).session(session);
+  if (!account) return;
+
+  const transactions = await LedgerTransaction.find({ account: account._id })
+    .sort({ date: 1, createdAt: 1 })
+    .session(session);
+
+  let runningBalance = account.openingBalance || 0;
+
+  for (const tx of transactions) {
+    const change = account.type === 'liability'
+      ? (tx.type === 'credit' ? tx.amount : -tx.amount)
+      : (tx.type === 'debit' ? tx.amount : -tx.amount);
+    runningBalance += change;
+    tx.balanceAfter = runningBalance;
+    await tx.save({ session });
+  }
+
+  account.currentBalance = runningBalance;
+  await account.save({ session });
+}
+
+/**
  * Log order payment to the ledger
  */
 export async function logOrderPaymentToLedger(order: any) {

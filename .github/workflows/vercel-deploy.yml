@@ -15,6 +15,11 @@ on:
           - ac-servicing-dhaka
           - new-live-nursing
           - smart-touch-it
+          - alzamzamstore
+          - sr4-fashion-lifestyle
+          - natural-vertex
+          - real-fashion
+          - gitft-shop
 
 jobs:
   prepare:
@@ -27,7 +32,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.target_client }}" != "all" ]; then
             echo 'clients=["${{ inputs.target_client }}"]' >> $GITHUB_OUTPUT
           else
-            echo 'clients=["janopriyo-shop","bestpricemobileshop","ac-servicing-dhaka","new-live-nursing","smart-touch-it"]' >> $GITHUB_OUTPUT
+            echo 'clients=["janopriyo-shop","bestpricemobileshop","ac-servicing-dhaka","new-live-nursing","smart-touch-it","alzamzamstore","sr4-fashion-lifestyle","natural-vertex","real-fashion","gitft-shop"]' >> $GITHUB_OUTPUT
           fi
 
   deploy-vercel-production:
@@ -41,15 +46,45 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Check Client Configuration
         id: check
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          if [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "Skipping ${{ matrix.client }} — VERCEL_PROJECT_ID not set in this Environment."
+          # Priority 1: Read from ENV_FILE (so client ENV_FILE overrides shared Repository secrets like old VERCEL_ORG_ID/VERCEL_TOKEN)
+          ENV_ORG_ID=""
+          ENV_PROJ_ID=""
+          ENV_V_TOKEN=""
+          if [ -n "$ENV_FILE" ]; then
+            ENV_ORG_ID="$(echo "$ENV_FILE" | grep -E '^\s*VERCEL_ORG_ID\s*=' | tail -n 1 | cut -d '=' -f2- | tr -d '[:space:]"'\''')"
+            ENV_PROJ_ID="$(echo "$ENV_FILE" | grep -E '^\s*VERCEL_PROJECT_ID\s*=' | tail -n 1 | cut -d '=' -f2- | tr -d '[:space:]"'\''')"
+            ENV_V_TOKEN="$(echo "$ENV_FILE" | grep -E '^\s*VERCEL_TOKEN\s*=' | tail -n 1 | cut -d '=' -f2- | tr -d '[:space:]"'\''')"
+          fi
+
+          # Priority 2: Fallback to Environment / Repository secrets
+          SEC_ORG_ID="$(echo "${VERCEL_ORG_ID}" | tr -d '[:space:]"'\''')"
+          SEC_PROJ_ID="$(echo "${VERCEL_PROJECT_ID}" | tr -d '[:space:]"'\''')"
+          SEC_V_TOKEN="$(echo "${VERCEL_TOKEN}" | tr -d '[:space:]"'\''')"
+
+          ORG_ID="${ENV_ORG_ID:-$SEC_ORG_ID}"
+          PROJ_ID="${ENV_PROJ_ID:-$SEC_PROJ_ID}"
+          V_TOKEN="${ENV_V_TOKEN:-$SEC_V_TOKEN}"
+
+          [[ "$ORG_ID" == PASTE_* ]] && ORG_ID="$SEC_ORG_ID"
+          [[ "$PROJ_ID" == PASTE_* ]] && PROJ_ID="$SEC_PROJ_ID"
+          [[ "$V_TOKEN" == PASTE_* ]] && V_TOKEN="$SEC_V_TOKEN"
+
+          if [ -z "$PROJ_ID" ] || [[ "$PROJ_ID" == PASTE_* ]]; then
+            echo "Skipping ${{ matrix.client }} — VERCEL_PROJECT_ID not set in Environment secret or ENV_FILE."
             echo "configured=false" >> $GITHUB_OUTPUT
           else
+            [ -n "$V_TOKEN" ] && echo "::add-mask::$V_TOKEN"
+            echo "VERCEL_ORG_ID=$ORG_ID" >> $GITHUB_ENV
+            echo "VERCEL_PROJECT_ID=$PROJ_ID" >> $GITHUB_ENV
+            echo "VERCEL_TOKEN=$V_TOKEN" >> $GITHUB_ENV
             echo "configured=true" >> $GITHUB_OUTPUT
           fi
 
@@ -70,13 +105,12 @@ jobs:
 
       - name: Pull Vercel Production Environment
         if: steps.check.outputs.configured == 'true'
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Sync ENV_FILE to Vercel Production & Build Env (Optional)
         if: steps.check.outputs.configured == 'true'
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           if [ -z "$ENV_FILE" ]; then
             echo "ENV_FILE secret not set, using Vercel env only."
@@ -194,13 +228,13 @@ jobs:
 
       - name: Build Project on GitHub Runner ($0 Vercel Build Cost)
         if: steps.check.outputs.configured == 'true'
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy Prebuilt Artifacts to Vercel Production
         if: steps.check.outputs.configured == 'true'
         run: |
           for i in 1 2 3; do
-            vercel deploy --prebuilt --prod --archive=tgz --token=${{ secrets.VERCEL_TOKEN }} && exit 0
+            vercel deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN" && exit 0
             echo "Deploy attempt $i failed, retrying in 10s..."
             sleep 10
           done

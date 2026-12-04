@@ -103,6 +103,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'cdn.jiapixel.com',
+        port: '',
+        pathname: '/**',
+      },
       ...dynamicR2Patterns,
 
     ],

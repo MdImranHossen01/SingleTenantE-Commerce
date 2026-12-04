@@ -46,3 +46,27 @@ export function normalizePhoneNumber(phone: string): string {
   }
   return cleaned;
 }
+
+
+/**
+ * Check if a ledger account is a liquid payment account (Cash, Bank, MFS).
+ * Accounts Payable (AP), Accounts Receivable (AR), and Interest Expense are not liquid funds.
+ */
+export function isTransferableAccount(acc: any): boolean {
+  if (!acc) return false;
+  const code = String(acc.code || '').toUpperCase().trim();
+  const name = String(acc.name || '').toLowerCase().trim();
+  if (['AR', 'AP', 'INTEREST_EXP'].includes(code)) return false;
+  if (acc.type && acc.type !== 'asset') return false;
+  if (name.includes('receivable') || name.includes('payable')) return false;
+  if (code.includes('RECEIVABLE') || code.includes('PAYABLE')) return false;
+  return true;
+}
+
+/**
+ * Remove Bengali text or annotations like '(হাতে নগদ)' from account names.
+ */
+export function cleanAccountName(name?: string | null): string {
+  if (!name) return '';
+  return name.replace(/\s*\(হাতে নগদ\)/g, '').replace(/[\u0980-\u09FF]/g, '').trim() || name.trim();
+}

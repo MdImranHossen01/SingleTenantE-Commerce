@@ -17,10 +17,8 @@ export async function GET(req: NextRequest) {
     await seedLedgerAccounts();
 
     const accounts = await LedgerAccount.find({
-      $or: [
-        { code: /^AC/ },
-        { code: 'CASH' }
-      ]
+      type: 'asset',
+      code: { $nin: ['AR', 'AP', 'INTEREST_EXP'] }
     })
       .populate('createdBy', 'name')
       .lean();
