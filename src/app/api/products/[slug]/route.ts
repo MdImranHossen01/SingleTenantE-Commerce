@@ -53,7 +53,7 @@ export async function PUT(
     // Whitelist allowed fields to prevent mass-assignment
     const allowedFields = [
       'name', 'slug', 'metaTitle', 'metaDescription', 'description', 'price', 'salePrice', 'discountRate',
-      'sku', 'stock', 'categories', 'tags', 'images',
+      'sku', 'barcode', 'stock', 'categories', 'tags', 'images',
       'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isPublished', 'deliveryCharge',
       'purchasePrice', 'brand', 'batches'
     ];
@@ -80,6 +80,7 @@ export async function PUT(
             color: v.color,
             size: v.size,
             sku: v.sku,
+            barcode: v.barcode?.trim() || undefined,
             image: v.image,
             images: Array.isArray(v.images) ? v.images : (v.image ? [v.image] : []),
             price: Number.isFinite(parseFloat(v.price)) ? parseFloat(v.price) : 0,

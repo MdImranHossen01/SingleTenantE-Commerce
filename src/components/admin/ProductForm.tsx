@@ -26,7 +26,8 @@ import {
   X,
   PlusCircle,
   RefreshCw,
-  Info
+  Info,
+  Barcode
 } from 'lucide-react';
 
 const generateBaseSku = () => {
@@ -50,6 +51,10 @@ const getComputedVariantSku = (
     return `${cleanBase}-c${colorIndex + 1}-S${sizeIndex + 1}`;
   }
   return `${cleanBase}-S${sizeIndex + 1}`;
+};
+
+const generateRandomBarcode = () => {
+  return `${Math.floor(100000000000 + Math.random() * 900000000000)}`;
 };
 
 import { toast } from 'sonner';
@@ -85,6 +90,7 @@ const productSchema = z.object({
   discountRate: z.union([z.coerce.number().min(0).max(100), z.literal('')]).optional(),
   salePrice: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
   sku: z.string().optional(),
+  barcode: z.string().optional(),
   stock: z.union([z.coerce.number().int().min(0, 'Stock must be at least 0'), z.literal('')]).optional(),
   categories: z.array(z.string()).min(1, 'Select at least one category'),
   images: z.array(z.string()).default([]),
@@ -110,6 +116,7 @@ const productSchema = z.object({
       salePrice: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
       stock: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
       sku: z.string().optional(),
+      barcode: z.string().optional(),
     })).default([]),
   })).default([]),
 }).superRefine((data, ctx) => {
@@ -211,6 +218,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     discountRate: initialHasVariants ? '' : (calculateDiscount(initialData?.price, initialData?.salePrice) || ''),
     salePrice: initialHasVariants ? '' : (initialData?.salePrice ?? ''),
     sku: initialData?.sku || generateBaseSku(),
+    barcode: initialData?.barcode || '',
     stock: initialHasVariants ? '' : (initialData?.stock ?? ''),
     categories: initialData?.categories?.map((c: any) => typeof c === 'object' ? c._id : c) || [],
     images: initialHasVariants ? [] : (initialData?.images || []),
@@ -264,7 +272,8 @@ export function ProductForm({ initialData }: ProductFormProps) {
           stock: v.stock ?? '',
           discountRate: calculateDiscount(v.price, v.salePrice) || '',
           salePrice: v.salePrice ?? '',
-          sku: v.sku || ''
+          sku: v.sku || '',
+          barcode: v.barcode || ''
         });
       });
       return Object.values(colorGroups);
@@ -324,7 +333,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     appendVariant({
       color: '',
       images: [],
-      sizes: [{ size: '', price: '', stock: '', sku: initialSku }]
+      sizes: [{ size: '', price: '', stock: '', sku: initialSku, barcode: '' }]
     });
 
     // If a second variant was added, upgrade existing variant SKUs from -S1 to -c1-S1 automatically
@@ -345,7 +354,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
     form.setValue(`variants.${colorIndex}.sizes`, [
       ...currentSizes,
-      { size: '', price: form.getValues('price') || '', stock: '', sku: autoSku }
+      { size: '', price: form.getValues('price') || '', stock: '', sku: autoSku, barcode: '' }
     ]);
   };
 
@@ -424,6 +433,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
           discountRate: effectiveVDisc,
           stock: sizeInfo.stock === '' ? 0 : Number(sizeInfo.stock),
           sku: computedVariantSku,
+          barcode: sizeInfo.barcode || '',
         });
       });
     });
@@ -481,6 +491,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     const cleanValues = {
       ...values,
       sku: baseSkuForSubmit,
+      barcode: values.barcode?.trim() || undefined,
       images: finalImages,
       brand: values.brand || null,
       batches,
@@ -642,7 +653,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <FormField
                   control={form.control}
                   name="slug"
@@ -733,6 +744,34 @@ export function ProductForm({ initialData }: ProductFormProps) {
                           ))}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="barcode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center justify-between">
+                        <FormLabel className="flex items-center gap-1">
+                          <Barcode className="size-3.5 text-muted-foreground" />
+                          Barcode
+                          <span className="ml-1 text-xs font-normal text-muted-foreground">(Optional)</span>
+                        </FormLabel>
+                        <button
+                          type="button"
+                          onClick={() => field.onChange(generateRandomBarcode())}
+                          className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium transition-colors"
+                          title="Auto-generate barcode number"
+                        >
+                          <RefreshCw className="size-3" />
+                          Auto
+                        </button>
+                      </div>
+                      <FormControl>
+                        <Input placeholder="e.g. 890123456789" {...field} value={field.value || ''} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1264,6 +1303,14 @@ export function ProductForm({ initialData }: ProductFormProps) {
                                       <Input
                                         {...form.register(`variants.${colorIndex}.sizes.${sizeIndex}.sku` as const)}
                                         placeholder="SKU"
+                                        className="h-9 mt-1"
+                                      />
+                                    </div>
+                                    <div className="col-span-2 md:col-span-1">
+                                      <Label className="text-xs font-medium text-muted-foreground">Barcode</Label>
+                                      <Input
+                                        {...form.register(`variants.${colorIndex}.sizes.${sizeIndex}.barcode` as const)}
+                                        placeholder="Optional"
                                         className="h-9 mt-1"
                                       />
                                     </div>

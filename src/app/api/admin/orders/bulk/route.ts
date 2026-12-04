@@ -176,9 +176,36 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
-      return NextResponse.json({ 
+      // Fire Server-Side Meta CAPI Purchase Event for newly Confirmed orders
+      let purchaseCapiSentCount = 0;
+      if (status === 'Confirmed') {
+        try {
+          const { sendOrderPurchaseCapi } = await import('@/lib/facebook-capi');
+          const ordersToTrack = await Order.find({
+            _id: { $in: ids },
+            status: 'Confirmed',
+            purchaseEventSent: { $ne: true },
+          });
+
+          for (const ord of ordersToTrack) {
+            const capiResult = await sendOrderPurchaseCapi(ord);
+            if (capiResult.sent) {
+              purchaseCapiSentCount++;
+              await Order.updateOne(
+                { _id: ord._id },
+                { $set: { purchaseEventSent: true, purchaseEventSentAt: new Date() } }
+              );
+            }
+          }
+        } catch (capiErr) {
+          console.error('[FB CAPI] Bulk Purchase trigger error:', capiErr);
+        }
+      }
+
+      return NextResponse.json({
         message: `${modifiedCount} orders updated successfully`,
-        count: modifiedCount 
+        count: modifiedCount,
+        purchaseCapiSentCount,
       });
     } catch (error) {
       await dbSession.abortTransaction();

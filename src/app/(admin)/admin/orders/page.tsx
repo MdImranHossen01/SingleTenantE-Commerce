@@ -398,7 +398,14 @@ function OrdersContent() {
       });
 
       if (res.ok) {
-        toast.success(`Order updated successfully`);
+        const data = await res.json().catch(() => ({}));
+        if (data?.purchaseCapiSent) {
+          toast.success('Order confirmed & FB Purchase event sent!');
+        } else if (data?.purchaseCapiError) {
+          toast.warning(`Order updated, but FB Purchase failed: ${data.purchaseCapiError}`);
+        } else {
+          toast.success(`Order updated successfully`);
+        }
         fetchOrders();
       } else {
         toast.error('Failed to update order');
@@ -431,7 +438,12 @@ function OrdersContent() {
       });
 
       if (res.ok) {
-        toast.success(`Bulk update completed successfully`);
+        const data = await res.json().catch(() => ({}));
+        if (data?.purchaseCapiSentCount > 0) {
+          toast.success(`Bulk update completed (${data.purchaseCapiSentCount} FB Purchase sent!)`);
+        } else {
+          toast.success(`Bulk update completed successfully`);
+        }
         setSelectedIds([]);
         fetchOrders();
       } else {
@@ -1318,7 +1330,17 @@ function OrdersContent() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{getStatusBadge(order.status)}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        {getStatusBadge(order.status)}
+                        {(order as any).purchaseEventSent && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle className="h-3 w-3" />
+                            FB Purchase Sent
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {order.paymentMethod === 'Manual' && order.paymentStatus === 'Pending' && order.status !== 'Cancelled' && (
@@ -1458,8 +1480,14 @@ function OrdersContent() {
                        <Badge className="bg-yellow-500 text-black hover:bg-yellow-600 border-none text-[10px] px-1.5 py-0.5 h-4.5">{t("orders.repeat")}</Badge>
                      ) : null}
                    </div>
-                   <div className="flex items-center gap-1.5">
+                   <div className="flex flex-col items-end gap-1">
                      {getStatusBadge(order.status)}
+                     {(order as any).purchaseEventSent && (
+                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                         <CheckCircle className="h-3 w-3" />
+                         FB Purchase Sent
+                       </span>
+                     )}
                    </div>
                  </div>
 

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
+import { useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +35,11 @@ export function ProductCarouselSection({
 }: ProductCarouselSectionProps) {
   const { t } = useLanguage();
 
+  // Stable Autoplay plugin ref so Embla never reInits on re-renders
+  const autoplayRef = useRef(
+    Autoplay({ delay: 3000, stopOnInteraction: false, stopOnMouseEnter: true })
+  );
+
   // Initialize Embla Carousel with Autoplay
   const [emblaRef] = useEmblaCarousel(
     {
@@ -41,8 +47,9 @@ export function ProductCarouselSection({
       align: 'start',
       slidesToScroll: 1,
       dragFree: true,
+      dragThreshold: 15,
     },
-    [Autoplay({ delay: 3000, stopOnInteraction: false, stopOnMouseEnter: true })]
+    [autoplayRef.current]
   );
 
   if (!products || products.length === 0) return null;
@@ -81,8 +88,8 @@ export function ProductCarouselSection({
 
         {/* Embla Carousel Viewport */}
         <div className="relative">
-          <div className="overflow-hidden cursor-grab active:cursor-grabbing" ref={emblaRef}>
-            <div className="flex -ml-[2px] md:-ml-4">
+          <div className="overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y" ref={emblaRef}>
+            <div className="flex -ml-[2px] md:-ml-4 will-change-transform">
               {products.map((product) => (
                 <div
                   key={product._id}

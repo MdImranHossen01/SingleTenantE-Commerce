@@ -288,7 +288,45 @@ export async function PATCH(
         }
       }
 
-      return NextResponse.json(updatedOrder);
+      // Fire Server-Side Meta CAPI Purchase Event ONLY when admin manually confirms the order
+      let purchaseCapiSent = false;
+      let purchaseCapiAlreadySent = false;
+      let purchaseCapiError: string | undefined;
+      let finalOrder: any = updatedOrder;
+
+      if (status === 'Confirmed' && updatedOrder) {
+        if (order.purchaseEventSent) {
+          purchaseCapiAlreadySent = true;
+        } else {
+          try {
+            const { sendOrderPurchaseCapi } = await import('@/lib/facebook-capi');
+            const capiResult = await sendOrderPurchaseCapi(updatedOrder);
+            if (capiResult.sent) {
+              purchaseCapiSent = true;
+              finalOrder = await Order.findByIdAndUpdate(
+                slug,
+                {
+                  purchaseEventSent: true,
+                  purchaseEventSentAt: new Date(),
+                },
+                { new: true }
+              );
+            } else if (!capiResult.skipped) {
+              purchaseCapiError = capiResult.error || capiResult.reason;
+            }
+          } catch (capiErr: any) {
+            console.error('[FB CAPI] Purchase trigger error:', capiErr);
+            purchaseCapiError = capiErr?.message || 'Failed to send FB Purchase event';
+          }
+        }
+      }
+
+      return NextResponse.json({
+        ...(finalOrder?.toObject ? finalOrder.toObject() : finalOrder),
+        purchaseCapiSent,
+        purchaseCapiAlreadySent,
+        ...(purchaseCapiError && { purchaseCapiError }),
+      });
 
     } catch (error) {
       await dbSession.abortTransaction();

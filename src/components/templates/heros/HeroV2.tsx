@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -34,13 +34,17 @@ export default function HeroV2({ banners, onSlideChange }: HeroSliderProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const slides = banners && banners.length > 0 ? banners : [];
 
+  const autoplayRef = useRef(
+    Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false })
+  );
+
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
       loop: true,
       duration: 0,
       watchDrag: false
     },
-    [Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false })]
+    [autoplayRef.current]
   );
 
   const onSelect = useCallback(() => {

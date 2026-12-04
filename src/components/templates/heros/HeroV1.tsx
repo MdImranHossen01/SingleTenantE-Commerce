@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -35,13 +35,18 @@ export default function HeroV1({ banners, layout, onSlideChange }: HeroSliderPro
   const [activeIndex, setActiveIndex] = useState(0);
   const slides = banners && banners.length > 0 ? banners : null;
 
+  const autoplayRef = useRef(
+    Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false, stopOnMouseEnter: true })
+  );
+
   // Initialize Embla Carousel
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
       loop: true,
-      duration: 30, // Smooth transition
+      duration: 28, // Smooth transition
+      dragThreshold: 12,
     },
-    [Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false })]
+    [autoplayRef.current]
   );
 
   // Handle slide change to update active index for Framer Motion animations
@@ -115,8 +120,8 @@ export default function HeroV1({ banners, layout, onSlideChange }: HeroSliderPro
   return (
     <section className={`relative w-full aspect-[21/9] md:max-h-[calc(100vh-10rem)] ${layout === 'v3' ? 'lg:rounded-xl' : ''} overflow-hidden bg-transparent group/slider text-white`}>
       {/* Embla Viewport */}
-      <div className="h-full w-full overflow-hidden" ref={emblaRef}>
-        <div className="flex h-full w-full">
+      <div className="h-full w-full overflow-hidden touch-pan-y" ref={emblaRef}>
+        <div className="flex h-full w-full will-change-transform">
           {slides.map((banner, index) => {
             const primaryHref = banner.primaryBtnLink || banner.link || '/shop';
             const primaryText = banner.primaryBtnText || (t('store.hero.shop_now') as string) || 'Shop Now';

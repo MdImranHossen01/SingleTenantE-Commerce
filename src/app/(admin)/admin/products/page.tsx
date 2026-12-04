@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Plus, Edit, Trash, Loader2, Search, DatabaseZap, Download, MoreHorizontal, Store, Send } from 'lucide-react';
+import { Plus, Edit, Trash, Loader2, Search, DatabaseZap, Download, MoreHorizontal, Store, Send, ChevronRight, ChevronDown, Layers } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -66,6 +66,7 @@ function ProductsContent() {
   const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get('page') || '1'));
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const { t } = useLanguage();
   const [exportLoading, setExportLoading] = useState(false);
   
@@ -451,6 +452,7 @@ function ProductsContent() {
                     className="border-muted-foreground/50"
                   />
                 </TableHead>
+                <TableHead className="w-[36px]"></TableHead>
                 <TableHead className="w-[80px]">{t("products.image")}</TableHead>
                 <TableHead>{t("products.name")}</TableHead>
                 <TableHead>{t("products.sku")}</TableHead>
@@ -467,6 +469,7 @@ function ProductsContent() {
                 Array.from({ length: 6 }).map((_, i) => (
                   <TableRow key={i}>
                     <TableCell><Skeleton className="h-4 w-4 rounded" /></TableCell>
+                    <TableCell></TableCell>
                     <TableCell><Skeleton className="h-10 w-10 rounded-md" /></TableCell>
                     <TableCell>
                       <div className="space-y-1.5">
@@ -490,21 +493,39 @@ function ProductsContent() {
                 ))
               ) : filteredProducts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="h-24 text-center">
+                  <TableCell colSpan={11} className="h-24 text-center">
                     {t("products.no_products_found")}
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredProducts.map((product) => (
-                  <TableRow key={product._id} className={selectedIds.includes(product._id) ? "bg-muted/50" : ""}>
-                    <TableCell>
-                      <Checkbox
-                        checked={selectedIds.includes(product._id)}
-                        onCheckedChange={() => toggleSelect(product._id)}
-                        className="border-muted-foreground/50"
-                      />
-                    </TableCell>
-                    <TableCell>
+                filteredProducts.map((product) => {
+                  const hasVariants = Boolean(product.variants && product.variants.length > 0);
+                  const isExpanded = expandedRow === product._id;
+                  const totalStock = getDisplayStock(product);
+
+                  return (
+                    <React.Fragment key={product._id}>
+                      <TableRow className={selectedIds.includes(product._id) ? "bg-muted/50" : ""}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedIds.includes(product._id)}
+                            onCheckedChange={() => toggleSelect(product._id)}
+                            className="border-muted-foreground/50"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          {hasVariants ? (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedRow(isExpanded ? null : product._id)}
+                              className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
+                              title="Expand variants stock"
+                            >
+                              {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            </button>
+                          ) : null}
+                        </TableCell>
+                        <TableCell>
                       <div className="h-12 w-12 overflow-hidden rounded-md border bg-muted">
                         {product.images && product.images.length > 0 ? (
                           <Image 
@@ -549,19 +570,34 @@ function ProductsContent() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col">
-                        {product.variants && product.variants.length > 0 && (
-                          <div className="flex flex-col text-[10px] text-muted-foreground mb-1">
-                            {product.variants.map((v: any, i: number) => (
-                              <span key={i} className="whitespace-nowrap">
-                                {v.color || 'N/A'} - {v.size || 'N/A'}: <strong className="text-foreground">{v.stock || 0}</strong>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`font-bold text-sm ${totalStock <= 5 ? 'text-destructive' : 'text-foreground'}`}>
+                            {totalStock} pcs
+                          </span>
+                          {hasVariants && (
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 border-primary/40 text-primary">
+                              {product.variants!.length} Variants
+                            </Badge>
+                          )}
+                        </div>
+                        {hasVariants && (
+                          <div className="flex flex-wrap gap-1 max-w-[260px]">
+                            {product.variants!.slice(0, 3).map((v: any, idx: number) => (
+                              <span key={idx} className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
+                                {v.color || ''}{v.color && v.size ? ' / ' : ''}{v.size || ''}: <b className="text-foreground">{v.stock || 0}</b>
                               </span>
                             ))}
+                            {product.variants!.length > 3 && (
+                              <span
+                                className="text-[10px] text-primary cursor-pointer font-medium hover:underline"
+                                onClick={() => setExpandedRow(isExpanded ? null : product._id)}
+                              >
+                                +{product.variants!.length - 3} more...
+                              </span>
+                            )}
                           </div>
                         )}
-                        <span className={(getDisplayStock(product)) <= 5 ? 'text-destructive font-semibold' : 'font-semibold'}>
-                          {getDisplayStock(product)}
-                        </span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -622,7 +658,44 @@ function ProductsContent() {
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))
+
+                  {/* Expanded Row for Variants Stock Breakdown */}
+                  {isExpanded && hasVariants && (
+                    <TableRow className="bg-muted/30 border-y border-muted">
+                      <TableCell colSpan={11} className="p-3 pl-12">
+                        <div className="bg-background rounded-lg border p-3 space-y-2">
+                          <div className="text-xs font-bold text-foreground flex items-center gap-1.5 pb-1.5 border-b">
+                            <Layers className="h-3.5 w-3.5 text-primary" />
+                            Variants Stock Breakdown (সাইজ ও কালার অনুযায়ী স্টক)
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 text-xs">
+                            {product.variants!.map((v: any, vIdx: number) => (
+                              <div key={vIdx} className="p-2 border rounded-md bg-muted/20 flex flex-col justify-between gap-1">
+                                <div className="flex justify-between items-center font-bold text-foreground gap-2">
+                                  <span className="truncate">{v.color || 'No Color'} {v.size ? `(${v.size})` : ''}</span>
+                                  <Badge variant={(v.stock || 0) > 0 ? 'outline' : 'destructive'} className="text-[10px] shrink-0">
+                                    {v.stock || 0} in stock
+                                  </Badge>
+                                </div>
+                                <div className="flex justify-between items-center text-[11px] text-muted-foreground gap-2">
+                                  <span>Price: ৳{Math.round(v.price || product.price)}</span>
+                                  {v.sku && <span className="font-mono truncate">{v.sku}</span>}
+                                </div>
+                                {v.barcode && (
+                                  <div className="text-[10px] font-mono text-muted-foreground">
+                                    Barcode: {v.barcode}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -745,22 +818,49 @@ function ProductsContent() {
                         {product.brand?.name || product.attributes?.find((a: any) => a.key?.toLowerCase() === 'brand')?.value || 'N/A'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1.5 border-t border-border/50">
-                      <span className="text-muted-foreground font-medium mt-0.5">{t("products.stock")}</span>
-                      <div className="flex flex-col items-end">
-                        {product.variants && product.variants.length > 0 && (
-                          <div className="flex flex-col items-end text-xs text-muted-foreground mb-1">
-                            {product.variants.map((v: any, i: number) => (
-                              <span key={i}>
-                                {v.color || 'N/A'} - {v.size || 'N/A'}: <strong className="text-foreground">{v.stock || 0}</strong>
-                              </span>
+                    <div className="flex flex-col py-1.5 border-t border-border/50 gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground font-medium">{t("products.stock")}</span>
+                        <div className="flex items-center gap-2">
+                          <span className={`font-semibold ${(getDisplayStock(product)) <= 5 ? 'text-destructive' : 'text-foreground'}`}>
+                            {getDisplayStock(product)} pcs
+                          </span>
+                          {product.variants && product.variants.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedRow(expandedRow === product._id ? null : product._id)}
+                              className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary hover:underline"
+                            >
+                              <span>{expandedRow === product._id ? 'Hide' : `${product.variants.length} Variants`}</span>
+                              {expandedRow === product._id ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {expandedRow === product._id && product.variants && product.variants.length > 0 && (
+                        <div className="bg-muted/30 rounded-lg border p-2 space-y-1.5 mt-1">
+                          <div className="text-[11px] font-bold text-foreground flex items-center gap-1 pb-1 border-b">
+                            <Layers className="h-3 w-3 text-primary" />
+                            Variants Stock Breakdown
+                          </div>
+                          <div className="grid grid-cols-1 gap-1.5 text-xs">
+                            {product.variants.map((v: any, vIdx: number) => (
+                              <div key={vIdx} className="p-2 border rounded-md bg-background flex flex-col gap-0.5">
+                                <div className="flex justify-between items-center font-bold text-foreground">
+                                  <span>{v.color || 'No Color'} {v.size ? `(${v.size})` : ''}</span>
+                                  <Badge variant={(v.stock || 0) > 0 ? 'outline' : 'destructive'} className="text-[10px]">
+                                    {v.stock || 0} in stock
+                                  </Badge>
+                                </div>
+                                <div className="flex justify-between text-[11px] text-muted-foreground">
+                                  <span>Price: ৳{Math.round(v.price || product.price)}</span>
+                                  {v.sku && <span className="font-mono">{v.sku}</span>}
+                                </div>
+                              </div>
                             ))}
                           </div>
-                        )}
-                        <span className={`font-semibold ${(getDisplayStock(product)) <= 5 ? 'text-destructive' : 'text-foreground'}`}>
-                          {getStockLabel()}: {getDisplayStock(product)}
-                        </span>
-                      </div>
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center justify-between py-1.5 border-t border-border/50">
                       <span className="text-muted-foreground font-medium">{t("products.purchase_cost_price")}</span>

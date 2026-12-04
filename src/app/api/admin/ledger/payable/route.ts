@@ -3,6 +3,9 @@ import { auth } from '@/auth';
 import connectToDatabase from '@/lib/db';
 import SupplierBill from '@/models/SupplierBill';
 import BusinessLoan from '@/models/BusinessLoan';
+import LedgerAccount from '@/models/LedgerAccount';
+import LedgerTransaction from '@/models/LedgerTransaction';
+import { seedLedgerAccounts, recalculateLedgerBalance } from '@/lib/ledgerHelper';
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,6 +16,20 @@ export async function GET(req: NextRequest) {
     }
 
     await connectToDatabase();
+    await seedLedgerAccounts();
+
+    const sync = req.nextUrl.searchParams.get('sync') === 'true';
+    if (sync) {
+      await recalculateLedgerBalance('AP');
+    }
+
+    const account = await LedgerAccount.findOne({ code: 'AP' }).lean();
+    const transactions = account
+      ? await LedgerTransaction.find({ account: account._id })
+          .sort({ date: -1, createdAt: -1 })
+          .lean()
+      : [];
+
     const todayDate = new Date();
 
     // 1. Fetch Supplier Bills where status is 'Due'
@@ -96,7 +113,7 @@ export async function GET(req: NextRequest) {
     const suppliers = Array.from(supplierMap.values()).sort((a, b) => b.totalDue - a.totalDue);
     const businessLoans = Array.from(loanMap.values()).sort((a, b) => b.totalDue - a.totalDue);
 
-    return NextResponse.json({ suppliers, businessLoans });
+    return NextResponse.json({ account, transactions, suppliers, businessLoans });
   } catch (error: any) {
     console.error('API GET Payable Error:', error);
     return NextResponse.json({ message: error.message || 'Internal Server Error' }, { status: 500 });

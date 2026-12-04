@@ -15,6 +15,7 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 
 import { CACHE_TAGS } from '@/lib/data-fetching';
+import { sanitizeFbc, buildValidFbcFromUrl } from '@/lib/facebook-capi';
 
 class StockError extends Error {
   constructor(message: string) {
@@ -66,6 +67,7 @@ const orderSchema = z.object({
   }).optional(),
   isCreditOrder: z.boolean().nullish().default(false),
   expectedPaymentDate: z.string().nullish(),
+  eventSourceUrl: z.string().nullish(),
 });
 
 export async function POST(req: NextRequest) {
@@ -85,8 +87,24 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate } = validation.data;
+    const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate, eventSourceUrl } = validation.data;
     const clientProvidedDeliveryCharge = validation.data.deliveryCharge;
+
+    // Capture Meta attribution identifiers at checkout so server-side Purchase CAPI fires accurately when admin confirms
+    const resolvedEventSourceUrl =
+      (typeof eventSourceUrl === 'string' && eventSourceUrl.trim()) ||
+      req.headers.get('referer') ||
+      '';
+    const fbp = req.cookies.get('_fbp')?.value || '';
+    const fbc =
+      sanitizeFbc(req.cookies.get('_fbc')?.value) ||
+      buildValidFbcFromUrl(resolvedEventSourceUrl) ||
+      '';
+    const clientIp =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('x-real-ip') ||
+      '';
+    const clientUserAgent = req.headers.get('user-agent') || '';
 
     await connectToDatabase();
 
@@ -494,6 +512,12 @@ export async function POST(req: NextRequest) {
           manualPaymentDetails,
           isCreditOrder: !!isCreditOrder,
           expectedPaymentDate: expectedPaymentDate ? new Date(expectedPaymentDate) : undefined,
+          fbp: fbp || undefined,
+          fbc: fbc || undefined,
+          clientIp: clientIp || undefined,
+          clientUserAgent: clientUserAgent || undefined,
+          eventSourceUrl: resolvedEventSourceUrl || undefined,
+          purchaseEventSent: false,
         },
       ],
       { session }

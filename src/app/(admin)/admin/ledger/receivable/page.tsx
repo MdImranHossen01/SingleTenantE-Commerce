@@ -1,421 +1,261 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useLanguage } from '@/contexts/LanguageContext';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import * as React from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+  ArrowLeft,
+  Loader2,
+  RefreshCw,
+  Search,
+  FileText,
+  History,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import Link from 'next/link';
+import { format } from 'date-fns';
 import { toast } from 'sonner';
-import Swal from 'sweetalert2';
-import { Search, Loader2, DollarSign, UserCheck, Smartphone, Landmark, Calendar } from 'lucide-react';
-import { AdminTableSkeleton } from '@/components/admin/AdminSkeletons';
 
-export default function ReceivablePage() {
-  const { t } = useLanguage();
+export default function ReceivableLedgerPage() {
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  
-  // Data lists
-  const [generalList, setGeneralList] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<any[]>([]);
-  
-  // Dialog state
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
-  
-  // Form fields
-  const [payAmount, setPayAmount] = useState('');
-  const [selectedAccount, setSelectedAccount] = useState('CASH');
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [notes, setNotes] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 25;
 
-  const fetchData = async () => {
+  const fetchReceivables = async (forceSync = false) => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const res = await fetch('/api/admin/ledger/receivable');
-      if (!res.ok) throw new Error('Failed to fetch receivables');
-      const data = await res.json();
-      setGeneralList(data.generalCustomers || []);
-
-      const accRes = await fetch('/api/accounts');
-      if (accRes.ok) {
-        const accData = await accRes.json();
-        setAccounts(accData || []);
+      const res = await fetch(
+        forceSync ? '/api/admin/ledger/receivable?sync=true' : '/api/admin/ledger/receivable'
+      );
+      if (res.ok) {
+        const json = await res.json();
+        setData(json);
+        if (forceSync) {
+          toast.success('Accounts Receivable synchronized');
+        }
+      } else {
+        toast.error('Failed to load accounts receivable transactions');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Error loading data');
+    } catch (error) {
+      console.error('Failed to fetch receivable transactions:', error);
+      toast.error('Failed to load accounts receivable transactions');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
+    fetchReceivables();
   }, []);
 
-  const openCollectDialog = (customer: any) => {
-    setSelectedCustomer(customer);
-    setPayAmount('');
-    setSelectedAccount('CASH');
-    setPaymentDate(new Date().toISOString().split('T')[0]);
-    setNotes(`Accounts Receivable Collection: ${customer.name}`);
-    setIsDialogOpen(true);
-  };
+  const account = data?.account;
+  const transactions: any[] = data?.transactions || [];
 
-  const handlePaymentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const amountVal = parseFloat(payAmount);
-    if (isNaN(amountVal) || amountVal <= 0) {
-      toast.error('Please enter a valid positive payment amount');
-      return;
-    }
-    if (amountVal > selectedCustomer.totalDue) {
-      const confirmResult = await Swal.fire({
-        title: 'Amount Exceeds Due',
-        text: `Entered amount (৳${amountVal}) is greater than customer's current due (৳${selectedCustomer.totalDue}). Do you want to continue?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, post it',
-        cancelButtonText: 'No, cancel',
-        confirmButtonColor: '#9f1239',
-      });
-      if (!confirmResult.isConfirmed) return;
-    }
+  const filteredTransactions = useMemo(() => {
+    if (!searchTerm.trim()) return transactions;
+    const term = searchTerm.toLowerCase().trim();
+    return transactions.filter((tx) => {
+      const desc = (tx.description || '').toLowerCase();
+      const ref = (tx.reference || '').toLowerCase();
+      const dateStr = tx.date ? format(new Date(tx.date), 'dd MMM yyyy').toLowerCase() : '';
+      return desc.includes(term) || ref.includes(term) || dateStr.includes(term);
+    });
+  }, [transactions, searchTerm]);
 
-    setSubmitting(true);
-    try {
-      const payload = {
-        type: 'income',
-        category: 'Account receivable',
-        title: notes || `Accounts Receivable Collection: ${selectedCustomer.name}`,
-        amount: amountVal,
-        accountCode: selectedAccount,
-        date: paymentDate,
-        customerPhone: selectedCustomer.phone,
-        description: `Payment collected at Account Receivable page. Notes: ${notes}`
-      };
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
-      const res = await fetch('/api/admin/expenses-incomes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Failed to record payment');
-      }
-
-      await Swal.fire({
-        title: 'Success!',
-        text: 'Payment collection logged successfully and outstanding dues updated!',
-        icon: 'success',
-        confirmButtonColor: '#851b47',
-      });
-
-      setIsDialogOpen(false);
-      fetchData();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to process payment collection');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  // Summaries
-  const totalGeneralDue = generalList.reduce((sum, item) => sum + (item.totalDue || 0), 0);
-  const totalGeneralMatured = generalList.reduce((sum, item) => sum + (item.maturedDue || 0), 0);
-
-  const filteredList = generalList.filter(item => 
-    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.phone.includes(searchQuery)
+  const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage);
+  const paginatedTransactions = filteredTransactions.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
   );
 
+  const liveBalance = account?.currentBalance ?? 0;
+
   return (
-    <div className="space-y-0 md:space-y-6 px-[1px] pt-[1px] pb-4 md:p-6 w-full max-w-full overflow-x-hidden">
-      {/* Page Header */}
-      <div className="hidden md:block">
-        <h1 className="text-xl md:text-3xl font-extrabold text-foreground tracking-tight">
-          {t("sidebar.account_receivable") || "Account Receivable"}
-        </h1>
-        <p className="text-xs md:text-sm text-muted-foreground mt-1">
-          Track and collect matured dues from customer orders and bills.
-        </p>
-      </div>
-
-      <div className="px-0 md:px-0 !mt-[1px] md:!mt-6 space-y-4">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 px-2 md:px-0">
-          {/* Total Receivable Card */}
-          <Card className="bg-indigo-50/20 border-indigo-500/10 dark:bg-indigo-950/10 border shadow-sm relative overflow-hidden">
-            <CardContent className="p-3 md:p-5 flex flex-col justify-between h-full gap-1.5 md:gap-2">
-              <div className="flex justify-between items-start">
-                <div>
-                  <CardTitle className="text-[10px] md:text-sm font-bold text-indigo-800 dark:text-indigo-400">
-                    Customer Dues
-                  </CardTitle>
-                  <div className="text-sm md:text-3xl font-black text-indigo-950 dark:text-indigo-200 mt-1 md:mt-2">
-                    ৳{Math.round(totalGeneralDue).toLocaleString()}
-                  </div>
-                </div>
-                <div className="p-1 md:p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 shrink-0">
-                  <UserCheck className="h-4.5 w-4.5 md:h-5 md:w-5 text-indigo-600 dark:text-indigo-400" />
-                </div>
-              </div>
-              <div className="flex gap-1 items-center text-[8px] md:text-xs font-semibold text-rose-600 mt-1.5 md:mt-2 bg-rose-50 dark:bg-rose-950/20 w-fit px-2 py-0.5 md:px-2.5 md:py-1 rounded-full border border-rose-100 dark:border-rose-950/30">
-                <span className="h-1 w-1 md:h-1.5 md:w-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                <span>Matured: ৳{Math.round(totalGeneralMatured).toLocaleString()}</span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Search Filter */}
-        <div className="flex flex-col md:flex-row gap-3 justify-between items-start md:items-center bg-zinc-50 dark:bg-zinc-900/50 p-2.5 rounded-xl border border-muted/50 mx-2 md:mx-0">
-          <div className="text-xs font-bold text-foreground px-2">
-            Customer Accounts ({generalList.length})
-          </div>
-
-          <div className="relative w-full md:w-80 shrink-0">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name or phone..."
-              className="pl-9 h-9 text-xs md:text-sm bg-card border-muted-foreground/35"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+    <div className="flex-1 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b pb-4">
+        <div className="flex items-center gap-3">
+          <Link href="/admin/ledger">
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2">
+              <History className="h-6 w-6 text-indigo-600" />
+              <span>Accounts Receivable — Transaction History</span>
+            </h1>
+            <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
+              Account Code: <span className="font-mono font-bold text-foreground">AR</span> • Type:{' '}
+              <span className="font-medium text-foreground">Asset</span> • Category:{' '}
+              <span className="font-medium text-foreground">{account?.category || 'Receivable'}</span>
+            </p>
           </div>
         </div>
 
-        {/* Main List */}
-        <Card className="border-muted overflow-hidden shadow-sm mx-2 md:mx-0">
-          <CardContent className="p-0">
-            {loading ? (
-              <AdminTableSkeleton />
-            ) : filteredList.length === 0 ? (
-              <div className="py-12 text-center text-muted-foreground text-sm font-semibold">
-                No outstanding dues found matching filters.
-              </div>
-            ) : (
-              <div>
-                {/* Desktop View */}
-                <div className="hidden md:block overflow-x-auto">
-                  <Table>
-                    <TableHeader className="bg-zinc-50 dark:bg-zinc-900/35 border-b border-muted">
-                      <TableRow>
-                        <TableHead className="font-bold text-foreground text-xs md:text-sm py-4">Customer Name</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs md:text-sm py-4">Contact Info</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs md:text-sm py-4">Bills Count</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs md:text-sm py-4 text-right">Total Due</TableHead>
-                        <TableHead className="font-bold text-rose-600 text-xs md:text-sm py-4 text-right">Matured Due</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs md:text-sm py-4 text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredList.map((customer, idx) => (
-                        <TableRow key={idx} className="hover:bg-zinc-50/50 transition-colors border-b border-muted">
-                          <TableCell className="font-bold text-foreground py-4 text-xs md:text-sm">
-                            {customer.name}
-                          </TableCell>
-                          <TableCell className="py-4 text-xs md:text-sm">
-                            <div className="flex items-center gap-1 text-muted-foreground">
-                              <Smartphone className="h-3.5 w-3.5" />
-                              <span>{customer.phone}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4 text-xs md:text-sm font-medium">
-                            <Badge variant="secondary">
-                              {customer.billsCount} Records
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="py-4 text-xs md:text-sm text-right font-extrabold text-foreground">
-                            ৳{Math.round(customer.totalDue).toLocaleString()}
-                          </TableCell>
-                          <TableCell className="py-4 text-xs md:text-sm text-right font-black text-rose-600">
-                            ৳{Math.round(customer.maturedDue).toLocaleString()}
-                          </TableCell>
-                          <TableCell className="py-4 text-xs md:text-sm text-right">
-                            <Button
-                              size="sm"
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-7.5 md:h-8"
-                              onClick={() => openCollectDialog(customer)}
-                            >
-                              <DollarSign className="h-3.5 w-3.5 mr-1" />
-                              Collect
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+        <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl px-4 py-2 text-right shadow-xs">
+            <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider flex items-center gap-1 justify-end">
+              <TrendingUp className="h-3 w-3 text-emerald-600" />
+              <span>Live Balance</span>
+            </div>
+            <div
+              className={`text-xl md:text-2xl font-black ${
+                liveBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'
+              }`}
+            >
+              ৳{Math.round(liveBalance).toLocaleString()}
+            </div>
+          </div>
 
-                {/* Mobile View */}
-                <div className="block md:hidden space-y-3 p-3 bg-zinc-50/55">
-                  {filteredList.map((customer, idx) => (
-                    <div key={idx} className="p-4 mb-3 border border-border/50 rounded-2xl bg-card bg-white shadow-sm flex flex-col gap-2.5 relative">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <div className="font-bold text-base text-foreground">{customer.name}</div>
-                          <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                            <Smartphone className="h-3.5 w-3.5" />
-                            <span>{customer.phone}</span>
-                          </div>
-                        </div>
-                        <Badge variant="secondary" className="text-[10px] font-bold">
-                          {customer.billsCount} Recs
-                        </Badge>
-                      </div>
-                      
-                      <div className="grid grid-cols-2 gap-2 text-xs border-t pt-2 mt-1">
-                        <div>
-                          <span className="text-muted-foreground font-semibold">Total Due:</span>
-                          <p className="font-extrabold text-sm text-foreground">৳{Math.round(customer.totalDue).toLocaleString()}</p>
-                        </div>
-                        <div>
-                          <span className="text-rose-600 font-semibold">Matured Due:</span>
-                          <p className="font-black text-sm text-rose-600">৳{Math.round(customer.maturedDue).toLocaleString()}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end mt-2 pt-2 border-t border-dashed">
-                        <Button
-                          size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-4 w-full"
-                          onClick={() => openCollectDialog(customer)}
-                        >
-                          <DollarSign className="h-3.5 w-3.5 mr-1" />
-                          Collect Dues
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => fetchReceivables(true)}
+            disabled={loading}
+            title="Sync & Refresh Receivable"
+            className="h-10 w-10 shrink-0"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
       </div>
 
-      {/* Collect Payment Dialog */}
-      {selectedCustomer && (
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="max-w-md bg-card">
-            <DialogHeader>
-              <DialogTitle className="font-extrabold text-lg text-foreground flex items-center gap-2">
-                <Landmark className="h-5 w-5 text-primary" />
-                Collect Payment
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Enter payment details from <strong>{selectedCustomer.name}</strong> to adjust outstanding dues.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handlePaymentSubmit} className="space-y-4 pt-2">
-              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-zinc-900/40 p-3 rounded-lg border">
-                <div>
-                  <span className="text-muted-foreground font-semibold">Total Outstanding:</span>
-                  <p className="font-extrabold text-sm text-foreground">৳{Math.round(selectedCustomer.totalDue).toLocaleString()}</p>
-                </div>
-                <div>
-                  <span className="text-rose-600 font-semibold">Matured Outstanding:</span>
-                  <p className="font-black text-sm text-rose-600">৳{Math.round(selectedCustomer.maturedDue).toLocaleString()}</p>
-                </div>
-              </div>
+      {/* Search and Action Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search this account's transactions / ref / date..."
+            className="pl-9 pr-9 h-10 text-xs bg-card"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-3 top-3 text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="payAmount" className="text-xs font-semibold">Collection Amount (Tk) <span className="text-destructive">*</span></Label>
-                <Input
-                  id="payAmount"
-                  type="number"
-                  placeholder="Enter amount"
-                  required
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                  className="h-9 text-xs md:text-sm"
-                />
-              </div>
+        {account?._id && (
+          <Button asChild variant="outline" size="sm" className="h-10 text-xs gap-1.5 shrink-0 font-medium">
+            <Link
+              href={`/admin/ledger?accountId=${account._id}&accountName=${encodeURIComponent(
+                account.name || 'Accounts Receivable'
+              )}`}
+            >
+              <FileText className="h-4 w-4 text-muted-foreground" />
+              <span>Open in Full Ledger</span>
+            </Link>
+          </Button>
+        )}
+      </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="adjustAccount" className="text-xs font-semibold">Receiving Account <span className="text-destructive">*</span></Label>
-                <Select value={selectedAccount} onValueChange={(val) => setSelectedAccount(val || '')}>
-                  <SelectTrigger id="adjustAccount" className="h-9 text-xs md:text-sm">
-                    <SelectValue placeholder="Select Account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts.map((acc) => (
-                      <SelectItem key={acc.code} value={acc.code} className="text-xs md:text-sm">
-                        {acc.name} (৳{acc.currentBalance.toLocaleString()})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+      {/* Transactions Table Card */}
+      <div className="rounded-2xl border bg-card shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-muted/50 text-muted-foreground border-b uppercase text-[10px] font-bold tracking-wider">
+              <tr>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Description</th>
+                <th className="py-3 px-4 text-right">Debit</th>
+                <th className="py-3 px-4 text-right">Credit</th>
+                <th className="py-3 px-4 text-right">Running Balance</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="h-48 text-center">
+                    <Loader2 className="mx-auto h-7 w-7 animate-spin text-primary" />
+                    <p className="text-xs text-muted-foreground mt-2 font-medium">Loading transactions...</p>
+                  </td>
+                </tr>
+              ) : filteredTransactions.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="h-40 text-center text-muted-foreground">
+                    <FileText className="h-8 w-8 mx-auto mb-2 opacity-40 stroke-1" />
+                    <p className="font-medium text-xs">No transaction records found for Accounts Receivable.</p>
+                  </td>
+                </tr>
+              ) : (
+                paginatedTransactions.map((tx: any) => (
+                  <tr key={tx._id} className="hover:bg-muted/30 transition-colors">
+                    <td className="py-3 px-4 whitespace-nowrap text-muted-foreground font-medium">
+                      {tx.date ? format(new Date(tx.date), 'dd MMM yyyy') : '—'}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-foreground text-xs leading-snug">{tx.description}</div>
+                      {tx.reference && (
+                        <span className="text-[10px] text-muted-foreground bg-muted/80 px-2 py-0.5 rounded font-mono inline-block mt-1 border">
+                          Ref: {tx.reference}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-primary whitespace-nowrap font-mono text-sm">
+                      {tx.type === 'debit' ? `৳${Math.round(tx.amount || 0).toLocaleString()}` : '—'}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-foreground whitespace-nowrap font-mono text-sm">
+                      {tx.type === 'credit' ? `৳${Math.round(tx.amount || 0).toLocaleString()}` : '—'}
+                    </td>
+                    <td className="py-3 px-4 text-right font-black text-foreground whitespace-nowrap font-mono text-sm">
+                      ৳{Math.round(tx.balanceAfter || 0).toLocaleString()}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="payDate" className="text-xs font-semibold">Collection Date <span className="text-destructive">*</span></Label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="payDate"
-                    type="date"
-                    required
-                    value={paymentDate}
-                    onChange={(e) => setPaymentDate(e.target.value)}
-                    className="pl-9 h-9 text-xs md:text-sm"
-                  />
-                </div>
-              </div>
+        {/* Footer */}
+        <div className="p-3.5 border-t bg-muted/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>
+            Total <strong className="text-foreground">{filteredTransactions.length}</strong> transaction
+            {filteredTransactions.length === 1 ? '' : 's'} recorded
+          </span>
 
-              <div className="space-y-1">
-                <Label htmlFor="payNotes" className="text-xs font-semibold">Remarks/Notes</Label>
-                <Input
-                  id="payNotes"
-                  placeholder="Remarks e.g. cheque, bank transfer details"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="h-9 text-xs md:text-sm"
-                />
-              </div>
-
-              <DialogFooter className="gap-2 mt-4">
-                <Button type="button" variant="outline" size="sm" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                  {submitting && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
-                  Confirm Collection
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                Previous
+              </Button>
+              <span className="px-2 text-xs font-medium">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

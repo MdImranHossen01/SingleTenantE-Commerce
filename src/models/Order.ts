@@ -60,6 +60,13 @@ export interface IOrder extends Document {
   isCreditOrder?: boolean;
   expectedPaymentDate?: Date;
   paidAmount?: number;
+  fbp?: string;
+  fbc?: string;
+  clientIp?: string;
+  clientUserAgent?: string;
+  eventSourceUrl?: string;
+  purchaseEventSent?: boolean;
+  purchaseEventSentAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
@@ -133,6 +140,13 @@ const OrderSchema: Schema<IOrder> = new Schema(
     isCreditOrder: { type: Boolean, default: false },
     expectedPaymentDate: { type: Date },
     paidAmount: { type: Number, default: 0 },
+    fbp: { type: String, trim: true },
+    fbc: { type: String, trim: true },
+    clientIp: { type: String, trim: true },
+    clientUserAgent: { type: String },
+    eventSourceUrl: { type: String, trim: true },
+    purchaseEventSent: { type: Boolean, default: false },
+    purchaseEventSentAt: { type: Date },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }

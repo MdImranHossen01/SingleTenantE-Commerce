@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -34,13 +34,19 @@ export default function HeroAarong({ banners, layout, onSlideChange }: HeroSlide
   const [activeIndex, setActiveIndex] = useState(0);
   const slides = banners && banners.length > 0 ? banners : null;
 
+  // Stable Autoplay plugin ref so Embla never reInits mid-transition on re-renders
+  const autoplayRef = useRef(
+    Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false, stopOnMouseEnter: true })
+  );
+
   // Initialize Embla Carousel
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
       loop: true,
-      duration: 40,
+      duration: 25,
+      dragThreshold: 12,
     },
-    [Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false })]
+    [autoplayRef.current]
   );
 
   const onSelect = useCallback(() => {
@@ -108,20 +114,23 @@ export default function HeroAarong({ banners, layout, onSlideChange }: HeroSlide
     <div className="relative w-full aspect-[21/9] max-h-[calc(100vh-80px)] overflow-hidden bg-muted group">
 
       {/* Embla Viewport */}
-      <div className="w-full h-full overflow-hidden" ref={emblaRef}>
-        <div className="flex h-full">
+      <div className="w-full h-full overflow-hidden touch-pan-y" ref={emblaRef}>
+        <div className="flex h-full will-change-transform">
           {activeSlides.map((slide, index) => {
             const slideLink = slide.primaryBtnLink || slide.link || '/shop';
             return (
-              <div key={slide._id || index} className="relative flex-none w-full h-full select-none">
+              <div key={slide._id || index} className="relative flex-[0_0_100%] min-w-0 h-full select-none">
                 <Link
                   href={slideLink}
+                  draggable={false}
                   className="block relative w-full h-full cursor-pointer"
                 >
                   <Image
                     src={slide.image || '/placeholder.png'}
                     alt={slide.title || 'Aarong Collection'}
                     fill
+                    sizes="100vw"
+                    draggable={false}
                     className="object-cover w-full h-full object-center"
                     priority={index === 0}
                   />

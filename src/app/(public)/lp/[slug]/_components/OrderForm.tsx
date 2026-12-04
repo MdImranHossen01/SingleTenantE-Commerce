@@ -519,47 +519,17 @@ export default function OrderForm({ content, settings }: { content: any; setting
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderData),
+        body: JSON.stringify({
+          ...orderData,
+          eventSourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
+        }),
       });
 
       if (response.ok) {
         const order = await response.json();
         submissionSucceededRef.current = true;
 
-        // CAPI & Pixel Purchase Event
-        try {
-          const nameParts = values.fullName.trim().split(/\s+/);
-          const purchaseEventData = {
-            value: order.totalAmount ?? finalTotal,
-            currency: 'BDT',
-            content_ids: [selectedProduct.productId],
-            content_type: 'product',
-            num_items: 1,
-            contents: [{
-              id: selectedProduct.productId,
-              quantity: quantity,
-              item_price: basePrice,
-            }],
-          };
-
-          const purchaseUserData: any = {
-            em: '',
-            ph: values.phone,
-            fn: nameParts[0] || '',
-            ln: nameParts.slice(1).join(' ') || '',
-            country: 'bd',
-          };
-
-          if (values.deliveryArea === 'inside') {
-            purchaseUserData.ct = 'Dhaka';
-            purchaseUserData.st = 'Dhaka';
-          }
-
-          fbEvent('Purchase', purchaseEventData, purchaseUserData, order._id);
-          ttEvent('Purchase', purchaseEventData, purchaseUserData, order._id);
-        } catch (trackingError) {
-          console.error('Tracking error:', trackingError);
-        }
+        // Purchase event is fired server-side via Meta CAPI only when admin manually confirms the order
 
         if (values.paymentMethod === 'Online') {
           // Initialize SSLCommerz Payment

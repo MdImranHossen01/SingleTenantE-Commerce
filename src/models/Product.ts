@@ -12,6 +12,7 @@ export interface IProduct extends Document {
   purchasePrice?: number;
   discountRate?: number;
   sku: string;
+  barcode?: string;
   stock: number;
   batches?: {
     batchNumber: string;
@@ -36,6 +37,7 @@ export interface IProduct extends Document {
     discountRate?: number;
     stock: number;
     sku?: string;
+    barcode?: string;
     image?: string;
     images?: string[];
     batches?: {
@@ -75,6 +77,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
     },
     discountRate: { type: Number },
     sku: { type: String, required: true, unique: true },
+    barcode: { type: String, sparse: true, trim: true },
     stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
     batches: [
       {
@@ -103,6 +106,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
         discountRate: { type: Number },
         stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
         sku: { type: String },
+        barcode: { type: String, trim: true },
         image: { type: String },
         images: [{ type: String }],
         batches: [
