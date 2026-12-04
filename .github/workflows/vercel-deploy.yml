@@ -4,22 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       target_client:
-        description: 'কোন ক্লায়েন্ট ডিপ্লয় করতে চান? (all = সবাই)'
+        description: 'Client slug, comma list (a,b), batch (batch:1-25), or all'
         required: true
         default: 'all'
-        type: choice
-        options:
-          - all
-          - janopriyo-shop
-          - bestpricemobileshop
-          - ac-servicing-dhaka
-          - new-live-nursing
-          - smart-touch-it
-          - alzamzamstore
-          - sr4-fashion-lifestyle
-          - natural-vertex
-          - real-fashion
-          - gitft-shop
+        type: string
 
 jobs:
   prepare:
@@ -27,13 +15,45 @@ jobs:
     outputs:
       clients: ${{ steps.set-matrix.outputs.clients }}
     steps:
+      - name: Checkout clients.json
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            clients.json
+          sparse-checkout-cone-mode: false
+
       - id: set-matrix
+        env:
+          TARGET_INPUT: ${{ inputs.target_client }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.target_client }}" != "all" ]; then
-            echo 'clients=["${{ inputs.target_client }}"]' >> $GITHUB_OUTPUT
-          else
-            echo 'clients=["janopriyo-shop","bestpricemobileshop","ac-servicing-dhaka","new-live-nursing","smart-touch-it","alzamzamstore","sr4-fashion-lifestyle","natural-vertex","real-fashion","gitft-shop"]' >> $GITHUB_OUTPUT
-          fi
+          node << 'EOF'
+          const fs = require("fs");
+          const raw = (process.env.TARGET_INPUT || "all").trim();
+          const allClients = JSON.parse(fs.readFileSync("clients.json", "utf8")).clients || [];
+
+          let selected = [];
+          if (!raw || raw.toLowerCase() === "all") {
+            selected = allClients;
+          } else if (/^batch:(\d+)-(\d+)$/i.test(raw)) {
+            const [, startStr, endStr] = raw.match(/^batch:(\d+)-(\d+)$/i);
+            const start = Math.max(1, parseInt(startStr, 10));
+            const end = Math.max(start, parseInt(endStr, 10));
+            selected = allClients.slice(start - 1, end);
+          } else {
+            selected = raw
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+          }
+
+          if (selected.length === 0) {
+            console.error(`No matching clients found for input: "${raw}"`);
+            process.exit(1);
+          }
+
+          console.log(`Deploying ${selected.length} client(s):`, selected.join(", "));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `clients=${JSON.stringify(selected)}\n`);
+          EOF
 
   deploy-vercel-production:
     needs: prepare
