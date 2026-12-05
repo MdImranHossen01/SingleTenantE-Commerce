@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -18,11 +18,12 @@ import {
   Truck,
   LogOut,
   Package,
-  Plus
+  Plus,
+  ArrowRight
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { CartDrawer } from '@/components/layout/CartDrawer';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSession, signOut } from 'next-auth/react';
 import {
@@ -32,6 +33,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { TransactionForm } from '@/components/admin/TransactionForm';
+import Swal from 'sweetalert2';
+import { toast } from 'sonner';
 
 export function MobileBottomNavbar() {
   const pathname = usePathname();
@@ -44,9 +47,88 @@ export function MobileBottomNavbar() {
   const [profile, setProfile] = useState<any>(null);
   const [isTransactionDialogOpen, setIsTransactionDialogOpen] = useState(false);
 
+  // Live search and Voice search state
+  const [isListening, setIsListening] = useState(false);
+  const [liveResults, setLiveResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const recognitionRef = useRef<any>(null);
+
+  // Auto focus input on search open
+  useEffect(() => {
+    if (isSearchOpen) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 150);
+    } else {
+      setShowDropdown(false);
+      setLiveResults([]);
+      if (isListening && recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {}
+        setIsListening(false);
+      }
+    }
+  }, [isSearchOpen, isListening]);
+
+  // Live search debounced query
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const trimmed = searchTerm.trim();
+    if (!trimmed) {
+      setLiveResults([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    debounceRef.current = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await fetch(`/api/products?search=${encodeURIComponent(trimmed)}&limit=5`);
+        if (res.ok) {
+          const data = await res.json();
+          setLiveResults(data.products || []);
+          setShowDropdown(true);
+        }
+      } catch {
+        // silent fail
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchTerm]);
+
+  // Close search when route changes
+  useEffect(() => {
+    setIsSearchOpen(false);
+    setShowDropdown(false);
+  }, [pathname]);
+
+  // Voice Search Cleanup
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {}
+        recognitionRef.current = null;
+      }
+      setIsListening(false);
+    };
+  }, []);
+
   const navItems = [
     { href: '/', label: 'Home', icon: Home },
-    { href: '/shop', label: 'shop', icon: ShoppingBag },
+    { href: '/shop', label: 'Shop', icon: ShoppingBag },
   ];
 
   const handleSearch = (e: React.FormEvent) => {
@@ -54,8 +136,65 @@ export function MobileBottomNavbar() {
     if (searchTerm.trim()) {
       router.push(`/shop?search=${encodeURIComponent(searchTerm.trim())}`);
       setIsSearchOpen(false);
+      setShowDropdown(false);
       setSearchTerm('');
     }
+  };
+
+  const handleResultClick = () => {
+    setIsSearchOpen(false);
+    setShowDropdown(false);
+    setSearchTerm('');
+    setLiveResults([]);
+  };
+
+  const handleVoiceSearch = () => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      Swal.fire({
+        title: 'Voice Search Unsupported',
+        text: 'Voice search is not supported in your browser. Please use Google Chrome for the best experience.',
+        icon: 'info',
+        confirmButtonColor: 'var(--primary)'
+      });
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognitionRef.current = recognition;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = (event: any) => {
+      setIsListening(false);
+      console.error('Speech recognition error', event.error);
+      if (event.error === 'not-allowed') {
+        toast.error('Microphone access denied. Please enable it in browser settings.');
+      } else if (event.error === 'network') {
+        toast.error('Network error. Please check your connection.');
+      } else if (event.error === 'no-speech') {
+        toast.info('No speech detected. Please try again.');
+      }
+    };
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setSearchTerm(transcript);
+      router.push(`/shop?search=${encodeURIComponent(transcript.trim())}`);
+      setIsSearchOpen(false);
+    };
+
+    recognition.start();
   };
 
   useEffect(() => {
@@ -67,22 +206,164 @@ export function MobileBottomNavbar() {
     }
   }, [session]);
 
-  const accountHref = session ? '/dashboard' : '/login';
-
   return (
     <>
+      {/* ── Compact Floating Search Bar (Positioned Right Above Bottom Navbar) ── */}
+      <AnimatePresence>
+        {isSearchOpen && (
+          <motion.div
+            ref={searchContainerRef}
+            initial={{ opacity: 0, y: 15, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 15, scale: 0.96 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+            className="md:hidden fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] left-2 right-2 z-[110]"
+          >
+            {/* Live Autocomplete Results Dropdown */}
+            {showDropdown && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="mb-2 bg-background/95 backdrop-blur-xl border border-border/80 rounded-2xl shadow-2xl overflow-hidden max-h-[48vh] overflow-y-auto"
+              >
+                {isSearching ? (
+                  <div className="flex items-center justify-center py-4 gap-2 text-muted-foreground text-xs font-medium">
+                    <div className="h-3.5 w-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                    Searching products...
+                  </div>
+                ) : liveResults.length > 0 ? (
+                  <>
+                    <ul className="divide-y divide-border/40">
+                      {liveResults.map((product) => {
+                        const price = product.salePrice ?? product.price;
+                        const image = product.images?.[0];
+                        return (
+                          <li key={product._id}>
+                            <Link
+                              href={`/product/${product.slug || product._id}`}
+                              onClick={handleResultClick}
+                              className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-muted/50 transition-colors group"
+                            >
+                              {image ? (
+                                <div className="h-10 w-10 rounded-xl overflow-hidden flex-shrink-0 bg-muted border border-border/40">
+                                  <Image src={image} alt={product.name} width={40} height={40} className="h-full w-full object-cover" />
+                                </div>
+                              ) : (
+                                <div className="h-10 w-10 rounded-xl bg-muted flex-shrink-0 flex items-center justify-center">
+                                  <Search className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-semibold truncate group-hover:text-primary transition-colors">{product.name}</p>
+                                <p className="text-[11px] text-primary font-bold">৳{price?.toLocaleString()}</p>
+                              </div>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <div className="border-t border-border/40 p-2 bg-muted/20">
+                      <Link
+                        href={`/shop?search=${encodeURIComponent(searchTerm.trim())}`}
+                        onClick={handleResultClick}
+                        className="flex items-center justify-center gap-1.5 text-xs font-bold text-primary hover:underline py-1"
+                      >
+                        <Search className="h-3.5 w-3.5" />
+                        See all results for &ldquo;{searchTerm}&rdquo;
+                      </Link>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center py-4 text-muted-foreground text-xs gap-1">
+                    <Search className="h-4 w-4 opacity-40 mb-0.5" />
+                    No products found for &ldquo;{searchTerm}&rdquo;
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* The Compact Search Bar */}
+            <form
+              onSubmit={handleSearch}
+              className="flex items-center gap-1.5 bg-background/95 backdrop-blur-xl border border-border/80 shadow-2xl rounded-2xl p-1.5 ring-1 ring-black/5"
+            >
+              <div className="flex items-center justify-center pl-2.5 text-muted-foreground">
+                <Search className="h-4 w-4 text-primary" />
+              </div>
+
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={isListening ? 'Listening... Speak now' : 'Search products...'}
+                className="flex-1 bg-transparent border-none text-xs sm:text-sm py-2 px-2 text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Clear search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+
+              {/* Voice Search Button */}
+              <button
+                type="button"
+                onClick={handleVoiceSearch}
+                className={`p-2 rounded-xl transition-all ${
+                  isListening
+                    ? 'bg-destructive text-destructive-foreground animate-pulse shadow-md'
+                    : 'text-primary hover:bg-primary/10'
+                }`}
+                aria-label="Voice search"
+              >
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={!searchTerm.trim()}
+                className="bg-primary hover:bg-primary/90 disabled:opacity-40 text-primary-foreground p-2 rounded-xl transition-all shadow-sm"
+                aria-label="Submit search"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(false)}
+                className="p-2 rounded-xl hover:bg-muted text-muted-foreground transition-colors"
+                aria-label="Close search bar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Mobile Bottom Navigation Bar ── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-[100] bg-background border-t border-muted/50 pb-[env(safe-area-inset-bottom,1.5rem)]">
         <div className="flex items-center justify-around h-16 px-2">
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = pathname === item.href && !isSearchOpen;
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-label={`Go to ${item.label}`}
-                className={`flex flex-col items-center justify-center gap-1 min-w-[64px] transition-all relative ${isActive ? 'text-primary scale-110' : 'text-muted-foreground'
-                  }`}
+                className={`flex flex-col items-center justify-center gap-1 min-w-[64px] transition-all relative ${
+                  isActive ? 'text-primary scale-110' : 'text-muted-foreground'
+                }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
                 {isActive && (
@@ -105,7 +386,7 @@ export function MobileBottomNavbar() {
               <div className="absolute left-1/2 bottom-2 -translate-x-1/2 flex flex-col items-center z-50">
                 <button
                   onClick={() => setIsTransactionDialogOpen(true)}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:bg-primary/95 transition-transform active:scale-90 border-4 border-background outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/95 transition-transform active:scale-90 border-4 border-background outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   aria-label="Add Transaction"
                 >
                   <Plus className="h-6 w-6 stroke-[3]" />
@@ -114,7 +395,7 @@ export function MobileBottomNavbar() {
             </>
           ) : (
             <CartDrawer>
-              <button 
+              <button
                 type="button"
                 aria-label="Open cart drawer"
                 className="flex flex-col items-center justify-center gap-1 min-w-[64px] text-muted-foreground relative cursor-pointer active:scale-95 transition-transform border-none bg-transparent"
@@ -122,7 +403,7 @@ export function MobileBottomNavbar() {
                 <div className="relative">
                   <ShoppingCart className="h-5 w-5 stroke-[1.5]" />
                   {cartCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 h-4 w-4 bg-primary text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background">
+                    <span className="absolute -top-1.5 -right-1.5 h-4 w-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background">
                       {cartCount}
                     </span>
                   )}
@@ -131,20 +412,30 @@ export function MobileBottomNavbar() {
             </CartDrawer>
           )}
 
-          {/* Search Item */}
+          {/* Search Toggle Item */}
           <button
-            onClick={() => setIsSearchOpen(true)}
+            type="button"
+            onClick={() => setIsSearchOpen((prev) => !prev)}
             aria-label="Search products"
-            className="flex flex-col items-center justify-center gap-1 min-w-[64px] text-muted-foreground active:scale-95 transition-transform"
+            className={`flex flex-col items-center justify-center gap-1 min-w-[64px] transition-all relative active:scale-95 ${
+              isSearchOpen ? 'text-primary scale-110' : 'text-muted-foreground'
+            }`}
           >
-            <Search className="h-5 w-5 stroke-[1.5]" />
+            <Search className={`h-5 w-5 ${isSearchOpen ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
+            {isSearchOpen && (
+              <motion.div
+                layoutId="bottom-nav-indicator"
+                className="absolute -bottom-0.5 w-8 h-0.5 bg-primary rounded-full"
+                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              />
+            )}
           </button>
 
           {/* Account Item */}
           {session ? (
             <Sheet open={isAccountOpen} onOpenChange={setIsAccountOpen}>
               <SheetTrigger asChild>
-                <button 
+                <button
                   aria-label="User account menu"
                   className="flex flex-col items-center justify-center gap-1 min-w-[64px] text-muted-foreground active:scale-95 transition-transform outline-none"
                 >
@@ -160,7 +451,6 @@ export function MobileBottomNavbar() {
                 </button>
               </SheetTrigger>
               <SheetContent side="bottom" className="rounded-t-[2rem] border-t-0 p-6 bg-background z-[150] max-h-[85vh] overflow-y-auto">
-
                 <div className="flex flex-col gap-6">
                   {/* Profile Header */}
                   <div className="flex items-center gap-4 border-b border-muted/50 pb-4">
@@ -187,17 +477,18 @@ export function MobileBottomNavbar() {
 
                   {/* Actions/Links */}
                   <div className="flex flex-col gap-1.5">
-                    {/* Role Based Navigation */}
                     {(session.user as any)?.role === 'super_admin' && (
                       <>
-                        <Link prefetch={false}
+                        <Link
+                          prefetch={false}
                           href="/admin/dashboard"
                           onClick={() => setIsAccountOpen(false)}
                           className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted text-sm font-medium transition-colors"
                         >
                           <LayoutDashboard className="h-5 w-5 text-primary" /> Admin Dashboard
                         </Link>
-                        <Link prefetch={false}
+                        <Link
+                          prefetch={false}
                           href="/admin/system-design"
                           onClick={() => setIsAccountOpen(false)}
                           className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted text-sm font-medium transition-colors"
@@ -209,14 +500,16 @@ export function MobileBottomNavbar() {
 
                     {(session.user as any)?.role === 'admin' && (
                       <>
-                        <Link prefetch={false}
+                        <Link
+                          prefetch={false}
                           href="/admin/dashboard"
                           onClick={() => setIsAccountOpen(false)}
                           className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted text-sm font-medium transition-colors"
                         >
                           <LayoutDashboard className="h-5 w-5 text-primary" /> Admin Dashboard
                         </Link>
-                        <Link prefetch={false}
+                        <Link
+                          prefetch={false}
                           href="/admin/orders"
                           onClick={() => setIsAccountOpen(false)}
                           className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted text-sm font-medium transition-colors"
@@ -228,7 +521,8 @@ export function MobileBottomNavbar() {
 
                     {(session.user as any)?.role === 'user' && (
                       <>
-                        <Link prefetch={false}
+                        <Link
+                          prefetch={false}
                           href="/dashboard"
                           onClick={() => setIsAccountOpen(false)}
                           className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted text-sm font-medium transition-colors"
@@ -252,9 +546,9 @@ export function MobileBottomNavbar() {
                           setIsAccountOpen(false);
                           setIsTransactionDialogOpen(true);
                         }}
-                        className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-emerald-500/10 text-sm font-bold text-emerald-700 dark:text-emerald-500 transition-colors border border-emerald-500/20"
+                        className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-primary/10 text-sm font-bold text-primary transition-colors border border-primary/20"
                       >
-                        <Plus className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> Add Transaction
+                        <Plus className="h-5 w-5 text-primary" /> Add Transaction
                       </button>
                     )}
                   </div>
@@ -269,48 +563,20 @@ export function MobileBottomNavbar() {
               </SheetContent>
             </Sheet>
           ) : (
-            <Link prefetch={false}
+            <Link
+              prefetch={false}
               href="/login"
               aria-label="Go to login page"
-              className={`flex flex-col items-center justify-center gap-1 min-w-[64px] transition-all relative ${pathname === '/login' ? 'text-primary scale-110' : 'text-muted-foreground'
-                } active:scale-95 transition-transform`}
+              className={`flex flex-col items-center justify-center gap-1 min-w-[64px] transition-all relative ${
+                pathname === '/login' && !isSearchOpen ? 'text-primary scale-110' : 'text-muted-foreground'
+              } active:scale-95 transition-transform`}
             >
-              <User className={`h-5 w-5 ${pathname === '/login' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
+              <User className={`h-5 w-5 ${pathname === '/login' && !isSearchOpen ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
             </Link>
           )}
         </div>
       </nav>
 
-      {/* Mobile Search Overlay */}
-      <Sheet open={isSearchOpen} onOpenChange={setIsSearchOpen}>
-        <SheetContent side="bottom" className="h-[200px] rounded-t-[2rem] border-t-0 p-6 bg-background z-[150]">
-          <SheetHeader className="mb-4">
-            <SheetTitle className="text-center text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">
-              Search Products
-            </SheetTitle>
-          </SheetHeader>
-          <form onSubmit={handleSearch} className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <input
-              autoFocus
-              type="text"
-              placeholder="What are you looking for?"
-              className="w-full bg-muted/50 border-none rounded-2xl py-4 pl-12 pr-4 text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
-              >
-                <X className="h-4 w-4 text-muted-foreground" />
-              </button>
-            )}
-          </form>
-        </SheetContent>
-      </Sheet>
       <Dialog open={isTransactionDialogOpen} onOpenChange={setIsTransactionDialogOpen}>
         <DialogContent className="sm:max-w-md bg-background border shadow-lg rounded-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>

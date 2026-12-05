@@ -63,7 +63,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           method: "POST",
           body: JSON.stringify({
             orderId: message.orderId,
-            status: message.status,
+            ...(message.status ? { status: message.status } : {}),
+            ...(message.markContacted === true ? { markContacted: true } : {}),
           }),
         });
         sendResponse(result);

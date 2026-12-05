@@ -179,16 +179,17 @@ export async function POST(req: NextRequest) {
     await connectToDatabase();
     const body = await req.json();
     const orderId = String(body?.orderId || '').trim();
-    const status = String(body?.status || '').trim();
+    const status = typeof body?.status === 'string' ? body.status.trim() : '';
+    const markContacted = body?.markContacted === true;
 
-    if (!orderId || !status) {
+    if (!orderId || (!status && !markContacted)) {
       return NextResponse.json(
-        { ok: false, message: 'orderId and status are required' },
+        { ok: false, message: 'orderId and status (or markContacted) are required' },
         { status: 400, headers: corsHeaders }
       );
     }
 
-    if (!ALLOWED_ORDER_STATUSES.includes(status as any)) {
+    if (status && !ALLOWED_ORDER_STATUSES.includes(status as any)) {
       return NextResponse.json(
         { ok: false, message: `Invalid order status "${status}"` },
         { status: 400, headers: corsHeaders }
@@ -204,10 +205,14 @@ export async function POST(req: NextRequest) {
     }
 
     const prevStatus = order.status;
-    order.status = status as any;
-    if (status === 'Paid' || status === 'Delivered') {
-      order.paymentStatus = 'Paid';
+    if (status) {
+      order.status = status as any;
+      if (status === 'Paid' || status === 'Delivered') {
+        order.paymentStatus = 'Paid';
+      }
     }
+    order.lastContactedAt = new Date();
+    order.contactedToday = true;
     await order.save();
 
     // Fire Meta CAPI Purchase when manually confirmed (same rule as /api/orders/[slug])

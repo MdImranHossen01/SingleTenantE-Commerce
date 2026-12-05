@@ -173,6 +173,7 @@ function OrdersContent() {
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchParams.get('search') || '');
   const prevSearchRef = useRef(searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'All');
+  const [filterLastContacted, setFilterLastContacted] = useState(searchParams.get('filterLastContacted') || 'all');
   const [dateFilter, setDateFilter] = useState(() => {
     const fromParam = searchParams.get('from');
     const toParam = searchParams.get('to');
@@ -241,6 +242,9 @@ function OrdersContent() {
     if (debouncedSearchTerm) {
       params.set('search', debouncedSearchTerm);
     }
+    if (filterLastContacted !== 'all') {
+      params.set('filterLastContacted', filterLastContacted);
+    }
     if (filterByDate) {
       if (dateFilter.from) {
         params.set('from', dateFilter.from);
@@ -257,7 +261,7 @@ function OrdersContent() {
     if (currentQuery !== newQuery) {
       router.replace(`/admin/orders?${newQuery}`);
     }
-  }, [currentPage, statusFilter, debouncedSearchTerm, filterByDate, dateFilter.from, dateFilter.to]);
+  }, [currentPage, statusFilter, debouncedSearchTerm, filterByDate, dateFilter.from, dateFilter.to, filterLastContacted]);
 
   const handleCopyLink = async (orderId: string) => {
     try {
@@ -308,7 +312,8 @@ function OrdersContent() {
         search: debouncedSearchTerm,
         status: statusFilter,
         from: filterByDate ? dateFilter.from : '',
-        to: filterByDate ? dateFilter.to : ''
+        to: filterByDate ? dateFilter.to : '',
+        filterLastContacted: filterLastContacted === 'all' ? '' : filterLastContacted,
       });
       const res = await fetch(`/api/orders?${queryParams.toString()}`);
       if (!res.ok) {
@@ -341,7 +346,7 @@ function OrdersContent() {
       fetchOrders(currentPage);
     }, 0);
     return () => clearTimeout(timer);
-  }, [currentPage, debouncedSearchTerm, statusFilter, filterByDate, dateFilter.from, dateFilter.to]);
+  }, [currentPage, debouncedSearchTerm, statusFilter, filterByDate, dateFilter.from, dateFilter.to, filterLastContacted]);
 
   // Synchronize state when search parameters change (to support browser back/forward navigation)
   // IMPORTANT: Only depend on searchParams — do NOT add state values here or it causes circular updates
@@ -882,9 +887,30 @@ function OrdersContent() {
               disabled={!filterByDate}
             />
           </div>
+          {/* Need Contact Filter */}
+          <div className="w-48 shrink-0">
+            <Select
+              value={filterLastContacted}
+              onValueChange={(val) => {
+                setFilterLastContacted(val ?? 'all');
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="h-10 text-xs bg-background">
+                <SelectValue placeholder="Any last contact time" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all" className="text-xs">Any last contact time</SelectItem>
+                <SelectItem value="7" className="text-xs">Not contacted over 7 days</SelectItem>
+                <SelectItem value="30" className="text-xs">Not contacted over 30 days</SelectItem>
+                <SelectItem value="90" className="text-xs">Not contacted over 90 days</SelectItem>
+                <SelectItem value="never" className="text-xs">Never contacted</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
-        {((filterByDate && (dateFilter.from || dateFilter.to)) || statusFilter !== 'All' || searchTerm) && (
+        {((filterByDate && (dateFilter.from || dateFilter.to)) || statusFilter !== 'All' || searchTerm || filterLastContacted !== 'all') && (
           <Button
             variant="ghost"
             size="sm"
@@ -898,6 +924,7 @@ function OrdersContent() {
               });
               setFilterByDate(false);
               setStatusFilter('All');
+              setFilterLastContacted('all');
               setSearchTerm('');
               setDebouncedSearchTerm('');
               prevSearchRef.current = '';

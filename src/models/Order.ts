@@ -57,6 +57,8 @@ export interface IOrder extends Document {
     transactionId?: string;
   };
   internalNote?: string;
+  lastContactedAt?: Date;
+  contactedToday?: boolean;
   isCreditOrder?: boolean;
   expectedPaymentDate?: Date;
   paidAmount?: number;
@@ -137,6 +139,8 @@ const OrderSchema: Schema<IOrder> = new Schema(
       transactionId: { type: String },
     },
     internalNote: { type: String, default: '' },
+    lastContactedAt: { type: Date },
+    contactedToday: { type: Boolean, default: false },
     isCreditOrder: { type: Boolean, default: false },
     expectedPaymentDate: { type: Date },
     paidAmount: { type: Number, default: 0 },

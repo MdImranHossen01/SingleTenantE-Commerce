@@ -645,6 +645,7 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status') || '';
     const fromDate = searchParams.get('from') || '';
     const toDate = searchParams.get('to') || '';
+    const filterLastContacted = searchParams.get('filterLastContacted') || '';
 
     await connectToDatabase();
 
@@ -673,6 +674,27 @@ export async function GET(req: NextRequest) {
           const end = new Date(toDate);
           end.setHours(23, 59, 59, 999);
           query.createdAt.$lte = end;
+        }
+      }
+      if (filterLastContacted && filterLastContacted !== 'all') {
+        query.$and = query.$and || [];
+        if (filterLastContacted === 'never') {
+          query.$and.push({
+            $or: [{ lastContactedAt: { $exists: false } }, { lastContactedAt: null }],
+          });
+        } else {
+          const days = parseInt(filterLastContacted, 10);
+          if (!isNaN(days)) {
+            const limitDate = new Date();
+            limitDate.setDate(limitDate.getDate() - days);
+            query.$and.push({
+              $or: [
+                { lastContactedAt: { $lt: limitDate } },
+                { lastContactedAt: { $exists: false } },
+                { lastContactedAt: null },
+              ],
+            });
+          }
         }
       }
       if (search) {

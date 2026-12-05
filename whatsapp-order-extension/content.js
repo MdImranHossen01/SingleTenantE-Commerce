@@ -351,6 +351,51 @@
     });
     ensureBar();
     setInterval(refreshActiveCustomer, 2500);
+
+    // Auto-mark order as contacted (max 1 call per order per day) when admin sends a WhatsApp message
+    const markedContactedToday = new Set();
+    async function markActiveOrderContacted() {
+      const orderId = activeData?.latestOrder?._id;
+      if (!orderId) return;
+      const key = `${new Date().toISOString().slice(0, 10)}:${orderId}`;
+      if (markedContactedToday.has(key)) return;
+      markedContactedToday.add(key);
+      const res = await chrome.runtime.sendMessage({
+        type: "UPDATE_ORDER_STATUS",
+        orderId,
+        markContacted: true,
+      });
+      if (res?.ok && res.data?.ok) {
+        showToast("✓ Marked customer contacted today");
+      }
+    }
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          const target = e.target;
+          if (target && target.closest?.("#main footer") && (target.textContent || "").trim().length > 0) {
+            markActiveOrderContacted();
+          }
+        }
+      },
+      true
+    );
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        const target = e.target;
+        if (
+          target &&
+          target.closest?.('#main footer button[aria-label*="Send"], #main footer [data-icon="send"], #main footer [data-icon="wds-ic-send-filled"]')
+        ) {
+          markActiveOrderContacted();
+        }
+      },
+      true
+    );
   }
 
   const boot = setInterval(() => {
