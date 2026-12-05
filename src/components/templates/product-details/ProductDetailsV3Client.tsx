@@ -3,6 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
+import ProductVideoThumbnailModal from '@/components/storefront/ProductVideoThumbnailModal';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ShoppingCart, Heart, Share2, Star, Minus, Plus, ChevronRight, LayoutDashboard, Settings, Trash2 } from 'lucide-react';
@@ -251,6 +252,12 @@ export default function ProductDetailsV3Client({ product }: ProductDetailsV3Clie
              </div>
              
              <div className="grid grid-cols-4 gap-4">
+                <ProductVideoThumbnailModal
+                  videoUrl={product.videoUrl}
+                  thumbnailImage={allImages?.[0]}
+                  className="relative aspect-square rounded-2xl overflow-hidden cursor-pointer"
+                  title={product.name}
+                />
                 {allImages?.map((img: string, i: number) => (
                    <div 
                      key={i} 

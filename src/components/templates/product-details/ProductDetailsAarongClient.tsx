@@ -13,6 +13,7 @@ import { useSession } from 'next-auth/react';
 import ReviewsSection from '@/components/storefront/ReviewsSection';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import ProductVideoThumbnailModal from '@/components/storefront/ProductVideoThumbnailModal';
 import { generateHtml } from '@/lib/server-html';
 import ShareDialog from '@/components/storefront/ShareDialog';
 import { fbEvent } from '@/lib/fpixel';
@@ -377,8 +378,14 @@ export default function ProductDetailsAarongClient({ product }: ProductDetailsAa
         </div>
 
         {/* Thumbnails list */}
-        {allImages && allImages.length > 1 && (
+        {allImages && (allImages.length > 1 || Boolean(product.videoUrl)) && (
           <div className="flex gap-2.5 overflow-auto pt-3 pb-1 scrollbar-none w-full max-w-[480px] xl:max-w-[500px] justify-center">
+            <ProductVideoThumbnailModal
+              videoUrl={product.videoUrl}
+              thumbnailImage={allImages?.[0]}
+              className="h-16 w-12 flex-shrink-0"
+              title={product.name}
+            />
             {allImages.map((img: string, i: number) => (
               <button
                 key={i}

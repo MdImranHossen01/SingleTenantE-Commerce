@@ -52,7 +52,7 @@ export async function PUT(
 
     // Whitelist allowed fields to prevent mass-assignment
     const allowedFields = [
-      'name', 'slug', 'metaTitle', 'metaDescription', 'description', 'price', 'salePrice', 'discountRate',
+      'name', 'slug', 'metaTitle', 'metaDescription', 'videoUrl', 'description', 'price', 'salePrice', 'discountRate',
       'sku', 'barcode', 'stock', 'categories', 'tags', 'images',
       'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isPublished', 'deliveryCharge',
       'purchasePrice', 'brand', 'batches'

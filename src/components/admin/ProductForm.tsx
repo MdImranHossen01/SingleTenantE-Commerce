@@ -27,7 +27,8 @@ import {
   PlusCircle,
   RefreshCw,
   Info,
-  Barcode
+  Barcode,
+  Video
 } from 'lucide-react';
 
 const generateBaseSku = () => {
@@ -84,6 +85,7 @@ const productSchema = z.object({
   slug: z.string().min(3, 'Slug is required'),
   metaTitle: z.string().max(70, 'Meta title must not exceed 70 characters').optional(),
   metaDescription: z.string().max(160, 'Meta description must not exceed 160 characters').optional(),
+  videoUrl: z.string().optional(),
   description: z.string().min(10, 'Description is required'),
   price: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
   purchasePrice: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
@@ -212,6 +214,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     slug: initialData?.slug || '',
     metaTitle: initialData?.metaTitle || '',
     metaDescription: initialData?.metaDescription || '',
+    videoUrl: initialData?.videoUrl || '',
     description: initialData?.description || '',
     price: initialHasVariants ? '' : (initialData?.price ?? ''),
     purchasePrice: initialHasVariants ? '' : (initialData?.purchasePrice ?? ''),
@@ -815,36 +818,60 @@ export function ProductForm({ initialData }: ProductFormProps) {
                 />
               </div>
 
-              {/* SEO Meta Fields (Before Description) */}
-              <FormField
-                control={form.control}
-                name="metaTitle"
-                render={({ field }) => {
-                  const charCount = (field.value || '').length;
-                  return (
+              {/* SEO Meta Fields & YouTube Video Link (Before Description) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="metaTitle"
+                  render={({ field }) => {
+                    const charCount = (field.value || '').length;
+                    return (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="flex items-center gap-1.5">
+                            Meta Title
+                            <span className="text-[11px] font-normal text-muted-foreground">(SEO)</span>
+                          </FormLabel>
+                          <span className={`text-[11px] font-mono ${charCount > 70 ? 'text-destructive font-bold' : 'text-muted-foreground'}`}>
+                            {charCount}/70
+                          </span>
+                        </div>
+                        <FormControl>
+                          <Input
+                            placeholder="SEO title for search engines (max 70 chars)"
+                            maxLength={70}
+                            {...field}
+                            value={field.value || ''}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="videoUrl"
+                  render={({ field }) => (
                     <FormItem>
-                      <div className="flex items-center justify-between">
-                        <FormLabel className="flex items-center gap-1.5">
-                          Meta Title
-                          <span className="text-[11px] font-normal text-muted-foreground">(SEO)</span>
-                        </FormLabel>
-                        <span className={`text-[11px] font-mono ${charCount > 70 ? 'text-destructive font-bold' : 'text-muted-foreground'}`}>
-                          {charCount}/70
-                        </span>
-                      </div>
+                      <FormLabel className="flex items-center gap-1.5">
+                        <Video className="size-3.5 text-destructive" />
+                        YouTube Video Link
+                        <span className="text-[11px] font-normal text-muted-foreground">(Optional)</span>
+                      </FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="SEO title for search engines (max 70 chars)"
-                          maxLength={70}
+                          placeholder="e.g. https://www.youtube.com/watch?v=... or https://youtu.be/..."
                           {...field}
                           value={field.value || ''}
                         />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
-                  );
-                }}
-              />
+                  )}
+                />
+              </div>
 
               <FormField
                 control={form.control}

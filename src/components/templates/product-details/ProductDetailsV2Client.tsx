@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import Image from 'next/image';
+import ProductVideoThumbnailModal from '@/components/storefront/ProductVideoThumbnailModal';
 import { generateHtml } from '@/lib/server-html';
 import ShareDialog from '@/components/storefront/ShareDialog';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -247,6 +248,14 @@ export default function ProductDetailsV2Client({ product }: ProductDetailsV2Clie
       {/* Left: Vertical Image List (Luxury Style) */}
       <div className="lg:col-span-7 space-y-8">
         <div className="grid grid-cols-1 gap-6">
+          {product.videoUrl && (
+            <ProductVideoThumbnailModal
+              videoUrl={product.videoUrl}
+              thumbnailImage={allImages?.[0]}
+              className="relative aspect-video w-full rounded-[3rem] overflow-hidden cursor-pointer"
+              title={product.name}
+            />
+          )}
           {allImages?.map((img: string, i: number) => (
             <div key={i} className="relative aspect-[3/4] rounded-[3rem] overflow-hidden bg-neutral-50 dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 shadow-2xl shadow-black/5 group">
               <Image 

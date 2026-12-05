@@ -57,6 +57,7 @@ export interface IProduct extends Document {
   embedding?: number[];
   metaTitle?: string;
   metaDescription?: string;
+  videoUrl?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -129,6 +130,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
     embedding: { type: [Number] },
     metaTitle: { type: String, maxlength: 70 },
     metaDescription: { type: String, maxlength: 160 },
+    videoUrl: { type: String, trim: true },
   },
   { timestamps: true }
 );
