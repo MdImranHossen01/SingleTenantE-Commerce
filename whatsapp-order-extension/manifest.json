@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Store WhatsApp Order Manager",
+  "version": "1.0.0",
+  "description": "View customer orders, confirm orders in 1 click, check cancel history, and send courier tracking directly from WhatsApp Web.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://*/*",
+    "http://localhost:3000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Store WhatsApp Order Manager"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
