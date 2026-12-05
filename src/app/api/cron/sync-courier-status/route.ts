@@ -52,7 +52,7 @@ async function handleSyncCourierStatus(req: NextRequest) {
   try {
     await connectToDatabase();
 
-    const settingsDoc = await GlobalSettings.findOne();
+    const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 });
     if (!settingsDoc) {
       return NextResponse.json({ message: 'Global settings not found' }, { status: 404 });
     }
@@ -102,9 +102,14 @@ async function handleSyncCourierStatus(req: NextRequest) {
 
     if (pendingOrders.length === 0) {
       return NextResponse.json({
+        success: true,
         message: 'No active courier shipments to sync',
         updated: 0,
         pendingCount: 0,
+        totalChecked: 0,
+        deliveredCount: 0,
+        cancelledCount: 0,
+        errorCount: 0,
       });
     }
 

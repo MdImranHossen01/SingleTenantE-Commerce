@@ -24,6 +24,12 @@ interface SettingsContextType {
     linkedin?: string;
     tiktok?: string;
     whatsapp?: string;
+    messenger?: string;
+  };
+  floatingContact?: {
+    showWhatsapp?: boolean;
+    showPhone?: boolean;
+    showMessenger?: boolean;
   };
   uiTemplates?: {
     theme?: string;
@@ -31,7 +37,9 @@ interface SettingsContextType {
     bodyFont?: string;
   };
   aiConfig?: {
+    enabled?: boolean;
     geminiApiKey?: string;
+    openRouterApiKey?: string;
   };
   footerNavigation?: {
     label: string;
@@ -103,6 +111,13 @@ export function SettingsProvider({
             // Strip query params or non-digit chars
             phone = phone.split('?')[0].replace(/[^0-9]/g, '');
             socialLinks.whatsapp = `https://wa.me/${phone}`;
+          } else if (key === 'messenger') {
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+              const cleaned = url.replace(/^@/, '').replace(/^m\.me\//i, '');
+              socialLinks.messenger = `https://m.me/${cleaned}`;
+            } else {
+              socialLinks.messenger = url;
+            }
           } else {
             // For other social links, ensure they are absolute URLs
             if (!url.startsWith('http://') && !url.startsWith('https://')) {

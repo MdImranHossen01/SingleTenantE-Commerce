@@ -18,7 +18,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Truck, CreditCard, Globe, X, BarChart3, MapPin } from 'lucide-react';
+import { Loader2, Truck, CreditCard, Globe, X, BarChart3, MapPin, Phone, MessageCircle } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { AdminSettingsSkeleton } from '@/components/admin/AdminSkeletons';
 import { toast } from 'sonner';
 import { ImageUpload } from '@/components/ui/image-upload';
@@ -80,6 +81,12 @@ const settingsSchema = z.object({
     linkedin: z.string().nullish().transform(v => v ?? ''),
     tiktok: z.string().nullish().transform(v => v ?? ''),
     whatsapp: z.string().nullish().transform(v => v ?? ''),
+    messenger: z.string().nullish().transform(v => v ?? ''),
+  }).optional(),
+  floatingContact: z.object({
+    showWhatsapp: z.boolean().nullish().transform(v => v ?? true),
+    showPhone: z.boolean().nullish().transform(v => v ?? false),
+    showMessenger: z.boolean().nullish().transform(v => v ?? false),
   }).optional(),
   marqueeText: z.string().nullish().transform(val => val ?? ''),
   footerDescription: z.string().nullish().transform(val => val ?? ''),
@@ -164,6 +171,7 @@ const settingsSchema = z.object({
   facebookTestEventCode: z.string().nullish().transform(val => val ?? ''),
   aiConfig: z.object({
     geminiApiKey: z.string().nullish().transform(val => val ?? ''),
+    openRouterApiKey: z.string().nullish().transform(val => val ?? ''),
   }).optional(),
 });
 
@@ -188,7 +196,13 @@ export default function SettingsPage() {
         youtube: '',
         linkedin: '',
         tiktok: '',
-        whatsapp: ''
+        whatsapp: '',
+        messenger: ''
+      },
+      floatingContact: {
+        showWhatsapp: true,
+        showPhone: false,
+        showMessenger: false,
       },
       marqueeText: '',
       footerDescription: '',
@@ -237,6 +251,7 @@ export default function SettingsPage() {
       facebookTestEventCode: '',
       aiConfig: {
         geminiApiKey: '',
+        openRouterApiKey: '',
       },
     },
   });
@@ -270,6 +285,12 @@ export default function SettingsPage() {
                   linkedin: result.data.socialLinks?.linkedin || '',
                   tiktok: result.data.socialLinks?.tiktok || '',
                   whatsapp: result.data.socialLinks?.whatsapp || '',
+                  messenger: result.data.socialLinks?.messenger || '',
+                },
+                floatingContact: {
+                  showWhatsapp: result.data.floatingContact?.showWhatsapp ?? true,
+                  showPhone: result.data.floatingContact?.showPhone ?? false,
+                  showMessenger: result.data.floatingContact?.showMessenger ?? false,
                 },
                 metaTitle: result.data.metaTitle || '',
                 metaDescription: result.data.metaDescription || '',
@@ -352,6 +373,7 @@ export default function SettingsPage() {
                 facebookTestEventCode: result.data.facebookTestEventCode || '',
                 aiConfig: {
                   geminiApiKey: result.data.aiConfig?.geminiApiKey || '',
+                  openRouterApiKey: result.data.aiConfig?.openRouterApiKey || '',
                 },
               };
               form.reset(sanitizedData);
@@ -674,6 +696,123 @@ export default function SettingsPage() {
                   />
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Phone className="h-5 w-5 text-primary" />
+                    Floating Contact Button (Bottom Right)
+                  </CardTitle>
+                  <CardDescription>
+                    Choose which contact options appear in the bottom-right floating widget. If only 1 option is enabled, only that icon will show. If 2 or more are enabled, a contact icon will appear and expand on hover or click.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  {/* WhatsApp Toggle + Input */}
+                  <div className="rounded-lg border p-4 space-y-3">
+                    <FormField
+                      control={form.control}
+                      name="floatingContact.showWhatsapp"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={Boolean(field.value)}
+                              onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                            />
+                          </FormControl>
+                          <div className="space-y-0.5 leading-none">
+                            <FormLabel className="text-sm font-semibold cursor-pointer">
+                              Show WhatsApp
+                            </FormLabel>
+                            <FormDescription className="text-xs">
+                              Allow customers to chat with you directly on WhatsApp.
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="socialLinks.whatsapp"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-muted-foreground">WhatsApp Number or URL</FormLabel>
+                          <FormControl>
+                            <Input placeholder="8801XXXXXXXXX or https://wa.me/8801XXXXXXXXX" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Phone Call Toggle */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <FormField
+                      control={form.control}
+                      name="floatingContact.showPhone"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={Boolean(field.value)}
+                              onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                            />
+                          </FormControl>
+                          <div className="space-y-0.5 leading-none">
+                            <FormLabel className="text-sm font-semibold cursor-pointer">
+                              Show Phone Call
+                            </FormLabel>
+                            <FormDescription className="text-xs">
+                              Uses the Contact Phone number above ({form.watch('contact.phone') || 'not set yet'}).
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Messenger Toggle + Input */}
+                  <div className="rounded-lg border p-4 space-y-3">
+                    <FormField
+                      control={form.control}
+                      name="floatingContact.showMessenger"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={Boolean(field.value)}
+                              onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                            />
+                          </FormControl>
+                          <div className="space-y-0.5 leading-none">
+                            <FormLabel className="text-sm font-semibold cursor-pointer">
+                              Show Messenger
+                            </FormLabel>
+                            <FormDescription className="text-xs">
+                              Allow customers to message your Facebook Page on Messenger.
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="socialLinks.messenger"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-muted-foreground">Messenger Link or Page Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="https://m.me/your-page or your-page-username" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="social" className="space-y-4">
@@ -775,6 +914,19 @@ export default function SettingsPage() {
                         </FormItem>
                       )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="socialLinks.messenger"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Messenger URL</FormLabel>
+                          <FormControl>
+                            <Input placeholder="https://m.me/your-page" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -786,21 +938,45 @@ export default function SettingsPage() {
                   <CardTitle>{t("settings.ai_api_settings")}</CardTitle>
                   <CardDescription>{t("settings.ai_api_settings_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4 max-w-md">
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <FormField
                     control={form.control}
                     name="aiConfig.geminiApiKey"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-semibold text-gray-700">Gemini API Key</FormLabel>
+                        <FormLabel className="text-sm font-semibold">Gemini API Key</FormLabel>
                         <FormControl>
                           <Input 
-                            placeholder="Enter Gemini API Key..." 
+                            placeholder="AIzaSy... (কমা দিয়ে একাধিক কি যোগ করতে পারেন)" 
                             type="text" 
                             {...field} 
-                            className="h-12 rounded-xl bg-gray-50 border-2 border-gray-100 focus:border-primary transition-all" 
+                            className="h-12 rounded-xl border-2 focus:border-primary transition-all" 
                           />
                         </FormControl>
+                        <FormDescription className="text-xs">
+                          গুগল জেমিনির প্রাইমারি এপিআই কি। একাধিক কি দিলে স্বয়ংক্রিয়ভাবে লোড-ব্যালেন্স হবে।
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="aiConfig.openRouterApiKey"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-semibold">OpenRouter API Key (Fallback)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="sk-or-v1-..." 
+                            type="text" 
+                            {...field} 
+                            className="h-12 rounded-xl border-2 focus:border-primary transition-all" 
+                          />
+                        </FormControl>
+                        <FormDescription className="text-xs">
+                          জেমিনির কোটা শেষ বা ওভারলোড হলে স্বয়ংক্রিয়ভাবে OpenRouter থেকে রেসপন্স আনবে। শুধু এটি দিলেও চ্যাটবট কাজ করবে।
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}

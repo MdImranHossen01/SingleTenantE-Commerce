@@ -36,7 +36,7 @@ import { AdminSystemDesignSkeleton } from '@/components/admin/AdminSkeletons';
 import { R2MediaCleaner } from '@/components/admin/R2MediaCleaner';
 
 const TEMPLATE_OPTIONS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'aarong'];
-const THEME_OPTIONS = ['default', 'emerald', 'black', 'caffeine', 'claude', 'elegant', 'marvel', 'material', 'midnight', 'nature', 'perplexity', 'slack', 'summer', 'sunset', 'valorant', 'supabase', 'amber', 'catppuccin', 'clay', 'cyberpunk', 'darkmatter', 'ocean', 'quantum', 't3', 'tangerine', 'vintage', 'green', 'red', 'rose', 'orange', 'blue', 'yellow', 'violet'];
+const THEME_OPTIONS = ['default', 'taqwa', 'swapnobaz', 'emerald', 'black', 'caffeine', 'claude', 'elegant', 'marvel', 'material', 'midnight', 'nature', 'perplexity', 'slack', 'summer', 'sunset', 'valorant', 'supabase', 'amber', 'catppuccin', 'clay', 'cyberpunk', 'darkmatter', 'ocean', 'quantum', 't3', 'tangerine', 'vintage', 'green', 'red', 'rose', 'orange', 'blue', 'yellow', 'violet'];
 
 const TEMPLATE_CONFIG = [
   { id: 'layout', label: 'Primary Layout' },
@@ -383,10 +383,34 @@ export default function SuperConfigPage() {
                  <Settings2 className="h-5 w-5 text-purple-600" /> AI Bot Configuration
               </CardTitle>
            </CardHeader>
-           <CardContent className="p-6 space-y-6">
+           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                <div className="space-y-2">
                 <Label htmlFor="gemini-api-key" className="font-bold text-xs">Gemini API Key</Label>
-                <input id="gemini-api-key" type="text" value={settings?.aiConfig?.geminiApiKey || ''} onChange={(e) => setSettings({...settings, aiConfig: {...(settings?.aiConfig || {}), geminiApiKey: e.target.value}})} className="w-full h-12 rounded-xl border px-4 text-sm" />
+                <input
+                  id="gemini-api-key"
+                  type="text"
+                  placeholder="AIzaSy... (কমা দিয়ে একাধিক কি যোগ করতে পারেন)"
+                  value={settings?.aiConfig?.geminiApiKey || ''}
+                  onChange={(e) => setSettings({...settings, aiConfig: {...(settings?.aiConfig || {}), geminiApiKey: e.target.value}})}
+                  className="w-full h-12 rounded-xl border px-4 text-sm"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  গুগল জেমিনির প্রাইমারি এপিআই কি। একাধিক কি দিলে স্বয়ংক্রিয়ভাবে লোড-ব্যালেন্স হবে।
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="openrouter-api-key" className="font-bold text-xs">OpenRouter API Key (Fallback)</Label>
+                <input
+                  id="openrouter-api-key"
+                  type="text"
+                  placeholder="sk-or-v1-..."
+                  value={settings?.aiConfig?.openRouterApiKey || ''}
+                  onChange={(e) => setSettings({...settings, aiConfig: {...(settings?.aiConfig || {}), openRouterApiKey: e.target.value}})}
+                  className="w-full h-12 rounded-xl border px-4 text-sm"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  জেমিনির কোটা শেষ বা ওভারলোড হলে স্বয়ংক্রিয়ভাবে OpenRouter থেকে রেসপন্স আনবে। শুধু এটি দিলেও চ্যাটবট কাজ করবে।
+                </p>
               </div>
            </CardContent>
         </Card>

@@ -711,17 +711,25 @@ function OrdersContent() {
 
   const handleSyncCourierStatus = async () => {
     setIsSyncingCouriers(true);
+    toast.info('Checking Steadfast, Pathao & RedX for courier delivery updates...');
     try {
       const res = await fetch('/api/cron/sync-courier-status', { method: 'POST' });
       const data = await res.json();
       if (res.ok && data.success) {
-        toast.success(data.message || 'Courier statuses synced successfully');
+        if (data.deliveredCount > 0 || data.cancelledCount > 0) {
+          toast.success(
+            data.message ||
+              `Synced! Delivered: ${data.deliveredCount || 0}, Cancelled: ${data.cancelledCount || 0}.`
+          );
+        } else {
+          toast.success(data.message || 'Courier sync complete. All orders up to date.');
+        }
         fetchOrders();
       } else {
         toast.error(data.message || 'Failed to sync courier status');
       }
-    } catch {
-      toast.error('Error syncing courier statuses');
+    } catch (e: any) {
+      toast.error(e?.message || 'Error syncing courier statuses');
     } finally {
       setIsSyncingCouriers(false);
     }
@@ -798,6 +806,18 @@ function OrdersContent() {
           </Button>
 
           <Button
+            type="button"
+            onClick={handleSyncCourierStatus}
+            disabled={isSyncingCouriers}
+            variant="outline"
+            className="font-semibold text-xs sm:text-sm h-9 sm:h-10 px-3 shrink-0 border-primary/30 hover:bg-primary/10 text-primary"
+            title="Check Steadfast, Pathao & RedX for delivery status updates"
+          >
+            <RefreshCw className={`sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 ${isSyncingCouriers ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{isSyncingCouriers ? 'Syncing...' : 'Sync Couriers'}</span>
+          </Button>
+
+          <Button
             onClick={() => setIsManualOrderOpen(true)}
             className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm h-9 sm:h-10 px-3 sm:px-4 shrink-0 flex-[2] md:flex-none"
           >
@@ -812,18 +832,6 @@ function OrdersContent() {
           >
             <Download className="mr-1 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" /> {t("orders.export")}
           </Button>
-          {(isSteadfastConfigured || isPathaoConfigured || isRedxConfigured) && (
-            <Button
-              onClick={handleSyncCourierStatus}
-              disabled={isSyncingCouriers}
-              variant="outline"
-              className="font-bold text-xs sm:text-sm h-9 sm:h-10 px-3 shrink-0"
-              title="Sync delivery status from Steadfast, Pathao & RedX"
-            >
-              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isSyncingCouriers ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Sync Courier</span>
-            </Button>
-          )}
         </div>
       </div>
 

@@ -25,6 +25,7 @@ const getMaskedSettings = (raw: any, masked: any) => ({
   aiConfig: masked.aiConfig ? {
     ...masked.aiConfig,
     geminiApiKey: masked.aiConfig.geminiApiKey || null,
+    openRouterApiKey: masked.aiConfig.openRouterApiKey || null,
   } : masked.aiConfig
 });
 
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
 
     // Whitelist allowed fields for standard admins
     const allowedFields = [
-      'brandName', 'contact', 'socialLinks',
+      'brandName', 'contact', 'socialLinks', 'floatingContact',
       'marqueeText', 'footerDescription', 'metaTitle', 'metaDescription',
       'subscriptionConfig',
       'freeDeliveryThreshold',

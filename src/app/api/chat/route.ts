@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCachedSettings } from '@/lib/data-fetching';
+import connectToDatabase from '@/lib/db';
+import GlobalSettings from '@/models/GlobalSettings';
 import { retrieveRelevantContext } from '@/services/ragService';
-import { getChatResponse } from '@/services/geminiService';
+import { getChatResponse, StoreProfile } from '@/services/geminiService';
 import { auth } from '@/auth';
 
 const MAX_MESSAGES = 20;
@@ -10,15 +11,30 @@ const MAX_CONTENT_LENGTH = 2000;
 export async function POST(req: NextRequest) {
   try {
     const session = await auth();
-    // Fetch global AI configuration
-    const settings = await getCachedSettings();
-    const aiConfig = settings?.aiConfig || {};
-    
-    const apiKey = aiConfig.geminiApiKey;
 
-    if (!apiKey) {
-      console.error('Gemini API Key is missing');
-      return NextResponse.json({ error: 'AI Service Unavailable. Gemini API Key is not configured.' }, { status: 503 });
+    // Fetch raw GlobalSettings on the server so decrypted AI keys are available
+    // (getCachedSettings strips aiConfig keys for public HTML security)
+    await connectToDatabase();
+    const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 }).lean();
+    const settings: any = settingsDoc || {};
+    const aiConfig = settings.aiConfig || {};
+
+    const apiKey =
+      aiConfig.geminiApiKey ||
+      process.env.GEMINI_API_KEY ||
+      process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
+      '';
+    const openRouterApiKey =
+      aiConfig.openRouterApiKey ||
+      process.env.OPENROUTER_API_KEY ||
+      '';
+
+    if (!apiKey && !openRouterApiKey) {
+      console.error('AI Keys (Gemini / OpenRouter) are missing');
+      return NextResponse.json(
+        { error: 'AI Service Unavailable. Gemini or OpenRouter API Key is not configured.' },
+        { status: 503 }
+      );
     }
 
     const { messages } = await req.json();
@@ -39,7 +55,7 @@ export async function POST(req: NextRequest) {
       })
       .map((msg: any) => ({
         role: msg.role,
-        content: msg.content.substring(0, MAX_CONTENT_LENGTH)
+        content: msg.content.substring(0, MAX_CONTENT_LENGTH),
       }));
 
     if (validatedMessages.length === 0) {
@@ -57,16 +73,35 @@ export async function POST(req: NextRequest) {
     }
     const latestMessage = latestMessageObj.content;
     const history = validatedMessages.slice(0, -1).map((msg: any) => ({
-      role: msg.role === 'assistant' ? 'model' as const : 'user' as const,
-      parts: msg.content
+      role: msg.role === 'assistant' ? ('model' as const) : ('user' as const),
+      parts: msg.content,
     }));
 
-    // Retrieve real-time relevant database records via vector search
-    const context = await retrieveRelevantContext(latestMessage, (session?.user as any)?.id, apiKey);
+    // Retrieve real-time relevant database records (vector search if Gemini key present + keyword/catalog fallback)
+    const context = await retrieveRelevantContext(latestMessage, (session?.user as any)?.id, apiKey || undefined);
     console.log("RAG Context retrieved, length:", context ? context.length : 0);
 
-    const storeName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store';
-    const response = await getChatResponse(latestMessage, history, context, apiKey, storeName);
+    const storeProfile: StoreProfile = {
+      storeName: settings.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store',
+      description: settings.footerDescription || settings.metaDescription || '',
+      email: settings.contact?.email || process.env.NEXT_PUBLIC_SUPPORT_EMAIL || '',
+      phone: settings.contact?.phone || process.env.NEXT_PUBLIC_SUPPORT_PHONE || '',
+      address: settings.contact?.address || '',
+      whatsapp: settings.socialLinks?.whatsapp || '',
+      deliveryChargeInsideDhaka: settings.deliveryChargeInsideDhaka ?? 60,
+      deliveryChargeOutsideDhaka: settings.deliveryChargeOutsideDhaka ?? 120,
+      freeDeliveryThreshold: settings.freeDeliveryThreshold ?? 0,
+      appUrl: req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || '',
+    };
+
+    const response = await getChatResponse(
+      latestMessage,
+      history,
+      context,
+      apiKey,
+      openRouterApiKey,
+      storeProfile
+    );
 
     return NextResponse.json({ message: response });
   } catch (error: any) {

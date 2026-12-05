@@ -34,13 +34,8 @@ npm run new-client
 git add . ; git commit -m "add new client" ; git push
 ```
 তারপর GitHub → **Actions → Deploy SingleTenant Master to Vercel → Run workflow**:
-
-| কী ডিপ্লয় করতে চান | `target_client`-এ যা লিখবেন |
-|---|---|
-| শুধু ১টি ক্লায়েন্ট | `taqwa-online-shop` |
-| একাধিক ক্লায়েন্ট একসাথে | `taqwa-online-shop,alzamzamstore,real-fashion` |
-| ব্যাচ করে ডিপ্লয় (১০০+ ক্লায়েন্ট হলে) | `batch:1-25` / `batch:26-50` / `batch:51-75` |
-| সব ক্লায়েন্ট একসাথে | `all` |
+- **ড্রপডাউন থেকে** শুধু নতুন ক্লায়েন্ট (যেমন: `taqwa-online-shop`) অথবা সবার জন্য **`all`** সিলেক্ট করে **Run workflow** ক্লিক করুন!
+- *(নতুন ক্লায়েন্ট তৈরি করলে `npm run new-client` অটোমেটিক `clients.json` এবং `vercel-deploy.yml`-এর ড্রপডাউন লিস্ট আপডেট করে দেয় — হাতে এডিট করতে হয় না।)*
 
 ---
 

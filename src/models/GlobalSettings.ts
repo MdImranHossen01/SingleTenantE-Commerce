@@ -16,6 +16,12 @@ export interface IGlobalSettings extends Document {
     linkedin?: string;
     tiktok?: string;
     whatsapp?: string;
+    messenger?: string;
+  };
+  floatingContact?: {
+    showWhatsapp?: boolean;
+    showPhone?: boolean;
+    showMessenger?: boolean;
   };
   marqueeText?: string;
   footerDescription?: string;
@@ -88,6 +94,7 @@ export interface IGlobalSettings extends Document {
   superAdminNote?: string;
   aiConfig?: {
     geminiApiKey?: string;
+    openRouterApiKey?: string;
   };
   uiTemplates?: {
     layout?: string;
@@ -145,6 +152,14 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     contact: { type: Object, default: {} },
     logoUrl: { type: String, default: '/logo.webp' },
     socialLinks: { type: Object, default: {} },
+    floatingContact: {
+      type: Object,
+      default: {
+        showWhatsapp: true,
+        showPhone: false,
+        showMessenger: false,
+      },
+    },
     marqueeText: { type: String },
     footerDescription: { type: String, default: '' },
     freeDeliveryThreshold: { type: Number, default: 0 },
@@ -171,7 +186,8 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     googleSearchConsoleId: { type: String },
     superAdminNote: { type: String },
     aiConfig: {
-      geminiApiKey: { type: String }
+      geminiApiKey: { type: String },
+      openRouterApiKey: { type: String }
     },
     uiTemplates: { type: Object, default: {} },
     saasSubscription: {

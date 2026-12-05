@@ -118,7 +118,70 @@ export async function retrieveRelevantContext(
 
     // Resolve general database matches
     const allResultsGroups = await Promise.all(retrievalPromises);
-    const mergedResults = allResultsGroups.flat();
+    let mergedResults = allResultsGroups.flat();
+
+    // Keyword fallback search (crucial when only OpenRouter key is configured without Gemini embeddings, or if vector index isn't set up)
+    if (mergedResults.length === 0) {
+      const keywords = query
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 2)
+        .slice(0, 6);
+
+      if (keywords.length > 0) {
+        const regexPattern = keywords.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+        const regex = new RegExp(regexPattern, 'i');
+
+        const [kwProducts, kwFaqs] = await Promise.all([
+          Product.find({
+            isPublished: { $ne: false },
+            $or: [{ name: regex }, { description: regex }, { sku: regex }],
+          })
+            .select('name slug price salePrice sku stock description')
+            .limit(6)
+            .lean()
+            .exec(),
+          FAQ.find({
+            isActive: { $ne: false },
+            $or: [{ question: regex }, { answer: regex }],
+          })
+            .select('question answer')
+            .limit(3)
+            .lean()
+            .exec(),
+        ]);
+
+        const fallbackDocs: RetrievedDocument[] = [
+          ...kwProducts.map((doc: any) => ({
+            source: 'Product',
+            title: doc.name,
+            text: `Product: ${doc.name}. Price: ${doc.price} BDT. Sale Price: ${doc.salePrice || 'N/A'} BDT. SKU: ${doc.sku || 'N/A'}. Stock: ${doc.stock}. Description: ${(doc.description || '').substring(0, 250)}`,
+            url: `/product/${doc.slug || doc._id}`,
+          })),
+          ...kwFaqs.map((doc: any) => ({
+            source: 'FAQ',
+            title: doc.question,
+            text: `FAQ Question: ${doc.question}\nAnswer: ${doc.answer}`,
+            url: `/faq`,
+          })),
+        ];
+
+        mergedResults = fallbackDocs;
+      }
+    }
+
+    // Always include active store categories + featured/latest products so AI dynamically knows what this store sells
+    const [storeCategories, sampleProducts] = await Promise.all([
+      Category.find({ isActive: { $ne: false } }).select('name slug').limit(25).lean().exec(),
+      mergedResults.length === 0
+        ? Product.find({ isPublished: { $ne: false } })
+            .sort({ isFeatured: -1, createdAt: -1 })
+            .select('name slug price salePrice stock')
+            .limit(8)
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
 
     // 2. Format outputs into a context string for the LLM
     let contextString = "Here is the relevant real-time data from the store's database:\n\n";
@@ -215,7 +278,20 @@ export async function retrieveRelevantContext(
     contextString += `Global Platform Statistics:\n`;
     contextString += `- Total Active Products: ${totalProductsCount}\n`;
     contextString += `- Total Categories: ${totalCategoriesCount}\n`;
-    contextString += `- Total FAQs: ${totalFAQsCount}\n\n`;
+    contextString += `- Total FAQs: ${totalFAQsCount}\n`;
+    if (storeCategories.length > 0) {
+      contextString += `- Store Categories: ${storeCategories.map((c: any) => `${c.name} (/shop?category=${c.slug})`).join(', ')}\n`;
+    }
+    contextString += `\n`;
+
+    if (sampleProducts.length > 0) {
+      contextString += `Featured / Popular Products in Store:\n`;
+      sampleProducts.forEach((p: any) => {
+        const displayPrice = p.salePrice && p.salePrice < p.price ? `৳${p.salePrice} (was ৳${p.price})` : `৳${p.price}`;
+        contextString += `- [${p.name}](/product/${p.slug || p._id}) | Price: ${displayPrice} | Stock: ${p.stock}\n`;
+      });
+      contextString += `\n`;
+    }
 
     // Coupon context
     if (activeCoupons.length > 0) {

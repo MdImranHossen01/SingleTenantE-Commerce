@@ -290,7 +290,14 @@ export const getCachedFAQs = () => {
 export const sanitizePublicSettings = (settings: any) => {
   if (!settings) return settings;
   const safe = { ...settings };
+  const hasAiKey = Boolean(
+    settings.aiConfig?.geminiApiKey ||
+    settings.aiConfig?.openRouterApiKey ||
+    process.env.GEMINI_API_KEY ||
+    process.env.OPENROUTER_API_KEY
+  );
   delete safe.aiConfig;
+  safe.aiConfig = { enabled: hasAiKey };
   delete safe.facebookAccessToken;
   delete safe.facebookTestEventCode;
   delete safe.tiktokAccessToken;
