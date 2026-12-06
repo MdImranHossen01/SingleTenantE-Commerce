@@ -23,6 +23,7 @@ on:
           - taqwa-online-shop
           - noor-e-sunnah
           - bismillah-machinery-bd
+          - al-barakah-engineering
 
 jobs:
   prepare:
