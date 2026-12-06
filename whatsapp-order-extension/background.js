@@ -58,6 +58,37 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return;
       }
 
+      if (message.type === "SEARCH_STORE_PRODUCTS") {
+        const q = encodeURIComponent(message.query || "");
+        const result = await callStoreApi(`/api/admin/whatsapp-sync?searchProducts=${q}`, { method: "GET" });
+        sendResponse(result);
+        return;
+      }
+
+      if (message.type === "CREATE_MANUAL_ORDER") {
+        const result = await callStoreApi("/api/admin/whatsapp-sync", {
+          method: "POST",
+          body: JSON.stringify({
+            action: "create_order",
+            ...(message.payload || {}),
+          }),
+        });
+        sendResponse(result);
+        return;
+      }
+
+      if (message.type === "UPDATE_MANUAL_ORDER") {
+        const result = await callStoreApi("/api/admin/whatsapp-sync", {
+          method: "POST",
+          body: JSON.stringify({
+            action: "update_order",
+            ...(message.payload || {}),
+          }),
+        });
+        sendResponse(result);
+        return;
+      }
+
       if (message.type === "UPDATE_ORDER_STATUS") {
         const result = await callStoreApi("/api/admin/whatsapp-sync", {
           method: "POST",

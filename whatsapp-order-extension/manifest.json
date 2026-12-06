@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Store WhatsApp Order Manager",
+  "name": "SingleTenant WhatsApp Order Manager",
   "version": "1.0.0",
   "description": "View customer orders, confirm orders in 1 click, check cancel history, and send courier tracking directly from WhatsApp Web.",
   "permissions": [
@@ -14,9 +14,19 @@
   "background": {
     "service_worker": "background.js"
   },
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Store WhatsApp Order Manager"
+    "default_title": "SingleTenant WhatsApp Order Manager",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
   },
   "content_scripts": [
     {
