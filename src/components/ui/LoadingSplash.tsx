@@ -11,7 +11,8 @@ export default function LoadingSplash({
   logoUrl?: string;
   brandName?: string;
 }) {
-  const activeBrandName = brandName || "Trishna Electronics";
+  const activeBrandName =
+    brandName?.trim() || process.env.NEXT_PUBLIC_STORE_NAME?.trim() || "Online Store";
   const letters = useMemo(() => activeBrandName.split(""), [activeBrandName]);
 
   return (

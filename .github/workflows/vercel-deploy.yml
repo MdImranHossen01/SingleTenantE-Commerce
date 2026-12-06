@@ -32,7 +32,7 @@ jobs:
       clients: ${{ steps.set-matrix.outputs.clients }}
     steps:
       - name: Checkout clients.json
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           sparse-checkout: |
             clients.json
@@ -126,11 +126,11 @@ jobs:
 
       - name: Checkout repository
         if: steps.check.outputs.configured == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
         if: steps.check.outputs.configured == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: 'npm'
