@@ -21,6 +21,8 @@ on:
           - real-fashion
           - gitft-shop
           - taqwa-online-shop
+          - noor-e-sunnah
+          - bismillah-machinery-bd
 
 jobs:
   prepare:
