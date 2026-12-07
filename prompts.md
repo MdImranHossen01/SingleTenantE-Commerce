@@ -1,48 +1,48 @@
-# Noor e Sunnah — 5 Category Image Prompts (1:1 Square Ratio)
+# Gift World — 5 Category Image Prompts (1:1 Square Ratio)
 
-> **Usage:** Generate each image in **1:1 Square aspect ratio** (e.g., `800×800px` or `1024×1024px`). All prompts are strictly **text-free** (no words, no logos, no watermarks) for a clean, luxury modest fashion category grid.
-
----
-
-## 1. Black Abaya
-**Slug:** `black-abaya`  
-**Products:** Classic Jet-Black Sunnah Abayas, Dubai Cherry & Medina Silk Borkas  
-
-**Prompt:**
-> Luxury modest fashion studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. A flowing jet-black Medina silk Sunnah abaya draped gracefully on a minimalist matte-cream boutique dress form beside a neatly folded black chiffon scarf and a single blush-pink garden rose on a travertine marble plinth. Soft warm morning sunlight, airy cream and soft stone backdrop, refined Islamic couture aesthetic, 8k photorealistic, crisp fabric drape, strictly no text, no labels, no logos, no watermarks.
+> **Usage:** Generate each image in **1:1 Square aspect ratio** (e.g., `800×800px` or `1024×1024px`). All prompts are strictly **text-free** (no words, no logos, no watermarks) for a clean, luxury e-commerce category grid.
 
 ---
 
-## 2. Floral Borka
-**Slug:** `floral-borka`  
-**Products:** Dusty Pink, Maroon & Mustard Floral Printed Modest Abayas  
+## 1. Gift Boxes
+**Slug:** `gift-boxes`  
+**Products:** Luxury Gift Hampers, Plush Teddy Bears, Rose Bouquets & Decorative Mugs  
 
 **Prompt:**
-> Romantic modest fashion boutique studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. Two neatly folded and softly draped floral-printed modest borka abayas in dusty blush-pink and deep maroon-floral silk-georgette resting on a warm travertine stone table accented with fresh pink roses and eucalyptus leaves. Gentle sunlit window shadows, airy soft ivory studio backdrop, high-end modest lookbook aesthetic, 8k photorealistic, sharp floral print detail, strictly no text, no logos, no watermarks.
+> Luxury gift boutique commercial studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. A deep burgundy and champagne-gold satin-ribboned gift box resting on a cream marble pedestal beside a soft golden-tan plush teddy bear, fresh red roses, and a minimalist ceramic mug. Warm golden fairy-light glow in a softly blurred ivory studio backdrop, high-end romantic gifting aesthetic, 8k photorealistic, crisp ribbon texture, strictly no text, no labels, no logos, no watermarks.
 
 ---
 
-## 3. Khimar Set
-**Slug:** `khimar-set`  
-**Products:** Full-Coverage 2-Piece & 3-Piece Long Khimar & Jilbab Sets  
+## 2. Face Masks
+**Slug:** `face-masks`  
+**Products:** Rose Hyaluronic, Strawberry, Bamboo Charcoal, Vitamin C & Aloe Sheet Masks  
 
 **Prompt:**
-> Serene modestwear studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. A flowing dusty-plum and warm-espresso full-coverage two-piece khimar and jilbab set arranged on a warm cream stone pedestal with soft organic fabric pleats, subtle golden sunlight, and delicate blush-pink rose petals nearby. Peaceful luxury modest boutique atmosphere, clean neutral beige backdrop, 8k photorealistic, crisp crepe fabric texture, strictly no text, no logos, no watermarks.
+> Clean luxury skincare & cosmetics studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. Three sleek pastel-pink, golden-yellow, and botanical-green skincare sheet mask pouches arranged gracefully on a travertine stone plinth surrounded by fresh pink rose petals, sliced strawberry, and dewy water droplets. Bright airy morning studio lighting, soft cream and blush backdrop, Sephora beauty editorial aesthetic, 8k photorealistic, strictly no text, no brand names, no logos, no watermarks.
 
 ---
 
-## 4. Prayer Dress
-**Slug:** `prayer-dress`  
-**Products:** Pure White, Cream & Pastel Umrah / Salah One-Piece Prayer Jilbabs  
+## 3. Hair Care
+**Slug:** `hair-care`  
+**Products:** Nourishing Shampoos, Keratin Conditioners & Hair Serums  
 
 **Prompt:**
-> Ultra-clean serene modest fashion studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. A neatly folded pure pearl-white and soft cream breathable cotton-crepe Umrah prayer dress set with a matching long head-cover resting on a smooth white marble pedestal beside a subtle brass incense holder and white rose buds. Soft luminous morning daylight, peaceful airy white-and-cream studio backdrop, 8k photorealistic, crisp fabric weave, strictly no text, no logos, no watermarks.
+> High-end beauty & haircare studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. Two sleek champagne-gold and pearl-white pump hair-care shampoo and serum bottles standing on a smooth beige marble surface beside golden argan oil drops and fresh botanical leaves. Soft luminous studio rim lighting, clean warm-cream background, luxury salon beauty aesthetic, 8k photorealistic, crisp glossy bottle highlights, strictly no text, no labels, no logos, no watermarks.
 
 ---
 
-## 5. Hijab & Niqab
-**Slug:** `hijab-niqab`  
-**Products:** Breathable Korean Chiffon Hijabs, Layered Niqabs & Silk Inner Caps  
+## 4. Premium Attar
+**Slug:** `premium-attar`  
+**Products:** Crystal Roll-On Attar Perfumes, Floral & Woody Fragrances  
 
 **Prompt:**
-> Minimalist luxury modest accessories studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. A curated stack of neatly rolled and folded Korean georgette hijabs and soft layered niqab veils in jet-black, dusty-mauve, blush-pink, and ivory arranged on a travertine tray with pearl hijab pins and a small pink rose. Warm diffused studio lighting, clean cream backdrop, high-end modest boutique aesthetic, 8k photorealistic, strictly no text, no logos, no watermarks.
+> Opulent Middle Eastern perfumery studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. Three faceted crystal glass attar roll-on perfume bottles glowing with golden amber fragrance oil beside luxury velvet-lined gift cases, dried rosebuds, and warm brass accents on dark walnut stone. Warm dramatic golden spotlighting, rich amber bokeh, Cartier fragrance editorial aesthetic, 8k photorealistic, crisp glass reflections, strictly no text, no logos, no watermarks.
+
+---
+
+## 5. Gold Jewelry
+**Slug:** `gold-jewelry`  
+**Products:** 24K Gold-Plated Dubai Statement Rings, Earrings & Velvet Jewelry Boxes  
+
+**Prompt:**
+> Ultra-luxury fine jewelry studio photography for an e-commerce category thumbnail, 1:1 square aspect ratio. An ornate 24k gold-plated filigree statement ring nestled inside an open crimson-red velvet jewelry box, flanked by matching delicate gold earrings on a polished cream marble surface with soft golden sunlight highlights. Macro studio focus, rich royal sparkle, luxury bridal jewelry aesthetic, 8k photorealistic, strictly no text, no logos, no watermarks.
