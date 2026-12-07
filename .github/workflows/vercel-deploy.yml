@@ -24,6 +24,7 @@ on:
           - noor-e-sunnah
           - bismillah-machinery-bd
           - al-barakah-engineering
+          - magura-homeo-hall
 
 jobs:
   prepare:
