@@ -2675,7 +2675,7 @@
   --sidebar-ring: oklch(0.69 0.19 162);
 }
 
-/* Taqwa Theme (Primary: #c29337, Secondary: #101d3a) */
+/* Taqwa Theme (Primary: #101d3a, Secondary: #c29337) */
 .theme-taqwa {
   --radius: 0.5rem;
   --background: #faf9f6;
@@ -2684,9 +2684,9 @@
   --card-foreground: #101d3a;
   --popover: #ffffff;
   --popover-foreground: #101d3a;
-  --primary: #c29337;
+  --primary: #101d3a;
   --primary-foreground: #ffffff;
-  --secondary: #101d3a;
+  --secondary: #c29337;
   --secondary-foreground: #ffffff;
   --muted: #f2f3f7;
   --muted-foreground: #5a647a;
@@ -2697,14 +2697,14 @@
   --border: #e3e6ee;
   --input: #e3e6ee;
   --ring: #c29337;
-  --chart-1: #c29337;
-  --chart-2: #101d3a;
-  --chart-3: #d9b25f;
-  --chart-4: #2a4375;
+  --chart-1: #101d3a;
+  --chart-2: #c29337;
+  --chart-3: #2a4375;
+  --chart-4: #d9b25f;
   --chart-5: #4f6ca3;
   --sidebar: #f6f7fb;
   --sidebar-foreground: #101d3a;
-  --sidebar-primary: #c29337;
+  --sidebar-primary: #101d3a;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f6efe0;
   --sidebar-accent-foreground: #101d3a;
@@ -2722,7 +2722,7 @@
   --popover-foreground: #f4f1ea;
   --primary: #c29337;
   --primary-foreground: #101d3a;
-  --secondary: #101d3a;
+  --secondary: #1b2d56;
   --secondary-foreground: #f4f1ea;
   --muted: #172546;
   --muted-foreground: #9ba6be;
