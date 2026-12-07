@@ -284,7 +284,7 @@ export default function ResetPasswordPage() {  const { t } = useLanguage();
       {/* Right Side: Reset Password Form */}
       <div className="flex flex-col p-6 md:p-10 bg-background lg:ml-[50%] min-h-screen">
         <div className="flex justify-center gap-2 md:justify-start mb-8">
-          <Logo />
+          <Logo forceRounded />
         </div>
 
         <motion.div

@@ -230,6 +230,39 @@ export default function SuperConfigPage() {
                 </Select>
               </div>
             </div>
+
+            {/* Logo Shape Toggle (Square default vs Rounded) */}
+            <div className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-muted/40">
+              <div className="space-y-1">
+                <Label htmlFor="logo-shape-toggle" className="text-sm font-semibold text-foreground cursor-pointer">
+                  Rounded Logo Style (Navbar, Footer & Dashboards)
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Off = Square (default). Turn On for a slightly larger circular logo in Desktop/Mobile Navbar, Footer, Admin & User Dashboards. Splash & Auth pages always stay rounded.
+                </p>
+              </div>
+              <button
+                id="logo-shape-toggle"
+                type="button"
+                role="switch"
+                aria-checked={settings?.uiTemplates?.logoShape === 'rounded'}
+                onClick={() =>
+                  updateTemplate(
+                    'logoShape',
+                    settings?.uiTemplates?.logoShape === 'rounded' ? 'square' : 'rounded'
+                  )
+                }
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                  settings?.uiTemplates?.logoShape === 'rounded' ? 'bg-primary' : 'bg-muted-foreground/30'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-md transition-transform ${
+                    settings?.uiTemplates?.logoShape === 'rounded' ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
           </CardContent>
         </Card>
 

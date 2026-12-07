@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {  const { t } = useLanguage();
       {/* Forgot Password Form centered */}
       <div className="flex flex-col p-6 md:p-10 bg-background min-h-screen items-center justify-center w-full">
         <div className="flex justify-center mb-8">
-          <Logo />
+          <Logo forceRounded />
         </div>
 
         <motion.div

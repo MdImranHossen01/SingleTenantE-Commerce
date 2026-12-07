@@ -198,7 +198,13 @@ export default function NavbarV2() {
             />
 
             <Link href="/" className={`text-lg md:text-xl font-black tracking-tight hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 group ${!isHomePage || isScrolled ? 'text-foreground' : 'text-white'}`}>
-              <Image src={settings?.logoUrl || "/logo.webp"} width={34} height={34} alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-contain shrink-0" />
+              {settings?.uiTemplates?.logoShape === 'rounded' ? (
+                <span className="relative size-10 md:size-11 rounded-full overflow-hidden bg-background/95 ring-1 ring-border/30 shrink-0 block">
+                  <Image src={settings?.logoUrl || "/logo.webp"} fill sizes="44px" alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-cover rounded-full" />
+                </span>
+              ) : (
+                <Image src={settings?.logoUrl || "/logo.webp"} width={34} height={34} alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-contain shrink-0" />
+              )}
               <span>{settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'}</span>
             </Link>
           </div>

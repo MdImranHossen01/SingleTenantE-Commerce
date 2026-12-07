@@ -783,13 +783,20 @@ export default function NavbarAarong() {
             <div className="hidden lg:flex items-center justify-between gap-4 xl:gap-6 w-full animate-in fade-in duration-200">
               {/* Left: Compact Logo Image */}
               <div className="flex items-center shrink-0">
-                <Link href="/" className="relative block w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] transition-transform hover:scale-105">
+                <Link
+                  href="/"
+                  className={`relative block transition-transform hover:scale-105 overflow-hidden ${
+                    settings?.uiTemplates?.logoShape === 'rounded'
+                      ? "w-[50px] h-[50px] xl:w-[54px] xl:h-[54px] rounded-full bg-background/95 ring-1 ring-border/30"
+                      : "w-[44px] h-[44px] xl:w-[48px] xl:h-[48px]"
+                  }`}
+                >
                   <Image
                     src={settings.logoUrl || "/logo.webp"}
                     alt={`${settings.brandName || process.env.NEXT_PUBLIC_STORE_NAME || "Store"} Logo`}
                     fill
-                    sizes="48px"
-                    className="object-contain"
+                    sizes="54px"
+                    className={settings?.uiTemplates?.logoShape === 'rounded' ? "object-cover rounded-full" : "object-contain"}
                     priority
                   />
                 </Link>
@@ -1152,13 +1159,20 @@ export default function NavbarAarong() {
 
               {/* Logo Image Column (Spanning both rows) */}
               <div className="flex items-center justify-center border-r border-border/10 pr-3 shrink-0 py-0.5">
-                <Link href="/" className="relative block w-[64px] h-[64px] xl:w-[68px] xl:h-[68px] transition-transform hover:scale-105">
+                <Link
+                  href="/"
+                  className={`relative block transition-transform hover:scale-105 overflow-hidden ${
+                    settings?.uiTemplates?.logoShape === 'rounded'
+                      ? "w-[70px] h-[70px] xl:w-[76px] xl:h-[76px] rounded-full bg-background/95 ring-1 ring-border/30"
+                      : "w-[64px] h-[64px] xl:w-[68px] xl:h-[68px]"
+                  }`}
+                >
                   <Image
                     src={settings.logoUrl || "/logo.webp"}
                     alt={`${settings.brandName || process.env.NEXT_PUBLIC_STORE_NAME || "Store"} Logo`}
                     fill
-                    sizes="68px"
-                    className="object-contain"
+                    sizes="76px"
+                    className={settings?.uiTemplates?.logoShape === 'rounded' ? "object-cover rounded-full" : "object-contain"}
                     priority
                   />
                 </Link>

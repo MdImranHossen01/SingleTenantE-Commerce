@@ -149,6 +149,7 @@ export default function RegisterPage() {  const { t } = useLanguage();
         <div className="flex justify-center mb-6">
           <Logo
             showText={false}
+            forceRounded
             imageClassName="!size-16 sm:!size-20 rounded-full border border-border/60 shadow-md bg-card p-1.5"
             sizes="80px"
           />

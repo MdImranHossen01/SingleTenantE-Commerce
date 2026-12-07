@@ -110,6 +110,7 @@ export interface IGlobalSettings extends Document {
     theme?: string;
     logoFont?: string;
     bodyFont?: string;
+    logoShape?: 'square' | 'rounded';
   };
   saasSubscription?: {
     expiryDate: Date;

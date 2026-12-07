@@ -35,6 +35,7 @@ interface SettingsContextType {
     theme?: string;
     logoFont?: string;
     bodyFont?: string;
+    logoShape?: 'square' | 'rounded';
   };
   aiConfig?: {
     enabled?: boolean;
