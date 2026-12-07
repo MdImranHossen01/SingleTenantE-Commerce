@@ -26,6 +26,7 @@ on:
           - al-barakah-engineering
           - magura-homeo-hall
           - anowar-group
+          - nur-alam-electronics
 
 jobs:
   prepare:
