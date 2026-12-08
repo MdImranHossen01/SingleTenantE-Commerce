@@ -1137,41 +1137,35 @@ function OrdersContent() {
                 <Printer className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">{t("orders.print_stickers")}</span><span className="sm:hidden">{t("orders.stickers")}</span>
               </Button>
 
-              {(!isPathaoConfigured && !isRedxConfigured || isSteadfastConfigured) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="bg-orange-500 text-white hover:bg-orange-600 border-none text-xs py-1 h-8"
-                  onClick={() => handleSendToSteadfast(selectedIds)}
-                  disabled={bulkActionLoading}
-                >
-                  <Truck className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">{t("orders.send_to_steadfast")}</span><span className="sm:hidden">{t("orders.steadfast")}</span>
-                </Button>
-              )}
-
-              {isPathaoConfigured && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="bg-rose-600 text-white hover:bg-rose-700 border-none text-xs py-1 h-8"
-                  onClick={() => handleSendToPathao(selectedIds)}
-                  disabled={bulkActionLoading}
-                >
-                  <Truck className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Send to Pathao</span><span className="sm:hidden">Pathao</span>
-                </Button>
-              )}
-
-              {isRedxConfigured && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="bg-red-600 text-white hover:bg-red-700 border-none text-xs py-1 h-8"
-                  onClick={() => handleSendToRedx(selectedIds)}
-                  disabled={bulkActionLoading}
-                >
-                  <Truck className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Send to RedX</span><span className="sm:hidden">RedX</span>
-                </Button>
-              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-orange-500 text-white hover:bg-orange-600 border-none text-xs py-1 h-8"
+                    disabled={bulkActionLoading}
+                  >
+                    <Truck className="mr-1 h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Send to Courier</span>
+                    <span className="sm:hidden">Courier</span>
+                    <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => handleSendToSteadfast(selectedIds)} disabled={bulkActionLoading}>
+                    <Truck className="mr-2 h-4 w-4 text-orange-500" />
+                    <span>{t("orders.send_to_steadfast")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleSendToPathao(selectedIds)} disabled={bulkActionLoading}>
+                    <Truck className="mr-2 h-4 w-4 text-rose-600" />
+                    <span>Send to Pathao</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleSendToRedx(selectedIds)} disabled={bulkActionLoading}>
+                    <Truck className="mr-2 h-4 w-4 text-red-600" />
+                    <span>Send to RedX</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

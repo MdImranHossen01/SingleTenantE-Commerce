@@ -73,6 +73,22 @@ export interface IGlobalSettings extends Document {
       storePassword?: string;
       isSandbox?: boolean;
     };
+    bkash?: {
+      active?: boolean;
+      appKey?: string;
+      appSecret?: string;
+      username?: string;
+      password?: string;
+      isSandbox?: boolean;
+    };
+    nagad?: {
+      active?: boolean;
+      merchantId?: string;
+      merchantNumber?: string;
+      publicKey?: string;
+      privateKey?: string;
+      isSandbox?: boolean;
+    };
   };
   manualPaymentConfig?: {
     bkash?: { number: string; qrCode?: string; active: boolean };
@@ -242,6 +258,8 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
         // Security: Remove sensitive Payment credentials
         if (ret.paymentConfig) {
           delete ret.paymentConfig.sslcommerz;
+          delete ret.paymentConfig.bkash;
+          delete ret.paymentConfig.nagad;
         }
         return ret;
       }

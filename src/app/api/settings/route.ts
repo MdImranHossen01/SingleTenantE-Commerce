@@ -21,6 +21,8 @@ const getMaskedSettings = (raw: any, masked: any) => ({
   paymentConfig: masked.paymentConfig ? {
     ...masked.paymentConfig,
     sslcommerz: masked.paymentConfig.sslcommerz || null,
+    bkash: masked.paymentConfig.bkash || null,
+    nagad: masked.paymentConfig.nagad || null,
   } : masked.paymentConfig,
   aiConfig: masked.aiConfig ? {
     ...masked.aiConfig,

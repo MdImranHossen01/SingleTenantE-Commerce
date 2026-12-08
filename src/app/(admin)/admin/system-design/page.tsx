@@ -537,6 +537,238 @@ export default function SuperConfigPage() {
                     />
                   </div>
               </div>
+
+              {/* bKash Merchant API (Tokenized Checkout) */}
+              <div className="md:col-span-3 border-t pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-1 space-y-4">
+                  <div className="font-black text-sm text-foreground">bKash Merchant Gateway</div>
+                  <p className="text-xs text-muted-foreground">Official bKash Tokenized Checkout API (PGW).</p>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="bkash-merchant-active"
+                      checked={settings?.paymentConfig?.bkash?.active ?? false}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          bkash: {
+                            ...(settings?.paymentConfig?.bkash || {}),
+                            active: e.target.checked
+                          }
+                        }
+                      })}
+                      className="h-4 w-4 rounded border-border"
+                    />
+                    <Label htmlFor="bkash-merchant-active" className="font-bold text-sm">Enable bKash Gateway</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="bkash-merchant-sandbox"
+                      checked={settings?.paymentConfig?.bkash?.isSandbox ?? true}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          bkash: {
+                            ...(settings?.paymentConfig?.bkash || {}),
+                            isSandbox: e.target.checked
+                          }
+                        }
+                      })}
+                      className="h-4 w-4 rounded border-border"
+                    />
+                    <Label htmlFor="bkash-merchant-sandbox" className="font-bold text-sm">Sandbox Mode</Label>
+                  </div>
+                </div>
+
+                <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-2xl border">
+                  <div className="md:col-span-2 font-black text-xs uppercase opacity-50">bKash Merchant Credentials</div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bkash-app-key" className="font-bold text-xs">App Key</Label>
+                    <input
+                      id="bkash-app-key"
+                      value={settings?.paymentConfig?.bkash?.appKey || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          bkash: { ...(settings?.paymentConfig?.bkash || {}), appKey: e.target.value }
+                        }
+                      })}
+                      className="w-full h-10 rounded-lg border bg-background px-3 text-xs"
+                      placeholder="bKash App Key"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bkash-app-secret" className="font-bold text-xs">App Secret</Label>
+                    <input
+                      id="bkash-app-secret"
+                      type="password"
+                      value={settings?.paymentConfig?.bkash?.appSecret || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          bkash: { ...(settings?.paymentConfig?.bkash || {}), appSecret: e.target.value }
+                        }
+                      })}
+                      className="w-full h-10 rounded-lg border bg-background px-3 text-xs"
+                      placeholder="bKash App Secret"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bkash-username" className="font-bold text-xs">Username</Label>
+                    <input
+                      id="bkash-username"
+                      value={settings?.paymentConfig?.bkash?.username || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          bkash: { ...(settings?.paymentConfig?.bkash || {}), username: e.target.value }
+                        }
+                      })}
+                      className="w-full h-10 rounded-lg border bg-background px-3 text-xs"
+                      placeholder="Merchant Username"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bkash-password" className="font-bold text-xs">Password</Label>
+                    <input
+                      id="bkash-password"
+                      type="password"
+                      value={settings?.paymentConfig?.bkash?.password || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          bkash: { ...(settings?.paymentConfig?.bkash || {}), password: e.target.value }
+                        }
+                      })}
+                      className="w-full h-10 rounded-lg border bg-background px-3 text-xs"
+                      placeholder="Merchant Password"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Nagad Merchant API */}
+              <div className="md:col-span-3 border-t pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-1 space-y-4">
+                  <div className="font-black text-sm text-foreground">Nagad Merchant Gateway</div>
+                  <p className="text-xs text-muted-foreground">Official Nagad Online Payment Gateway API.</p>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="nagad-merchant-active"
+                      checked={settings?.paymentConfig?.nagad?.active ?? false}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          nagad: {
+                            ...(settings?.paymentConfig?.nagad || {}),
+                            active: e.target.checked
+                          }
+                        }
+                      })}
+                      className="h-4 w-4 rounded border-border"
+                    />
+                    <Label htmlFor="nagad-merchant-active" className="font-bold text-sm">Enable Nagad Gateway</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="nagad-merchant-sandbox"
+                      checked={settings?.paymentConfig?.nagad?.isSandbox ?? true}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          nagad: {
+                            ...(settings?.paymentConfig?.nagad || {}),
+                            isSandbox: e.target.checked
+                          }
+                        }
+                      })}
+                      className="h-4 w-4 rounded border-border"
+                    />
+                    <Label htmlFor="nagad-merchant-sandbox" className="font-bold text-sm">Sandbox Mode</Label>
+                  </div>
+                </div>
+
+                <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-2xl border">
+                  <div className="md:col-span-2 font-black text-xs uppercase opacity-50">Nagad Merchant Credentials</div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nagad-merchant-id" className="font-bold text-xs">Merchant ID</Label>
+                    <input
+                      id="nagad-merchant-id"
+                      value={settings?.paymentConfig?.nagad?.merchantId || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          nagad: { ...(settings?.paymentConfig?.nagad || {}), merchantId: e.target.value }
+                        }
+                      })}
+                      className="w-full h-10 rounded-lg border bg-background px-3 text-xs"
+                      placeholder="e.g. 683002007104225"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nagad-merchant-number" className="font-bold text-xs">Merchant Account Number</Label>
+                    <input
+                      id="nagad-merchant-number"
+                      value={settings?.paymentConfig?.nagad?.merchantNumber || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          nagad: { ...(settings?.paymentConfig?.nagad || {}), merchantNumber: e.target.value }
+                        }
+                      })}
+                      className="w-full h-10 rounded-lg border bg-background px-3 text-xs"
+                      placeholder="01XXXXXXXXX"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nagad-public-key" className="font-bold text-xs">Nagad Public Key (PGW)</Label>
+                    <textarea
+                      id="nagad-public-key"
+                      rows={3}
+                      value={settings?.paymentConfig?.nagad?.publicKey || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          nagad: { ...(settings?.paymentConfig?.nagad || {}), publicKey: e.target.value }
+                        }
+                      })}
+                      className="w-full rounded-lg border bg-background p-2.5 text-xs font-mono"
+                      placeholder="Paste Nagad PGW Public Key (PEM or Base64)"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nagad-private-key" className="font-bold text-xs">Merchant Private Key</Label>
+                    <textarea
+                      id="nagad-private-key"
+                      rows={3}
+                      value={settings?.paymentConfig?.nagad?.privateKey || ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        paymentConfig: {
+                          ...(settings?.paymentConfig || {}),
+                          nagad: { ...(settings?.paymentConfig?.nagad || {}), privateKey: e.target.value }
+                        }
+                      })}
+                      className="w-full rounded-lg border bg-background p-2.5 text-xs font-mono"
+                      placeholder="Paste Merchant Private Key (PEM or Base64)"
+                    />
+                  </div>
+                </div>
+              </div>
            </CardContent>
         </Card>
 
