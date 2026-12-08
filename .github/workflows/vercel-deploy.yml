@@ -27,6 +27,8 @@ on:
           - magura-homeo-hall
           - anowar-group
           - nur-alam-electronics
+          - al-hasan-garments
+          - bismillah-fashion-gallery
 
 jobs:
   prepare:
