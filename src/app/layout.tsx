@@ -192,6 +192,11 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {googleFontsUrl && <link rel="stylesheet" href={googleFontsUrl} />}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.__deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__deferredInstallPrompt=e;window.dispatchEvent(new CustomEvent('pwa-install-available'));});window.addEventListener('appinstalled',function(){window.__deferredInstallPrompt=null;});`,
+          }}
+        />
       </head>
       <body
         className="antialiased min-h-full flex flex-col overflow-x-clip font-sans"
