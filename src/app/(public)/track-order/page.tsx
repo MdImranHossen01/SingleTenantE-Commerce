@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Truck, Search, Package, MapPin, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,22 +10,25 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export default function TrackOrderPage() {
+function TrackOrderContent() {
     const { t } = useLanguage();
-    const [orderId, setOrderId] = useState('');
+    const searchParams = useSearchParams();
+    const queryId = (searchParams.get('id') || searchParams.get('q') || '').trim();
+    const [orderId, setOrderId] = useState(queryId);
     const [loading, setLoading] = useState(false);
     const [order, setOrder] = useState<any>(null);
+    const autoRan = useRef(false);
 
-    const handleTrack = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!orderId) {
+    const runTrack = async (rawId: string) => {
+        const id = rawId.trim();
+        if (!id) {
             toast.error('Please enter a valid Order ID');
             return;
         }
 
         setLoading(true);
         try {
-            const res = await fetch(`/api/track-order/${encodeURIComponent(orderId)}`);
+            const res = await fetch(`/api/track-order/${encodeURIComponent(id)}`);
             if (res.ok) {
                 const data = await res.json();
                 setOrder(data);
@@ -40,6 +44,19 @@ export default function TrackOrderPage() {
             setLoading(false);
         }
     };
+
+    const handleTrack = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await runTrack(orderId);
+    };
+
+    useEffect(() => {
+        if (queryId && !autoRan.current) {
+            autoRan.current = true;
+            runTrack(queryId);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [queryId]);
 
     const getStatusStep = (status: string) => {
         const statuses = ['Order Placed', 'Confirmed', 'Processing', 'Released for Delivery', 'Delivered'];
@@ -212,6 +229,14 @@ export default function TrackOrderPage() {
                 )}
             </div>
         </div>
+    );
+}
+
+export default function TrackOrderPage() {
+    return (
+        <Suspense fallback={null}>
+            <TrackOrderContent />
+        </Suspense>
     );
 }
 

@@ -41,9 +41,14 @@ export default function OrderDetailsDialog({
   const [fraudLoading, setFraudLoading] = useState(false);
 
   const fetchFraudData = async (phone: string) => {
+    const firstPhone = String(phone || '')
+      .split(',')
+      .map((s) => s.trim())
+      .find((s) => s && !s.startsWith('@') && s.replace(/\D/g, '').length >= 10);
+    if (!firstPhone) return;
     setFraudLoading(true);
     try {
-      const res = await fetch(`/api/admin/courier/fraud-check?phone=${phone}`);
+      const res = await fetch(`/api/admin/courier/fraud-check?phone=${encodeURIComponent(firstPhone)}`);
       if (res.ok) {
         const json = await res.json();
         setFraudData(json);
@@ -346,9 +351,10 @@ export default function OrderDetailsDialog({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-bold text-muted-foreground">Phone Number</label>
+                    <label className="font-bold text-muted-foreground">Phone / WhatsApp @username</label>
                     <input
                       type="text"
+                      placeholder="017..., @username (comma separated)"
                       value={editForm.shippingAddress.phone}
                       onChange={(e) => setEditForm({
                         ...editForm,
