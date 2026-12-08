@@ -73,11 +73,26 @@ export default function OrderDetailsDialog({
     }
   };
 
-  // Additional Shipping Fields
-  const [cityId, setCityId] = useState('');
-  const [zoneId, setZoneId] = useState('');
-  const [areaId, setAreaId] = useState('');
-  const [shippingNote, setShippingNote] = useState('');
+  // Selected Courier Tab
+  const [selectedCourier, setSelectedCourier] = useState<'steadfast' | 'pathao' | 'redx'>('steadfast');
+
+  const isSteadfastConfigured = Boolean(settings?.courierConfig?.steadfast?.apiKey && settings?.courierConfig?.steadfast?.secretKey);
+  const isPathaoConfigured = Boolean(settings?.courierConfig?.pathao?.clientId && settings?.courierConfig?.pathao?.clientSecret);
+  const isRedxConfigured = Boolean(settings?.courierConfig?.redx?.apiKey);
+  const hasAnyCourier = isSteadfastConfigured || isPathaoConfigured || isRedxConfigured;
+
+  // Auto-select first configured courier
+  useEffect(() => {
+    if (settings?.courierConfig) {
+      if (isSteadfastConfigured && selectedCourier === 'steadfast') return;
+      if (isPathaoConfigured && selectedCourier === 'pathao') return;
+      if (isRedxConfigured && selectedCourier === 'redx') return;
+
+      if (isSteadfastConfigured) setSelectedCourier('steadfast');
+      else if (isPathaoConfigured) setSelectedCourier('pathao');
+      else if (isRedxConfigured) setSelectedCourier('redx');
+    }
+  }, [settings, isSteadfastConfigured, isPathaoConfigured, isRedxConfigured]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -165,11 +180,6 @@ export default function OrderDetailsDialog({
         setEditForm(null);
         setFraudData(null);
         setFraudLoading(false);
-        // Reset shipping fields when closing or switching orders
-        setCityId('');
-        setZoneId('');
-        setAreaId('');
-        setShippingNote('');
       }, 0);
     }
 
@@ -937,74 +947,97 @@ export default function OrderDetailsDialog({
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">
-                    {settings?.courierConfig?.activeProvider === 'none' ? (
-                      <div className="text-xs bg-yellow-50 text-yellow-700 p-3 rounded-lg border border-yellow-200">
-                        <strong>Note:</strong> Courier integration is not configured. Please go to Settings &gt; Courier to enable automated booking.
+                    {!hasAnyCourier ? (
+                      <div className="text-xs bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 p-3 rounded-lg border border-amber-200 dark:border-amber-900">
+                        <strong>Note:</strong> No courier credentials configured yet. Please configure Steadfast, Pathao, or RedX credentials in <span className="font-bold">Settings &gt; Marketing Settings &gt; Courier</span> to enable automated booking.
                       </div>
                     ) : (
                       <>
-                        <div className="space-y-3 border rounded-lg p-3 bg-muted/30">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold uppercase">Booking Details ({settings?.courierConfig?.activeProvider})</span>
-                          </div>
+                        {/* Courier Selection Tabs */}
+                        <div className="flex items-center gap-2 p-1 bg-muted/40 rounded-xl border border-border">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCourier('steadfast')}
+                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                              selectedCourier === 'steadfast'
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                            }`}
+                          >
+                            <Truck className="h-3.5 w-3.5" />
+                            Steadfast
+                            {!isSteadfastConfigured && (
+                              <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                            )}
+                          </button>
 
-                          {(settings?.courierConfig?.activeProvider === 'pathao' || settings?.courierConfig?.activeProvider === 'redx') && (
-                            <div className="grid grid-cols-2 gap-2">
-                              {settings?.courierConfig?.activeProvider === 'pathao' && (
-                                <>
-                                  <div className="space-y-1">
-                                    <label className="text-[10px] font-bold">City ID</label>
-                                    <input type="text" value={cityId} onChange={(e) => setCityId(e.target.value)} placeholder="e.g. 1" className="w-full text-xs p-2 border rounded" />
-                                  </div>
-                                  <div className="space-y-1">
-                                    <label className="text-[10px] font-bold">Zone ID</label>
-                                    <input type="text" value={zoneId} onChange={(e) => setZoneId(e.target.value)} placeholder="e.g. 1" className="w-full text-xs p-2 border rounded" />
-                                  </div>
-                                </>
-                              )}
-                              <div className="space-y-1 col-span-2">
-                                <label className="text-[10px] font-bold">Area ID</label>
-                                <input type="text" value={areaId} onChange={(e) => setAreaId(e.target.value)} placeholder="e.g. 123" className="w-full text-xs p-2 border rounded" />
-                              </div>
-                            </div>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCourier('pathao')}
+                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                              selectedCourier === 'pathao'
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                            }`}
+                          >
+                            <Truck className="h-3.5 w-3.5 text-rose-500" />
+                            Pathao
+                            {!isPathaoConfigured && (
+                              <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                            )}
+                          </button>
 
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-bold">Shipping Note</label>
-                            <input type="text" value={shippingNote} onChange={(e) => setShippingNote(e.target.value)} placeholder="Package handle with care..." className="w-full text-xs p-2 border rounded" />
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCourier('redx')}
+                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                              selectedCourier === 'redx'
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                            }`}
+                          >
+                            <Truck className="h-3.5 w-3.5 text-red-500" />
+                            RedX
+                            {!isRedxConfigured && (
+                              <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                            )}
+                          </button>
                         </div>
 
                         <button
-                          disabled={bookingLoading}
+                          disabled={
+                            bookingLoading ||
+                            (selectedCourier === 'steadfast' && !isSteadfastConfigured) ||
+                            (selectedCourier === 'pathao' && !isPathaoConfigured) ||
+                            (selectedCourier === 'redx' && !isRedxConfigured)
+                          }
                           onClick={async () => {
-                            const isActiveSteadfast = settings?.courierConfig?.activeProvider === 'steadfast';
-                            const endpoint = isActiveSteadfast
-                              ? '/api/admin/courier/steadfast'
-                              : `/api/admin/orders/${order._id}/book-courier`;
-                            const payload = isActiveSteadfast
-                              ? { orderIds: [order._id] }
-                              : { city_id: cityId, zone_id: zoneId, area_id: areaId, note: shippingNote };
+                            const courierNameUpper = selectedCourier.toUpperCase();
 
                             const result = await Swal.fire({
-                              title: isActiveSteadfast ? 'Send to Steadfast?' : 'Book Courier?',
-                              text: isActiveSteadfast
-                                ? `Are you sure you want to send 1 order(s) to Steadfast Courier?`
-                                : `Hand over order #${order._id} to ${settings?.courierConfig?.activeProvider}?`,
+                              title: `Hand over to ${courierNameUpper}?`,
+                              text: `Are you sure you want to book Order #${String(order._id).slice(-8).toUpperCase()} with ${courierNameUpper}?`,
                               icon: 'question',
                               showCancelButton: true,
                               confirmButtonColor: '#2563eb',
-                              confirmButtonText: 'Yes, send now!'
+                              confirmButtonText: `Yes, send to ${courierNameUpper}!`
                             });
 
                             if (!result.isConfirmed) return;
 
                             setBookingLoading(true);
                             try {
+                              const endpoint =
+                                selectedCourier === 'steadfast'
+                                  ? '/api/admin/courier/steadfast'
+                                  : selectedCourier === 'pathao'
+                                  ? '/api/admin/courier/pathao'
+                                  : '/api/admin/courier/redx';
+
                               const res = await fetch(endpoint, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(payload)
+                                body: JSON.stringify({ orderIds: [order._id] })
                               });
 
                               const data = await res.json();
@@ -1012,26 +1045,26 @@ export default function OrderDetailsDialog({
                                 const hasFailures = data.results && data.results.some((r: any) => !r.success);
                                 if (hasFailures) {
                                   const firstFail = data.results.find((r: any) => !r.success);
-                                  toast.error(`${data.message}. Reason: ${firstFail?.message || 'Unknown error'}`);
+                                  toast.error(`${data.message || 'Partial booking failure'}. Reason: ${firstFail?.message || 'Unknown error'}`);
                                 } else {
-                                  toast.success(data.message || `${settings?.courierConfig?.activeProvider} booked successfully!`);
+                                  toast.success(data.message || `${courierNameUpper} booked successfully!`);
                                 }
                                 onUpdate();
                                 const updateRes = await fetch(`/api/orders/${orderId}`);
                                 if (updateRes.ok) setOrder(await updateRes.json());
                               } else {
-                                toast.error(data.message || 'Courier booking failed');
+                                toast.error(data.message || `${courierNameUpper} booking failed`);
                               }
                             } catch (e) {
-                              toast.error('Network error');
+                              toast.error('Network error during courier booking');
                             } finally {
                               setBookingLoading(false);
                             }
                           }}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
+                          className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                         >
                           {bookingLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
-                          Hand over to {settings?.courierConfig?.activeProvider ? settings.courierConfig.activeProvider.toUpperCase() : 'Courier'}
+                          Hand over to {selectedCourier.toUpperCase()}
                         </button>
                       </>
                     )}

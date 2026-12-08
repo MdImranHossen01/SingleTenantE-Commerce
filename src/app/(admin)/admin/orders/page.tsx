@@ -1436,16 +1436,12 @@ function OrdersContent() {
                               <DropdownMenuItem onClick={() => handleSendToSteadfast([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
                                 <Truck className="mr-2 h-4 w-4 text-orange-500" /> {t("orders.send_to_steadfast")}
                               </DropdownMenuItem>
-                              {isPathaoConfigured && (
-                                <DropdownMenuItem onClick={() => handleSendToPathao([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
-                                  <Truck className="mr-2 h-4 w-4 text-rose-600" /> Send to Pathao
-                                </DropdownMenuItem>
-                              )}
-                              {isRedxConfigured && (
-                                <DropdownMenuItem onClick={() => handleSendToRedx([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
-                                  <Truck className="mr-2 h-4 w-4 text-red-600" /> Send to RedX
-                                </DropdownMenuItem>
-                              )}
+                              <DropdownMenuItem onClick={() => handleSendToPathao([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
+                                <Truck className="mr-2 h-4 w-4 text-rose-600" /> Send to Pathao
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleSendToRedx([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
+                                <Truck className="mr-2 h-4 w-4 text-red-600" /> Send to RedX
+                              </DropdownMenuItem>
                             </DropdownMenuGroup>
                             <DropdownMenuSeparator />
                             <DropdownMenuGroup>
@@ -1692,16 +1688,12 @@ function OrdersContent() {
                              <DropdownMenuItem onClick={() => handleSendToSteadfast([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
                                <Truck className="mr-2 h-4 w-4 text-orange-500" /> {t("orders.send_to_steadfast")}
                              </DropdownMenuItem>
-                             {isPathaoConfigured && (
-                               <DropdownMenuItem onClick={() => handleSendToPathao([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
-                                 <Truck className="mr-2 h-4 w-4 text-rose-600" /> Send to Pathao
-                               </DropdownMenuItem>
-                             )}
-                             {isRedxConfigured && (
-                               <DropdownMenuItem onClick={() => handleSendToRedx([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
-                                 <Truck className="mr-2 h-4 w-4 text-red-600" /> Send to RedX
-                               </DropdownMenuItem>
-                             )}
+                             <DropdownMenuItem onClick={() => handleSendToPathao([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
+                               <Truck className="mr-2 h-4 w-4 text-rose-600" /> Send to Pathao
+                             </DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => handleSendToRedx([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
+                               <Truck className="mr-2 h-4 w-4 text-red-600" /> Send to RedX
+                             </DropdownMenuItem>
                            </DropdownMenuGroup>
                            <DropdownMenuSeparator />
                            <DropdownMenuGroup>

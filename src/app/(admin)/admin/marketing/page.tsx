@@ -45,6 +45,22 @@ const marketingSettingsSchema = z.object({
       storePassword: z.string().nullish().transform(val => val ?? ''),
       isSandbox: z.boolean().default(true),
     }).nullable().optional(),
+    bkash: z.object({
+      active: z.boolean().default(false),
+      appKey: z.string().nullish().transform(val => val ?? ''),
+      appSecret: z.string().nullish().transform(val => val ?? ''),
+      username: z.string().nullish().transform(val => val ?? ''),
+      password: z.string().nullish().transform(val => val ?? ''),
+      isSandbox: z.boolean().default(true),
+    }).nullable().optional(),
+    nagad: z.object({
+      active: z.boolean().default(false),
+      merchantId: z.string().nullish().transform(val => val ?? ''),
+      merchantNumber: z.string().nullish().transform(val => val ?? ''),
+      publicKey: z.string().nullish().transform(val => val ?? ''),
+      privateKey: z.string().nullish().transform(val => val ?? ''),
+      isSandbox: z.boolean().default(true),
+    }).nullable().optional(),
   }).optional(),
   manualPaymentConfig: z.object({
     bkash: z.object({
@@ -166,6 +182,22 @@ export default function MarketingSettingsPage() {
           storePassword: '',
           isSandbox: true,
         },
+        bkash: {
+          active: false,
+          appKey: '',
+          appSecret: '',
+          username: '',
+          password: '',
+          isSandbox: true,
+        },
+        nagad: {
+          active: false,
+          merchantId: '',
+          merchantNumber: '',
+          publicKey: '',
+          privateKey: '',
+          isSandbox: true,
+        },
       },
       manualPaymentConfig: {
         bkash: { number: '', qrCode: '', active: false },
@@ -219,6 +251,22 @@ export default function MarketingSettingsPage() {
                     storeId: result.data.paymentConfig?.sslcommerz?.storeId || '',
                     storePassword: result.data.paymentConfig?.sslcommerz?.storePassword || '',
                     isSandbox: result.data.paymentConfig?.sslcommerz?.isSandbox ?? true,
+                  },
+                  bkash: {
+                    active: result.data.paymentConfig?.bkash?.active ?? false,
+                    appKey: result.data.paymentConfig?.bkash?.appKey || '',
+                    appSecret: result.data.paymentConfig?.bkash?.appSecret || '',
+                    username: result.data.paymentConfig?.bkash?.username || '',
+                    password: result.data.paymentConfig?.bkash?.password || '',
+                    isSandbox: result.data.paymentConfig?.bkash?.isSandbox ?? true,
+                  },
+                  nagad: {
+                    active: result.data.paymentConfig?.nagad?.active ?? false,
+                    merchantId: result.data.paymentConfig?.nagad?.merchantId || '',
+                    merchantNumber: result.data.paymentConfig?.nagad?.merchantNumber || '',
+                    publicKey: result.data.paymentConfig?.nagad?.publicKey || '',
+                    privateKey: result.data.paymentConfig?.nagad?.privateKey || '',
+                    isSandbox: result.data.paymentConfig?.nagad?.isSandbox ?? true,
                   },
                 },
                 manualPaymentConfig: {
@@ -500,6 +548,190 @@ export default function MarketingSettingsPage() {
                       )}
                     />
                   </div>
+
+                  {/* bKash Merchant API */}
+                  <div className="md:col-span-3 border-t pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="md:col-span-1 space-y-4">
+                      <div className="font-bold text-sm text-foreground">bKash Merchant Gateway</div>
+                      <p className="text-xs text-muted-foreground">Official bKash Tokenized Checkout (PGW) API.</p>
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.bkash.active"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <input
+                                type="checkbox"
+                                checked={field.value ?? false}
+                                onChange={(e) => field.onChange(e.target.checked)}
+                                className="h-4 w-4 rounded border-border"
+                              />
+                            </FormControl>
+                            <FormLabel className="font-bold text-sm cursor-pointer">Enable bKash Gateway</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.bkash.isSandbox"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <input
+                                type="checkbox"
+                                checked={field.value ?? true}
+                                onChange={(e) => field.onChange(e.target.checked)}
+                                className="h-4 w-4 rounded border-border"
+                              />
+                            </FormControl>
+                            <FormLabel className="font-bold text-sm cursor-pointer">Sandbox Mode</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-2xl border">
+                      <div className="md:col-span-2 font-black text-xs uppercase opacity-50">bKash Merchant Credentials</div>
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.bkash.appKey"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">App Key</FormLabel>
+                            <FormControl><Input placeholder="bKash App Key" {...field} className="h-10 rounded-lg border px-3 text-xs" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.bkash.appSecret"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">App Secret</FormLabel>
+                            <FormControl><Input type="password" placeholder="bKash App Secret" {...field} className="h-10 rounded-lg border px-3 text-xs" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.bkash.username"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">Username</FormLabel>
+                            <FormControl><Input placeholder="Merchant Username" {...field} className="h-10 rounded-lg border px-3 text-xs" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.bkash.password"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">Password</FormLabel>
+                            <FormControl><Input type="password" placeholder="Merchant Password" {...field} className="h-10 rounded-lg border px-3 text-xs" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Nagad Merchant API */}
+                  <div className="md:col-span-3 border-t pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="md:col-span-1 space-y-4">
+                      <div className="font-bold text-sm text-foreground">Nagad Merchant Gateway</div>
+                      <p className="text-xs text-muted-foreground">Official Nagad Online Payment Gateway (PGW) API.</p>
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.nagad.active"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <input
+                                type="checkbox"
+                                checked={field.value ?? false}
+                                onChange={(e) => field.onChange(e.target.checked)}
+                                className="h-4 w-4 rounded border-border"
+                              />
+                            </FormControl>
+                            <FormLabel className="font-bold text-sm cursor-pointer">Enable Nagad Gateway</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.nagad.isSandbox"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <input
+                                type="checkbox"
+                                checked={field.value ?? true}
+                                onChange={(e) => field.onChange(e.target.checked)}
+                                className="h-4 w-4 rounded border-border"
+                              />
+                            </FormControl>
+                            <FormLabel className="font-bold text-sm cursor-pointer">Sandbox Mode</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-2xl border">
+                      <div className="md:col-span-2 font-black text-xs uppercase opacity-50">Nagad Merchant Credentials</div>
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.nagad.merchantId"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">Merchant ID</FormLabel>
+                            <FormControl><Input placeholder="e.g. 683002007104225" {...field} className="h-10 rounded-lg border px-3 text-xs" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.nagad.merchantNumber"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">Merchant Account Number</FormLabel>
+                            <FormControl><Input placeholder="01XXXXXXXXX" {...field} className="h-10 rounded-lg border px-3 text-xs" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.nagad.publicKey"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">Nagad PGW Public Key</FormLabel>
+                            <FormControl>
+                              <textarea
+                                rows={3}
+                                {...field}
+                                placeholder="Paste Nagad PGW Public Key (PEM or Base64)"
+                                className="w-full rounded-lg border bg-background p-2.5 text-xs font-mono"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="paymentConfig.nagad.privateKey"
+                        render={({ field }) => (
+                          <FormItem className="space-y-1.5">
+                            <FormLabel className="font-bold text-xs">Merchant Private Key</FormLabel>
+                            <FormControl>
+                              <textarea
+                                rows={3}
+                                {...field}
+                                placeholder="Paste Merchant Private Key (PEM or Base64)"
+                                className="w-full rounded-lg border bg-background p-2.5 text-xs font-mono"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -675,29 +907,10 @@ export default function MarketingSettingsPage() {
                 </CardHeader>
                 <CardContent className="px-0 py-4 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="md:col-span-1 space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="courierConfig.activeProvider"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2">
-                          <FormLabel className="font-bold">{t("marketing.active_provider")}</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                            <FormControl>
-                              <SelectTrigger className="h-12 rounded-xl">
-                                <SelectValue placeholder={t("marketing.select_provider") as string} />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="none">{t("marketing.none")}</SelectItem>
-                              <SelectItem value="steadfast">{t("marketing.steadfast")}</SelectItem>
-                              <SelectItem value="pathao">{t("marketing.pathao")}</SelectItem>
-                              <SelectItem value="redx">{t("marketing.redx")}</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="rounded-xl border bg-muted/30 p-3.5 text-xs text-muted-foreground leading-relaxed">
+                      <span className="font-bold text-foreground block mb-1">Multi-Courier Auto-Active</span>
+                      Configure API credentials for Steadfast, Pathao, or RedX. Any courier with API credentials saved is automatically active and can be chosen during order booking.
+                    </div>
                     <FormField
                       control={form.control}
                       name="deliveryChargeInsideDhaka"
