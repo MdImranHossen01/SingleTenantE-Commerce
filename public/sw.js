@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bddukan-cache-v3';
+const CACHE_NAME = 'bddukan-cache-v4';
 const OFFLINE_URL = '/offline'; 
 
 const ASSETS_TO_CACHE = [

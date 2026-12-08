@@ -21,7 +21,8 @@ export function PWARegistry() {
 
       const handleServiceWorker = async () => {
         try {
-          const registration = await navigator.serviceWorker.register('/sw.js');
+          const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+          registration.update().catch(() => {});
           console.log('Service Worker registered with scope:', registration.scope);
         } catch (error) {
           console.error('Service Worker registration failed:', error);

@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import connectToDatabase from '@/lib/db';
 import PushSubscription from '@/models/PushSubscription';
 import mongoose from 'mongoose';
@@ -90,6 +90,7 @@ export async function sendWebPushNotification(
           sent++;
         } catch (error: unknown) {
           failed++;
+          console.error('[WebPush] Send failed for endpoint:', sub.endpoint?.slice(0, 50), error);
           const statusCode = (error as { statusCode?: number })?.statusCode;
           // 404 or 410 means the subscription has expired or user revoked permission
           if (statusCode === 404 || statusCode === 410) {
