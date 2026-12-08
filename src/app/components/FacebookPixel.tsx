@@ -67,6 +67,7 @@ export default function FacebookPixel({
             t.src=v;s=b.getElementsByTagName(e)[0];
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
+            fbq.disablePushState = true;
             fbq('dataProcessingOptions', []);
             fbq('set', 'autoConfig', false, '${sanitizedPixelId}');
             window.__fbPixelId = '${sanitizedPixelId}';
