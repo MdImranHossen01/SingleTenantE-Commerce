@@ -24,7 +24,7 @@ export default async function PublicLayout({ children }: { children: React.React
   const showBlocker = isExpired;
 
   const storeName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store';
-  const marqueeText = settings?.marqueeText || `Welcome to ${storeName}! Free shipping on orders over ৳500.`;
+  const marqueeText = typeof settings?.marqueeText === 'string' ? settings.marqueeText.trim() : '';
   const ui = {
     layout: settings?.uiTemplates?.layout || 'v1',
     navbar: settings?.uiTemplates?.navbar || 'v1',
@@ -34,7 +34,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <>
       {showBlocker && <SubscriptionBlocker brandName={storeName} />}
-      {ui.layout !== 'v2' && <Marquee marqueeText={marqueeText} />}
+      {ui.layout !== 'v2' && marqueeText && <Marquee marqueeText={marqueeText} />}
       <Navbar style={ui.navbar} />
       <main className="flex-1">{children}</main>
       <div className="pb-16 md:pb-0">

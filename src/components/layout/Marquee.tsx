@@ -5,8 +5,8 @@ import { useSettings } from '@/components/SettingsProvider';
 
 export function Marquee({ marqueeText: initialText }: { marqueeText?: string }) {
   const settings = useSettings();
-  const defaultText = `Welcome to ${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'}! Free shipping on orders over ৳500.`;
-  const marqueeText = initialText || settings?.marqueeText || defaultText;
+  const resolvedText = settings?.marqueeText !== undefined ? settings.marqueeText : initialText;
+  const marqueeText = (resolvedText || '').trim();
 
   if (!marqueeText) return null;
 
