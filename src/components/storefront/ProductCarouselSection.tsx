@@ -46,7 +46,7 @@ export function ProductCarouselSection({
       loop: true,
       align: 'start',
       slidesToScroll: 1,
-      dragFree: true,
+      dragFree: false,
       dragThreshold: 15,
     },
     [autoplayRef.current]
@@ -87,13 +87,13 @@ export function ProductCarouselSection({
         </div>
 
         {/* Embla Carousel Viewport */}
-        <div className="relative">
+        <div className="relative -mx-[2px] md:-mx-2">
           <div className="overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y" ref={emblaRef}>
-            <div className="flex -ml-[2px] md:-ml-4 will-change-transform">
+            <div className="flex will-change-transform">
               {products.map((product) => (
                 <div
                   key={product._id}
-                  className="flex-[0_0_42%] min-w-0 pl-[2px] md:flex-[0_0_33.33%] lg:flex-[0_0_25%] md:pl-4"
+                  className="flex-[0_0_42%] min-w-0 px-[2px] md:flex-[0_0_33.33%] lg:flex-[0_0_25%] md:px-2"
                 >
                   <ProductCard product={product} isFlashSale={isFlashSale} style={cardStyle} layout={layout} />
                 </div>
