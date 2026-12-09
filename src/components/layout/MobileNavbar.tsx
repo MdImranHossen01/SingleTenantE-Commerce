@@ -20,6 +20,7 @@ import {
 interface MobileNavbarProps {
   navItems: { href: string; label: string }[];
   categories: any[];
+  hideProfile?: boolean;
 }
 
 /**
@@ -27,7 +28,7 @@ interface MobileNavbarProps {
  * MUST be used by ALL navbar versions for mobile (lg:hidden).
  * Always sticky top-0 with solid bg-background. No transparent/floating on mobile.
  */
-export function MobileNavbar({ navItems, categories }: MobileNavbarProps) {
+export function MobileNavbar({ navItems, categories, hideProfile = false }: MobileNavbarProps) {
   const { data: session, status } = useSession();
 
   const [profile, setProfile] = useState<any>(null);
@@ -81,16 +82,13 @@ export function MobileNavbar({ navItems, categories }: MobileNavbarProps) {
 
         {/* Center: Logo */}
         <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
-          <Logo textClassName="text-base sm:text-lg whitespace-nowrap" />
+          <Logo textClassName="text-sm sm:text-base whitespace-nowrap" />
         </div>
 
         {/* Right: Icons */}
         <div className="flex items-center gap-1">
-
-
-
           {/* User Account */}
-          {status === 'authenticated' && session?.user ? (
+          {!hideProfile && (status === 'authenticated' && session?.user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center cursor-pointer outline-none" aria-label="Account menu">
@@ -181,7 +179,7 @@ export function MobileNavbar({ navItems, categories }: MobileNavbarProps) {
             >
               <User className="h-5 w-5" />
             </Link>
-          )}
+          ))}
 
         </div>
       </div>

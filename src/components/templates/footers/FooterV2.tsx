@@ -130,13 +130,13 @@ export default function FooterV2() {
 
           {/* Brand Essence */}
           <div className="lg:col-span-4 space-y-6 flex flex-col items-center lg:items-start">
-            <Link href="/" className="text-2xl md:text-3xl font-black tracking-tighter hover:scale-105 transition-all flex items-center gap-2.5 group text-foreground">
+            <Link href="/" className="text-lg md:text-3xl font-black tracking-tighter hover:scale-105 transition-all flex items-center gap-2 md:gap-2.5 group text-foreground">
               {settings?.uiTemplates?.logoShape === 'rounded' ? (
-                <span className="relative size-12 md:size-14 rounded-full overflow-hidden bg-background/95 ring-1 ring-border/30 shrink-0 block">
-                  <Image src={settings?.logoUrl || "/logo.webp"} fill sizes="56px" alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-cover rounded-full" />
+                <span className="relative size-8 md:size-14 rounded-full overflow-hidden bg-background/95 ring-1 ring-border/30 shrink-0 block">
+                  <Image src={settings?.logoUrl || "/logo.webp"} fill sizes="(max-width: 768px) 32px, 56px" alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-cover rounded-full" />
                 </span>
               ) : (
-                <Image src={settings?.logoUrl || "/logo.webp"} width={40} height={40} alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="object-contain" />
+                <Image src={settings?.logoUrl || "/logo.webp"} width={40} height={40} alt={`${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'} Logo`} className="size-7 md:size-10 object-contain" />
               )}
               {settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store'}
             </Link>

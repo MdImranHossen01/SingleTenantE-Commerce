@@ -65,17 +65,22 @@ export default function ForgotPasswordPage() {  const { t } = useLanguage();
     <div className="relative min-h-screen">
       {/* Forgot Password Form centered */}
       <div className="flex flex-col p-6 md:p-10 bg-background min-h-screen items-center justify-center w-full">
-        <div className="flex justify-center mb-8">
-          <Logo forceRounded />
+        <div className="flex justify-center mb-4">
+          <Logo
+            showText={false}
+            forceRounded
+            imageClassName="!size-16 sm:!size-20 rounded-full border border-border/60 shadow-md bg-card p-1.5"
+            sizes="80px"
+          />
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="flex flex-1 items-center justify-center"
+          className="w-full flex items-center justify-center"
         >
-          <div className="w-full max-w-sm space-y-8">
+          <div className="w-full max-w-sm space-y-6">
             <div className="space-y-2 text-center">
               <h1 className="text-3xl font-bold tracking-tight">{t('auth.forgot.title') || 'Forgot password?'}</h1>
               <p className="text-sm text-muted-foreground text-balance">
@@ -131,7 +136,7 @@ export default function ForgotPasswordPage() {  const { t } = useLanguage();
           </div>
         </motion.div>
 
-        <div className="mt-auto pt-6 text-center text-xs text-muted-foreground">
+        <div className="mt-8 text-center text-xs text-muted-foreground">
           Need help? Contact our{' '}
           <Link href="/support" className="underline underline-offset-4 hover:text-primary">
             Support Team

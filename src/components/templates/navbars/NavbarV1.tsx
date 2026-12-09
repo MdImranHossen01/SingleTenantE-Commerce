@@ -409,8 +409,8 @@ export default function Navbar() {
             <div className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 flex items-center justify-center">
               <Logo
                 imageClassName="md:size-16"
-                textClassName="text-lg md:text-3xl whitespace-nowrap"
-                sizes="(max-width: 768px) 24px, 64px"
+                textClassName="text-sm sm:text-base md:text-3xl whitespace-nowrap"
+                sizes="(max-width: 768px) 28px, 64px"
               />
             </div>
 

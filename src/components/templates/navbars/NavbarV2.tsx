@@ -175,7 +175,7 @@ export default function NavbarV2() {
   return (
     <>
       {/* ── Mobile Top Bar (V1 Standard) — lg:hidden ──────────────── */}
-      <MobileNavbar navItems={navItems} categories={categories} />
+      <MobileNavbar navItems={navItems} categories={categories} hideProfile />
 
       {/* ── Desktop Navbar ─────────────────────────────────────────── */}
       <nav className={`

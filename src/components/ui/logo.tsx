@@ -40,7 +40,7 @@ export function Logo({
       <div
         className={cn(
           "relative flex items-center justify-center overflow-hidden transition-transform group-hover:scale-110 shrink-0",
-          isRounded ? "size-9 md:size-11" : "size-6 md:size-8",
+          isRounded ? "size-7 md:size-11" : "size-5 md:size-8",
           imageClassName,
           isRounded && "rounded-full bg-background/95 ring-1 ring-border/30"
         )}
@@ -57,7 +57,7 @@ export function Logo({
       </div>
       {showText && (
         <span className={cn(
-          "text-xl md:text-2xl uppercase text-foreground transition-colors group-hover:text-primary font-black tracking-tighter font-logo",
+          "text-base md:text-2xl uppercase text-foreground transition-colors group-hover:text-primary font-black tracking-tighter font-logo",
           textClassName
         )}>
           {finalBrandName}
