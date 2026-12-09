@@ -54,7 +54,7 @@ export async function PUT(
     const allowedFields = [
       'name', 'slug', 'metaTitle', 'metaDescription', 'videoUrl', 'description', 'price', 'salePrice', 'discountRate',
       'sku', 'barcode', 'stock', 'categories', 'tags', 'images',
-      'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isPublished', 'deliveryCharge',
+      'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'deliveryCharge',
       'purchasePrice', 'brand', 'batches'
     ];
     const safeUpdate: any = {};

@@ -69,6 +69,7 @@ function ProductsContent() {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const { t } = useLanguage();
   const [exportLoading, setExportLoading] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   
   // Add Stock Modal State
   const [addStockModalOpen, setAddStockModalOpen] = useState(false);
@@ -152,6 +153,49 @@ function ProductsContent() {
         }
       } catch {
         toast.error('Error deleting product');
+      }
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+
+    const result = await Swal.fire({
+      title: `Delete ${selectedIds.length} product(s)?`,
+      text: 'Selected products will be permanently deleted!',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: `Yes, delete (${selectedIds.length})`,
+      customClass: {
+        popup: 'rounded-xl',
+        confirmButton: 'rounded-lg px-4 py-2 font-bold',
+        cancelButton: 'rounded-lg px-4 py-2 font-bold'
+      }
+    });
+
+    if (result.isConfirmed) {
+      setBulkDeleting(true);
+      try {
+        const response = await fetch('/api/products', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: selectedIds }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          toast.success(data.message || `${selectedIds.length} product(s) deleted successfully`);
+          setSelectedIds([]);
+          fetchProducts();
+        } else {
+          toast.error(data.message || 'Failed to delete selected products');
+        }
+      } catch {
+        toast.error('Error deleting selected products');
+      } finally {
+        setBulkDeleting(false);
       }
     }
   };
@@ -425,9 +469,9 @@ function ProductsContent() {
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-white text-primary hover:bg-white/90 text-xs h-7 px-2"
+                className="bg-background text-primary hover:bg-background/90 text-xs h-7 px-2"
                 onClick={exportToCSV}
-                disabled={exportLoading}
+                disabled={exportLoading || bulkDeleting}
               >
                 {exportLoading ? (
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
@@ -435,6 +479,20 @@ function ProductsContent() {
                   <Download className="mr-2 h-3 w-3" />
                 )}
                 {t("products.export_selected")}
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                className="text-xs h-7 px-2"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting || exportLoading}
+              >
+                {bulkDeleting ? (
+                  <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                ) : (
+                  <Trash className="mr-1.5 h-3 w-3" />
+                )}
+                Delete ({selectedIds.length})
               </Button>
             </div>
           </div>

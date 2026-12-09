@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag, revalidatePath } from 'next/cache';
+import mongoose from 'mongoose';
 import connectToDatabase from '@/lib/db';
 import '@/models/Category';
 import '@/models/Brand';
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isPublished, discountRate, purchasePrice, brand, batches } = body;
+    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, discountRate, purchasePrice, brand, batches } = body;
     let { price, salePrice, stock } = body;
 
     // Numeric validation and coercion
@@ -173,6 +174,7 @@ export async function POST(req: NextRequest) {
           batches: coercedBatches,
           isFeatured: isFeatured !== undefined ? isFeatured : false,
           isNewArrival: isNewArrival !== undefined ? isNewArrival : false,
+          isFlashSale: isFlashSale !== undefined ? isFlashSale : false,
           isPublished: isPublished !== undefined ? isPublished : true,
         });
 
@@ -206,6 +208,82 @@ export async function POST(req: NextRequest) {
     }, { status: 400 });
   } catch (error) {
     console.error('Error creating product:', error);
+    return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+// DELETE bulk products (Admin only)
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await auth();
+
+    if (!session || !session.user || !(['admin', 'super_admin', 'manager'].includes((session.user as any)?.role))) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ message: 'Invalid JSON request body' }, { status: 400 });
+    }
+
+    const rawIds = Array.isArray(body?.ids) ? body.ids : [];
+    const validIds = rawIds.filter((id: any) => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id));
+
+    if (validIds.length === 0) {
+      return NextResponse.json({ message: 'No valid product IDs provided' }, { status: 400 });
+    }
+
+    await connectToDatabase();
+
+    const productsToDelete = await Product.find({ _id: { $in: validIds } }).lean();
+    if (productsToDelete.length === 0) {
+      return NextResponse.json({ message: 'No matching products found' }, { status: 404 });
+    }
+
+    const result = await Product.deleteMany({ _id: { $in: validIds } });
+
+    // Clean up product images from Cloudflare R2
+    try {
+      const { deleteMultipleFromR2 } = await import('@/lib/r2');
+      const imagesToDelete: string[] = [];
+      productsToDelete.forEach((p: any) => {
+        if (Array.isArray(p.images)) {
+          imagesToDelete.push(...p.images);
+        }
+        if (p.image) {
+          imagesToDelete.push(p.image);
+        }
+        if (Array.isArray(p.variants)) {
+          p.variants.forEach((v: any) => {
+            if (v?.image) imagesToDelete.push(v.image);
+            if (Array.isArray(v?.images)) imagesToDelete.push(...v.images);
+          });
+        }
+      });
+      if (imagesToDelete.length > 0) {
+        await deleteMultipleFromR2(imagesToDelete);
+      }
+    } catch (r2CleanErr) {
+      console.error('Failed to clean up bulk deleted product images from Cloudflare R2:', r2CleanErr);
+    }
+
+    try {
+      revalidateTag('products', 'max');
+      revalidatePath('/', 'layout');
+      revalidatePath('/shop', 'page');
+      await purgeProductCache({}).catch(() => {});
+    } catch (revalidateError) {
+      console.error('Failed to revalidate product tags:', revalidateError);
+    }
+
+    return NextResponse.json({
+      message: `${result.deletedCount} product(s) deleted successfully`,
+      deletedCount: result.deletedCount,
+    });
+  } catch (error) {
+    console.error('Error bulk deleting products:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }
