@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
     }
 
     const token = process.env.VERCEL_TOKEN?.trim();
-    const teamId = process.env.VERCEL_ORG_ID?.trim();
+    let teamId = process.env.VERCEL_ORG_ID?.trim() || '';
     const projectId = process.env.VERCEL_PROJECT_ID?.trim();
 
     if (!token || !projectId) {
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
     }
 
     const forceRefresh = req.nextUrl.searchParams.get('refresh') === 'true';
-    const cacheKey = `${teamId || 'personal'}:${projectId}`;
+    const cacheKey = `${projectId}`;
     const cached = usageCache.get(cacheKey);
     if (!forceRefresh && cached && cached.expiresAt > Date.now()) {
       const totalCostUsd = cached.data.summary.totalCostUsd;
@@ -94,19 +94,72 @@ export async function GET(req: NextRequest) {
     };
 
     const now = new Date();
-    const projectUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${
-      teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
-    }`;
-    const teamUrl = teamId ? `https://api.vercel.com/v2/teams/${encodeURIComponent(teamId)}` : null;
+    let projectInfo: any = null;
+    let teamInfo: any = null;
 
-    // 1. Fetch team billing period & project info first (fast, ~500ms) so we only query the CURRENT billing cycle
-    const [projectRes, teamRes] = await Promise.all([
-      fetch(projectUrl, { headers, cache: 'no-store' }).catch(() => null),
-      teamUrl ? fetch(teamUrl, { headers, cache: 'no-store' }).catch(() => null) : Promise.resolve(null),
-    ]);
+    // 1. Try resolving project with configured teamId first
+    if (teamId) {
+      const [pRes, tRes] = await Promise.all([
+        fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}?teamId=${encodeURIComponent(teamId)}`, {
+          headers,
+          cache: 'no-store',
+        }).catch(() => null),
+        fetch(`https://api.vercel.com/v2/teams/${encodeURIComponent(teamId)}`, {
+          headers,
+          cache: 'no-store',
+        }).catch(() => null),
+      ]);
+      if (pRes && pRes.ok) {
+        projectInfo = await pRes.json().catch(() => null);
+      }
+      if (tRes && tRes.ok) {
+        teamInfo = await tRes.json().catch(() => null);
+      }
+    }
 
-    const projectInfo = projectRes && projectRes.ok ? await projectRes.json().catch(() => null) : null;
-    const teamInfo = teamRes && teamRes.ok ? await teamRes.json().catch(() => null) : null;
+    // 2. Auto-detect teamId if VERCEL_ORG_ID was missing or pointed to an older team
+    if (!projectInfo) {
+      const teamsRes = await fetch('https://api.vercel.com/v2/teams', {
+        headers,
+        cache: 'no-store',
+      }).catch(() => null);
+
+      if (teamsRes && teamsRes.ok) {
+        const teamsData = await teamsRes.json().catch(() => ({ teams: [] }));
+        const teams: any[] = Array.isArray(teamsData?.teams) ? teamsData.teams : [];
+
+        // Check each team in parallel to find which one owns this projectId
+        const checks = await Promise.all(
+          teams.map(async (t) => {
+            const pRes = await fetch(
+              `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}?teamId=${encodeURIComponent(t.id)}`,
+              { headers, cache: 'no-store' }
+            ).catch(() => null);
+            if (pRes && pRes.ok) {
+              const pJson = await pRes.json().catch(() => null);
+              return { team: t, project: pJson };
+            }
+            return null;
+          })
+        );
+
+        const match = checks.find(Boolean);
+        if (match) {
+          teamId = match.team.id;
+          teamInfo = match.team;
+          projectInfo = match.project;
+        }
+      }
+    }
+
+    if (!teamId) {
+      return NextResponse.json(
+        {
+          error: 'Could not resolve Vercel Team ID for this project. Please verify VERCEL_TOKEN and VERCEL_PROJECT_ID.',
+        },
+        { status: 400 }
+      );
+    }
 
     const periodStartDate = teamInfo?.billing?.period?.start
       ? new Date(teamInfo.billing.period.start)
@@ -115,7 +168,7 @@ export async function GET(req: NextRequest) {
       ? new Date(teamInfo.billing.period.end)
       : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
-    const teamQuery = teamId ? `teamId=${encodeURIComponent(teamId)}&` : '';
+    const teamQuery = `teamId=${encodeURIComponent(teamId)}&`;
     const chargesUrl = `https://api.vercel.com/v1/billing/charges?${teamQuery}from=${encodeURIComponent(
       periodStartDate.toISOString()
     )}&to=${encodeURIComponent(now.toISOString())}`;
