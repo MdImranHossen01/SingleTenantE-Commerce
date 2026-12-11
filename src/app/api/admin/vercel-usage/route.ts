@@ -3,6 +3,9 @@ import { auth } from '@/auth';
 import connectToDatabase from '@/lib/db';
 import GlobalSettings from '@/models/GlobalSettings';
 
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
 interface VercelChargeLine {
   BilledCost?: number;
   EffectiveCost?: number;
@@ -28,7 +31,7 @@ interface CacheEntry {
 }
 
 const usageCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export async function GET(req: NextRequest) {
   try {
@@ -47,7 +50,7 @@ export async function GET(req: NextRequest) {
       typeof settings?.vercelUsageConfig?.monthlyLimitUsd === 'number' &&
       settings.vercelUsageConfig.monthlyLimitUsd > 0
         ? settings.vercelUsageConfig.monthlyLimitUsd
-        : 20;
+        : 4;
 
     if (role !== 'super_admin' && !showToAdmin) {
       return NextResponse.json(
@@ -86,26 +89,38 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const now = new Date();
-    const fromDate = new Date(now.getTime() - 32 * 24 * 60 * 60 * 1000);
-    const teamQuery = teamId ? `teamId=${encodeURIComponent(teamId)}&` : '';
-
-    const chargesUrl = `https://api.vercel.com/v1/billing/charges?${teamQuery}from=${encodeURIComponent(
-      fromDate.toISOString()
-    )}&to=${encodeURIComponent(now.toISOString())}`;
-
-    const projectUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${
-      teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
-    }`;
-
     const headers = {
       Authorization: `Bearer ${token}`,
     };
 
-    const [chargesRes, projectRes] = await Promise.all([
-      fetch(chargesUrl, { headers, cache: 'no-store' }),
+    const now = new Date();
+    const projectUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${
+      teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
+    }`;
+    const teamUrl = teamId ? `https://api.vercel.com/v2/teams/${encodeURIComponent(teamId)}` : null;
+
+    // 1. Fetch team billing period & project info first (fast, ~500ms) so we only query the CURRENT billing cycle
+    const [projectRes, teamRes] = await Promise.all([
       fetch(projectUrl, { headers, cache: 'no-store' }).catch(() => null),
+      teamUrl ? fetch(teamUrl, { headers, cache: 'no-store' }).catch(() => null) : Promise.resolve(null),
     ]);
+
+    const projectInfo = projectRes && projectRes.ok ? await projectRes.json().catch(() => null) : null;
+    const teamInfo = teamRes && teamRes.ok ? await teamRes.json().catch(() => null) : null;
+
+    const periodStartDate = teamInfo?.billing?.period?.start
+      ? new Date(teamInfo.billing.period.start)
+      : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const periodEndDate = teamInfo?.billing?.period?.end
+      ? new Date(teamInfo.billing.period.end)
+      : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+    const teamQuery = teamId ? `teamId=${encodeURIComponent(teamId)}&` : '';
+    const chargesUrl = `https://api.vercel.com/v1/billing/charges?${teamQuery}from=${encodeURIComponent(
+      periodStartDate.toISOString()
+    )}&to=${encodeURIComponent(now.toISOString())}`;
+
+    const chargesRes = await fetch(chargesUrl, { headers, cache: 'no-store' });
 
     if (!chargesRes.ok) {
       const errText = await chargesRes.text().catch(() => '');
@@ -118,41 +133,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const rawNdjson = await chargesRes.text();
-    const projectInfo = projectRes && projectRes.ok ? await projectRes.json().catch(() => null) : null;
-
-    // Parse NDJSON and find active billing cycle + lines belonging ONLY to this projectId
-    const allLines: VercelChargeLine[] = [];
-    let latestPeriodStart: string | null = null;
-    let latestPeriodEnd: string | null = null;
-    let latestPeriodEndMs = 0;
-
-    for (const rawLine of rawNdjson.split('\n')) {
-      const trimmed = rawLine.trim();
-      if (!trimmed) continue;
-      try {
-        const parsed: VercelChargeLine = JSON.parse(trimmed);
-        if (parsed.BillingPeriodEnd) {
-          const endMs = new Date(parsed.BillingPeriodEnd).getTime();
-          if (endMs > latestPeriodEndMs) {
-            latestPeriodEndMs = endMs;
-            latestPeriodEnd = parsed.BillingPeriodEnd;
-            latestPeriodStart = parsed.BillingPeriodStart || null;
-          }
-        }
-        if (parsed.Tags?.ProjectId === projectId) {
-          allLines.push(parsed);
-        }
-      } catch {
-        // Ignore malformed NDJSON line
-      }
-    }
-
-    // Filter to current billing period if available
-    const periodLines = latestPeriodStart
-      ? allLines.filter((l) => l.BillingPeriodStart === latestPeriodStart)
-      : allLines;
-
+    // 2. Stream NDJSON line-by-line & only JSON.parse lines matching this projectId (low memory & super fast)
     const serviceMap = new Map<
       string,
       { name: string; category: string; costUsd: number; quantity: number; unit: string }
@@ -163,37 +144,73 @@ export async function GET(req: NextRequest) {
     let totalCostUsd = 0;
     let projectName = projectInfo?.name || settings?.brandName || 'Store Project';
 
-    for (const line of periodLines) {
-      if (line.Tags?.ProjectName) {
-        projectName = line.Tags.ProjectName;
+    const processLine = (rawLine: string) => {
+      if (!rawLine || !rawLine.includes(projectId)) return;
+      try {
+        const line: VercelChargeLine = JSON.parse(rawLine);
+        if (line.Tags?.ProjectId !== projectId) return;
+
+        if (line.Tags?.ProjectName) {
+          projectName = line.Tags.ProjectName;
+        }
+        const cost = Number(line.EffectiveCost ?? line.BilledCost ?? 0);
+        const qty = Number(line.ConsumedQuantity ?? 0);
+        const serviceName = line.ServiceName || line.ChargeDescription || 'Other Usage';
+        const category = line.x_ServiceCategory || line.ServiceCategory || 'General';
+        const unit = line.ConsumedUnit || '';
+
+        totalCostUsd += cost;
+
+        const existing = serviceMap.get(serviceName);
+        if (existing) {
+          existing.costUsd += cost;
+          existing.quantity += qty;
+        } else {
+          serviceMap.set(serviceName, {
+            name: serviceName,
+            category,
+            costUsd: cost,
+            quantity: qty,
+            unit,
+          });
+        }
+
+        categoryMap.set(category, (categoryMap.get(category) || 0) + cost);
+
+        if (line.ChargePeriodStart) {
+          const dayKey = line.ChargePeriodStart.slice(0, 10);
+          dailyMap.set(dayKey, (dailyMap.get(dayKey) || 0) + cost);
+        }
+      } catch {
+        // Ignore malformed NDJSON line
       }
-      const cost = Number(line.EffectiveCost ?? line.BilledCost ?? 0);
-      const qty = Number(line.ConsumedQuantity ?? 0);
-      const serviceName = line.ServiceName || line.ChargeDescription || 'Other Usage';
-      const category = line.x_ServiceCategory || line.ServiceCategory || 'General';
-      const unit = line.ConsumedUnit || '';
+    };
 
-      totalCostUsd += cost;
+    if (chargesRes.body) {
+      const reader = chargesRes.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
 
-      const existing = serviceMap.get(serviceName);
-      if (existing) {
-        existing.costUsd += cost;
-        existing.quantity += qty;
-      } else {
-        serviceMap.set(serviceName, {
-          name: serviceName,
-          category,
-          costUsd: cost,
-          quantity: qty,
-          unit,
-        });
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let newlineIdx = buffer.indexOf('\n');
+        while (newlineIdx !== -1) {
+          const line = buffer.slice(0, newlineIdx).trim();
+          buffer = buffer.slice(newlineIdx + 1);
+          processLine(line);
+          newlineIdx = buffer.indexOf('\n');
+        }
       }
-
-      categoryMap.set(category, (categoryMap.get(category) || 0) + cost);
-
-      if (line.ChargePeriodStart) {
-        const dayKey = line.ChargePeriodStart.slice(0, 10);
-        dailyMap.set(dayKey, (dailyMap.get(dayKey) || 0) + cost);
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        processLine(buffer.trim());
+      }
+    } else {
+      const fallbackText = await chargesRes.text();
+      for (const rawLine of fallbackText.split('\n')) {
+        processLine(rawLine.trim());
       }
     }
 
@@ -228,11 +245,9 @@ export async function GET(req: NextRequest) {
         };
       });
 
-    const periodEndDate = latestPeriodEnd ? new Date(latestPeriodEnd) : new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const periodStartDate = latestPeriodStart ? new Date(latestPeriodStart) : new Date(now.getFullYear(), now.getMonth(), 1);
     const daysLeft = Math.max(0, Math.ceil((periodEndDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-
     const roundedTotal = Number(totalCostUsd.toFixed(4));
+
     const responsePayload = {
       project: {
         id: projectId,

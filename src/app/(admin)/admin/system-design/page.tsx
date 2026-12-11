@@ -354,7 +354,7 @@ export default function SuperConfigPage() {
                         vercelUsageConfig: {
                           ...(settings?.vercelUsageConfig || {}),
                           showToAdmin: !settings?.vercelUsageConfig?.showToAdmin,
-                          monthlyLimitUsd: settings?.vercelUsageConfig?.monthlyLimitUsd ?? 20,
+                          monthlyLimitUsd: settings?.vercelUsageConfig?.monthlyLimitUsd ?? 4,
                         },
                       })
                     }
@@ -379,14 +379,14 @@ export default function SuperConfigPage() {
                     type="number"
                     min={1}
                     step={0.5}
-                    value={settings?.vercelUsageConfig?.monthlyLimitUsd ?? 20}
+                    value={settings?.vercelUsageConfig?.monthlyLimitUsd ?? 4}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
                       setSettings({
                         ...(settings ?? {}),
                         vercelUsageConfig: {
                           ...(settings?.vercelUsageConfig || {}),
-                          monthlyLimitUsd: Number.isFinite(val) && val > 0 ? val : 20,
+                          monthlyLimitUsd: Number.isFinite(val) && val > 0 ? val : 4,
                         },
                       });
                     }}

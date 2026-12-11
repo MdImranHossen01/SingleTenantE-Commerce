@@ -785,6 +785,75 @@ export default function MarketingSettingsPage() {
                     ))}
                   </div>
 
+                  {/* Bangla QR (Universal Pay) */}
+                  <div className="p-6 rounded-2xl border-2 border-dashed border-primary/30 bg-primary/5 space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <Globe className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-sm text-foreground">Bangla QR (Universal Pay)</h4>
+                          <p className="text-xs text-muted-foreground">Accept payment from any bank app via Bangla QR</p>
+                        </div>
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="manualPaymentConfig.banglaQr.active"
+                        render={({ field }) => (
+                          <FormItem className="space-y-0">
+                            <FormControl>
+                              <input
+                                type="checkbox"
+                                checked={field.value ?? false}
+                                onChange={(e) => field.onChange(e.target.checked)}
+                                className="h-5 w-5 rounded-md border-primary text-primary focus:ring-primary"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                      <FormField
+                        control={form.control}
+                        name="manualPaymentConfig.banglaQr.qrCode"
+                        render={({ field }) => (
+                          <FormItem className="space-y-2">
+                            <FormLabel className="text-xs font-semibold text-foreground">Upload Bangla QR</FormLabel>
+                            <FormControl>
+                              <div className="space-y-2">
+                                <ImageUpload
+                                  value={field.value || ''}
+                                  onUpload={(url) => field.onChange(url)}
+                                  folder="payment-qr"
+                                  aspect="square"
+                                />
+                                {field.value && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => field.onChange('')}
+                                    className="text-xs text-destructive hover:text-destructive h-7 px-2"
+                                  >
+                                    <X className="h-3.5 w-3.5 mr-1" />
+                                    Remove QR Code
+                                  </Button>
+                                )}
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="p-4 rounded-xl bg-card border border-border/70 text-xs text-muted-foreground leading-relaxed">
+                        <strong className="text-foreground">Tip:</strong> You can download your Bangla QR image from your bank or MFS merchant app and upload it here. Customers will see it during checkout when enabled.
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Bank Transfer Details */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t pt-8 mt-8">
                     <div className="md:col-span-2 flex items-center justify-between">

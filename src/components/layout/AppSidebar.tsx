@@ -579,7 +579,7 @@ function NavMain({
     ...item,
     items: item.items.filter((subItem: any) => {
       if (subItem.superOnly && role !== 'super_admin') return false;
-      if (subItem.requiresVercelUsage && role !== 'super_admin' && !showVercelUsage) return false;
+      if (subItem.requiresVercelUsage && !showVercelUsage) return false;
       return true;
     })
   })).filter(item => item.items.length > 0);

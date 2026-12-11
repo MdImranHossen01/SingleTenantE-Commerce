@@ -217,7 +217,7 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     },
     vercelUsageConfig: {
       showToAdmin: { type: Boolean, default: false },
-      monthlyLimitUsd: { type: Number, default: 20 },
+      monthlyLimitUsd: { type: Number, default: 4 },
     },
     footerNavigation: [
       {
