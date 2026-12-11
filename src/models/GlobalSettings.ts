@@ -132,6 +132,10 @@ export interface IGlobalSettings extends Document {
     expiryDate: Date;
     status: 'Active' | 'Expired' | 'Suspended';
   };
+  vercelUsageConfig?: {
+    showToAdmin?: boolean;
+    monthlyLimitUsd?: number;
+  };
   footerNavigation?: {
     label: string;
     href: string;
@@ -210,6 +214,10 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     saasSubscription: {
       expiryDate: { type: Date, index: true },
       status: { type: String, enum: ['Active', 'Expired', 'Suspended'], default: 'Active' },
+    },
+    vercelUsageConfig: {
+      showToAdmin: { type: Boolean, default: false },
+      monthlyLimitUsd: { type: Number, default: 20 },
     },
     footerNavigation: [
       {

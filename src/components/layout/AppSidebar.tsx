@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import { Logo } from "@/components/ui/logo"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useSettings } from "@/components/SettingsProvider"
 
 import {
   Collapsible,
@@ -399,6 +400,11 @@ const data = {
           icon: Mail,
         },
         {
+          title: "Cloud Usage",
+          url: "/admin/cloud-usage",
+          requiresVercelUsage: true,
+        },
+        {
           title: "Infrastructure & Marketing",
           tKey: "sidebar.infrastructure_marketing",
           url: "/admin/system-design",
@@ -558,19 +564,22 @@ function NavMain({
   pathname,
   searchParams,
   role,
+  showVercelUsage,
 }: {
   items: typeof data.navMain;
   pathname: string;
   searchParams: ReturnType<typeof useSearchParams> | null;
   role?: string;
+  showVercelUsage?: boolean;
 }) {
   const { setOpenMobile, isMobile } = useSidebar()
 
-  // Filter items based on role
+  // Filter items based on role and super-admin feature toggles
   const filteredItems = items.map(item => ({
     ...item,
     items: item.items.filter((subItem: any) => {
       if (subItem.superOnly && role !== 'super_admin') return false;
+      if (subItem.requiresVercelUsage && role !== 'super_admin' && !showVercelUsage) return false;
       return true;
     })
   })).filter(item => item.items.length > 0);
@@ -614,20 +623,47 @@ function NavMainWithSearchParams({
   items,
   pathname,
   role,
+  showVercelUsage,
 }: {
   items: typeof data.navMain;
   pathname: string;
   role?: string;
+  showVercelUsage?: boolean;
 }) {
   const searchParams = useSearchParams();
-  return <NavMain items={items} pathname={pathname} searchParams={searchParams} role={role} />;
+  return <NavMain items={items} pathname={pathname} searchParams={searchParams} role={role} showVercelUsage={showVercelUsage} />;
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
   const { data: session } = useSession()
+  const settings = useSettings()
   const role = (session?.user as any)?.role
   const user = session?.user
+  const [showVercelUsage, setShowVercelUsage] = React.useState<boolean>(
+    Boolean(settings?.vercelUsageConfig?.showToAdmin)
+  )
+
+  React.useEffect(() => {
+    setShowVercelUsage(Boolean(settings?.vercelUsageConfig?.showToAdmin))
+  }, [settings?.vercelUsageConfig?.showToAdmin])
+
+  React.useEffect(() => {
+    const syncUsageVisibility = async () => {
+      try {
+        const res = await fetch('/api/settings', { cache: 'no-store' })
+        if (res.ok) {
+          const data = await res.json()
+          setShowVercelUsage(Boolean(data?.vercelUsageConfig?.showToAdmin))
+        }
+      } catch {
+        // Ignore transient errors
+      }
+    }
+    syncUsageVisibility()
+    window.addEventListener('settings-updated', syncUsageVisibility)
+    return () => window.removeEventListener('settings-updated', syncUsageVisibility)
+  }, [])
 
   return (
     <Sidebar
@@ -644,8 +680,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent className="gap-0 bg-[#0a152e] scrollbar-thin scrollbar-thumb-slate-800">
-        <React.Suspense fallback={<NavMain items={data.navMain} pathname={pathname} searchParams={null} role={role} />}>
-          <NavMainWithSearchParams items={data.navMain} pathname={pathname} role={role} />
+        <React.Suspense fallback={<NavMain items={data.navMain} pathname={pathname} searchParams={null} role={role} showVercelUsage={showVercelUsage} />}>
+          <NavMainWithSearchParams items={data.navMain} pathname={pathname} role={role} showVercelUsage={showVercelUsage} />
         </React.Suspense>
       </SidebarContent>
 

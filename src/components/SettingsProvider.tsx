@@ -72,6 +72,10 @@ interface SettingsContextType {
     phone?: string;
     address?: string;
   };
+  vercelUsageConfig?: {
+    showToAdmin?: boolean;
+    monthlyLimitUsd?: number;
+  };
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);

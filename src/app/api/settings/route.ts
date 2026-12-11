@@ -143,7 +143,8 @@ export async function POST(req: NextRequest) {
       'googleSearchConsoleId',
       'searchConsoleMeta',
       'saasSubscription',
-      'superAdminNote'
+      'superAdminNote',
+      'vercelUsageConfig'
     ];
 
     const isSuperAdmin = (session.user as any).role === 'super_admin';

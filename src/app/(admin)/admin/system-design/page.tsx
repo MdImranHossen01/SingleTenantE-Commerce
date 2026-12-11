@@ -19,8 +19,10 @@ import {
   Code,
   X,
   Database,
-  Landmark
+  Landmark,
+  Activity
 } from 'lucide-react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -120,6 +122,9 @@ export default function SuperConfigPage() {
 
       if (res.ok) {
         toast.success('System Infrastructure Configured Successfully!');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('settings-updated'));
+        }
         router.refresh();
       } else {
         const errorData = await res.json().catch(() => ({}));
@@ -324,6 +329,81 @@ export default function SuperConfigPage() {
                     <SelectItem value="Suspended">Suspended (Manual Block)</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              {/* Vercel Cloud Usage Visibility Toggle for Store Admin */}
+              <div className="pt-4 border-t border-border space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="vercel-usage-toggle" className="text-xs font-bold text-foreground flex items-center gap-1.5 cursor-pointer">
+                      <Activity className="h-3.5 w-3.5 text-primary" />
+                      Show Cloud Usage to Admin
+                    </Label>
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                      When ON, the &quot;Cloud Usage&quot; page appears under System Settings for store admins.
+                    </p>
+                  </div>
+                  <button
+                    id="vercel-usage-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(settings?.vercelUsageConfig?.showToAdmin)}
+                    onClick={() =>
+                      setSettings({
+                        ...(settings ?? {}),
+                        vercelUsageConfig: {
+                          ...(settings?.vercelUsageConfig || {}),
+                          showToAdmin: !settings?.vercelUsageConfig?.showToAdmin,
+                          monthlyLimitUsd: settings?.vercelUsageConfig?.monthlyLimitUsd ?? 20,
+                        },
+                      })
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                      settings?.vercelUsageConfig?.showToAdmin ? 'bg-primary' : 'bg-muted-foreground/30'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow-md transition-transform ${
+                        settings?.vercelUsageConfig?.showToAdmin ? 'translate-x-5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="vercel-monthly-limit" className="font-bold text-xs text-muted-foreground">
+                    Monthly Usage Limit (USD)
+                  </Label>
+                  <input
+                    id="vercel-monthly-limit"
+                    type="number"
+                    min={1}
+                    step={0.5}
+                    value={settings?.vercelUsageConfig?.monthlyLimitUsd ?? 20}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      setSettings({
+                        ...(settings ?? {}),
+                        vercelUsageConfig: {
+                          ...(settings?.vercelUsageConfig || {}),
+                          monthlyLimitUsd: Number.isFinite(val) && val > 0 ? val : 20,
+                        },
+                      });
+                    }}
+                    className="w-full h-10 rounded-xl border border-input bg-background px-3 text-sm text-foreground focus:border-primary outline-none transition-all"
+                  />
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] text-muted-foreground">
+                      Progress bar &amp; limit percentage scale against this amount.
+                    </p>
+                    <Link
+                      href="/admin/cloud-usage"
+                      className="text-[11px] font-semibold text-primary hover:underline shrink-0 ml-2"
+                    >
+                      Preview Page →
+                    </Link>
+                  </div>
+                </div>
               </div>
           </CardContent>
         </Card>
