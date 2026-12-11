@@ -31,7 +31,7 @@ interface CacheEntry {
 }
 
 const usageCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 export async function GET(req: NextRequest) {
   try {
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     if (!token || !projectId) {
       return NextResponse.json(
         {
-          error: 'Vercel credentials (VERCEL_TOKEN / VERCEL_PROJECT_ID) are not configured for this store.',
+          error: 'Cloud usage monitoring is not configured for this store.',
         },
         { status: 400 }
       );
@@ -74,13 +74,28 @@ export async function GET(req: NextRequest) {
 
     const forceRefresh = req.nextUrl.searchParams.get('refresh') === 'true';
     const cacheKey = `${projectId}`;
+
+    // Check in-memory 1h cache first, then persistent MongoDB 1h snapshot (survives serverless cold starts)
     const cached = usageCache.get(cacheKey);
-    if (!forceRefresh && cached && cached.expiresAt > Date.now()) {
-      const totalCostUsd = cached.data.summary.totalCostUsd;
+    const dbCachedAt = settings?.vercelUsageConfig?.cachedAt
+      ? new Date(settings.vercelUsageConfig.cachedAt).getTime()
+      : 0;
+    const dbSnapshot =
+      !forceRefresh &&
+      settings?.vercelUsageConfig?.cachedSnapshot &&
+      dbCachedAt > 0 &&
+      Date.now() - dbCachedAt < CACHE_TTL_MS
+        ? settings.vercelUsageConfig.cachedSnapshot
+        : null;
+
+    const activeCache = !forceRefresh && cached && cached.expiresAt > Date.now() ? cached.data : dbSnapshot;
+
+    if (activeCache) {
+      const totalCostUsd = Number(activeCache.summary?.totalCostUsd || 0);
       return NextResponse.json({
-        ...cached.data,
+        ...activeCache,
         summary: {
-          ...cached.data.summary,
+          ...activeCache.summary,
           monthlyLimitUsd,
           remainingUsd: Math.max(0, Number((monthlyLimitUsd - totalCostUsd).toFixed(4))),
           usagePercent: Number(Math.min(100, (totalCostUsd / monthlyLimitUsd) * 100).toFixed(2)),
@@ -155,7 +170,7 @@ export async function GET(req: NextRequest) {
     if (!teamId) {
       return NextResponse.json(
         {
-          error: 'Could not resolve Vercel Team ID for this project. Please verify VERCEL_TOKEN and VERCEL_PROJECT_ID.',
+          error: 'Unable to resolve cloud hosting account for this store.',
         },
         { status: 400 }
       );
@@ -177,10 +192,10 @@ export async function GET(req: NextRequest) {
 
     if (!chargesRes.ok) {
       const errText = await chargesRes.text().catch(() => '');
-      console.error('[Vercel Usage API] Billing charges fetch failed:', chargesRes.status, errText.slice(0, 300));
+      console.error('[Cloud Usage API] Billing charges fetch failed:', chargesRes.status, errText.slice(0, 300));
       return NextResponse.json(
         {
-          error: `Unable to fetch usage from Vercel (HTTP ${chargesRes.status}).`,
+          error: 'Unable to fetch cloud usage metrics right now. Please try again shortly.',
         },
         { status: 502 }
       );
@@ -208,8 +223,10 @@ export async function GET(req: NextRequest) {
         }
         const cost = Number(line.EffectiveCost ?? line.BilledCost ?? 0);
         const qty = Number(line.ConsumedQuantity ?? 0);
-        const serviceName = line.ServiceName || line.ChargeDescription || 'Other Usage';
-        const category = line.x_ServiceCategory || line.ServiceCategory || 'General';
+        const rawServiceName = line.ServiceName || line.ChargeDescription || 'Other Usage';
+        const serviceName = rawServiceName.replace(/vercel/gi, 'Cloud').trim();
+        const rawCategory = line.x_ServiceCategory || line.ServiceCategory || 'General';
+        const category = rawCategory.replace(/vercel/gi, 'Cloud').trim();
         const unit = line.ConsumedUnit || '';
 
         totalCostUsd += cost;
@@ -303,9 +320,7 @@ export async function GET(req: NextRequest) {
 
     const responsePayload = {
       project: {
-        id: projectId,
-        name: projectName,
-        framework: projectInfo?.framework || 'nextjs',
+        name: settings?.brandName || 'Cloud Store',
         updatedAt: projectInfo?.updatedAt || null,
       },
       billingPeriod: {
@@ -331,6 +346,19 @@ export async function GET(req: NextRequest) {
       expiresAt: Date.now() + CACHE_TTL_MS,
       data: responsePayload,
     });
+
+    // Persist snapshot in MongoDB for true 1-hour caching across serverless cold starts
+    if (settings?._id) {
+      await GlobalSettings.updateOne(
+        { _id: settings._id },
+        {
+          $set: {
+            'vercelUsageConfig.cachedSnapshot': responsePayload,
+            'vercelUsageConfig.cachedAt': now,
+          },
+        }
+      ).catch(() => {});
+    }
 
     return NextResponse.json({ ...responsePayload, cached: false });
   } catch (error) {

@@ -135,6 +135,8 @@ export interface IGlobalSettings extends Document {
   vercelUsageConfig?: {
     showToAdmin?: boolean;
     monthlyLimitUsd?: number;
+    cachedSnapshot?: any;
+    cachedAt?: Date;
   };
   footerNavigation?: {
     label: string;
@@ -218,6 +220,8 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     vercelUsageConfig: {
       showToAdmin: { type: Boolean, default: false },
       monthlyLimitUsd: { type: Number, default: 4 },
+      cachedSnapshot: { type: Schema.Types.Mixed },
+      cachedAt: { type: Date },
     },
     footerNavigation: [
       {

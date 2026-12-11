@@ -53,12 +53,10 @@ interface DailyUsageItem {
   costUsd: number;
 }
 
-interface VercelUsageResponse {
-  project: {
-    id: string;
-    name: string;
-    framework: string;
-    updatedAt: number | null;
+interface CloudUsageResponse {
+  project?: {
+    name?: string;
+    updatedAt?: number | null;
   };
   billingPeriod: {
     start: string;
@@ -100,14 +98,33 @@ function formatQty(qty: number, unit: string) {
   return unit ? `${formatted} ${unit}` : formatted;
 }
 
+const CLIENT_CACHE_KEY = 'admin_cloud_usage_cache_v1';
+const CLIENT_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+
 export default function CloudUsagePage() {
-  const [data, setData] = useState<VercelUsageResponse | null>(null);
+  const [data, setData] = useState<CloudUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorState, setErrorState] = useState<{ status: number; message: string } | null>(null);
 
   const fetchUsage = useCallback(async (forceRefresh = false) => {
     try {
+      if (!forceRefresh && typeof window !== 'undefined') {
+        try {
+          const raw = sessionStorage.getItem(CLIENT_CACHE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.data && parsed?.savedAt && Date.now() - parsed.savedAt < CLIENT_CACHE_TTL_MS) {
+              setData(parsed.data);
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Ignore storage parse errors
+        }
+      }
+
       if (forceRefresh) {
         setRefreshing(true);
       } else {
@@ -130,7 +147,17 @@ export default function CloudUsagePage() {
       }
 
       setData(json);
-      if (forceRefresh) toast.success('Cloud usage data refreshed');
+      if (typeof window !== 'undefined') {
+        try {
+          sessionStorage.setItem(
+            CLIENT_CACHE_KEY,
+            JSON.stringify({ data: json, savedAt: Date.now() })
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      if (forceRefresh) toast.success('Live cloud usage data refreshed');
     } catch {
       setErrorState({
         status: 500,
@@ -148,7 +175,7 @@ export default function CloudUsagePage() {
 
   if (loading) {
     return (
-      <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+      <div className="px-[2px] py-3 md:px-4 md:py-6 space-y-4 md:space-y-6 w-full">
         <div className="flex items-center justify-between">
           <Skeleton className="h-9 w-56 rounded-xl" />
           <Skeleton className="h-9 w-28 rounded-xl" />
@@ -170,7 +197,7 @@ export default function CloudUsagePage() {
   if (errorState) {
     const isForbidden = errorState.status === 403;
     return (
-      <div className="p-4 md:p-8 max-w-2xl mx-auto mt-10">
+      <div className="px-[2px] py-3 md:px-4 md:py-6 max-w-2xl mx-auto mt-10">
         <Card className="border-border bg-card rounded-2xl text-center p-8 space-y-4">
           <div className="mx-auto size-14 rounded-2xl bg-muted flex items-center justify-center text-muted-foreground">
             {isForbidden ? <Lock className="size-7" /> : <Server className="size-7" />}
@@ -194,7 +221,7 @@ export default function CloudUsagePage() {
 
   if (!data) return null;
 
-  const { summary, billingPeriod, project, services, categories, dailyTrend } = data;
+  const { summary, billingPeriod, services, categories, dailyTrend } = data;
   const isNearLimit = summary.usagePercent >= 85;
   const isWarning = summary.usagePercent >= 65 && summary.usagePercent < 85;
 
@@ -212,7 +239,7 @@ export default function CloudUsagePage() {
   const topBarServices = services.slice(0, 8);
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="px-[2px] py-3 md:px-4 md:py-6 space-y-4 md:space-y-6 w-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -220,9 +247,6 @@ export default function CloudUsagePage() {
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
               Cloud Usage &amp; Limits
             </h1>
-            <Badge variant="secondary" className="font-mono text-xs">
-              {project.name}
-            </Badge>
           </div>
           <p className="text-xs md:text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
             <CalendarClock className="size-4 text-primary shrink-0" />
@@ -300,7 +324,7 @@ export default function CloudUsagePage() {
       </Card>
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
         <Card className="border-border bg-card rounded-2xl shadow-sm">
           <CardContent className="p-4 md:p-5 flex items-start justify-between gap-3">
             <div className="space-y-1 min-w-0">
@@ -367,7 +391,7 @@ export default function CloudUsagePage() {
       </div>
 
       {/* Charts Row: Daily Trend AreaChart + Category Donut PieChart */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6">
         <Card className="lg:col-span-2 border-border bg-card rounded-2xl shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-base md:text-lg flex items-center gap-2">
@@ -499,7 +523,7 @@ export default function CloudUsagePage() {
       </div>
 
       {/* Resource Breakdown: Horizontal Bar Chart + Detailed List */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6">
         <Card className="border-border bg-card rounded-2xl shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-base md:text-lg">Top Metered Resources</CardTitle>
