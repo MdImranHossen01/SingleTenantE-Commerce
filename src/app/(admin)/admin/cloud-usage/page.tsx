@@ -279,27 +279,15 @@ export default function CloudUsagePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <a
-            href="https://wa.me/8801919011101"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Button className="rounded-xl">
-              <MessageCircle className="size-4 mr-2" />
-              Contact for Renew
-            </Button>
-          </a>
-          <Button
-            variant="outline"
-            onClick={() => fetchUsage(true)}
-            disabled={refreshing}
-            className="rounded-xl"
-          >
-            <RefreshCw className={`size-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            {refreshing ? 'Refreshing...' : 'Refresh Data'}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          onClick={() => fetchUsage(true)}
+          disabled={refreshing}
+          className="rounded-xl self-start sm:self-auto"
+        >
+          <RefreshCw className={`size-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+          {refreshing ? 'Refreshing...' : 'Refresh Data'}
+        </Button>
       </div>
 
       {/* Plan Validity & Renewal Card */}
@@ -346,7 +334,7 @@ export default function CloudUsagePage() {
             rel="noopener noreferrer"
             className="shrink-0"
           >
-            <Button variant="outline" size="sm" className="rounded-xl w-full sm:w-auto font-semibold border-primary/40 text-primary hover:bg-primary/10">
+            <Button size="sm" className="rounded-xl w-full sm:w-auto font-semibold">
               <MessageCircle className="size-4 mr-1.5" />
               Contact for Renew
             </Button>
