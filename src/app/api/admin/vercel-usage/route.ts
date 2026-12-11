@@ -88,12 +88,26 @@ export async function GET(req: NextRequest) {
         ? settings.vercelUsageConfig.cachedSnapshot
         : null;
 
+    const subscriptionExpiry = settings?.saasSubscription?.expiryDate
+      ? new Date(settings.saasSubscription.expiryDate)
+      : null;
+    const subscriptionStatus = settings?.saasSubscription?.status || 'Active';
+    const subscriptionDaysLeft = subscriptionExpiry
+      ? Math.ceil((subscriptionExpiry.getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+      : null;
+    const subscriptionInfo = {
+      expiryDate: subscriptionExpiry ? subscriptionExpiry.toISOString() : null,
+      status: subscriptionStatus,
+      daysLeft: subscriptionDaysLeft,
+    };
+
     const activeCache = !forceRefresh && cached && cached.expiresAt > Date.now() ? cached.data : dbSnapshot;
 
     if (activeCache) {
       const totalCostUsd = Number(activeCache.summary?.totalCostUsd || 0);
       return NextResponse.json({
         ...activeCache,
+        subscription: subscriptionInfo,
         summary: {
           ...activeCache.summary,
           monthlyLimitUsd,
@@ -323,6 +337,7 @@ export async function GET(req: NextRequest) {
         name: settings?.brandName || 'Cloud Store',
         updatedAt: projectInfo?.updatedAt || null,
       },
+      subscription: subscriptionInfo,
       billingPeriod: {
         start: periodStartDate.toISOString(),
         end: periodEndDate.toISOString(),
