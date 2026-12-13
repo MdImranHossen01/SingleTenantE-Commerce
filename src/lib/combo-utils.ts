@@ -1,3 +1,5 @@
+import { slugify } from './slugify';
+
 export type ComboDeliveryType = 'free' | 'flat' | 'zone';
 
 export interface ComboCheckoutItem {
@@ -27,18 +29,11 @@ export interface ComboCheckoutPayload {
 export const COMBO_CHECKOUT_STORAGE_KEY = 'active_combo_checkout_v1';
 
 /**
- * Generates a URL-safe slug from any English or Bengali combo name.
+ * Generates an English URL-safe slug from any English or Bengali combo name
+ * using the project's Bangla-to-English transliteration slugify helper.
  */
 export function generateComboSlug(input: string): string {
-  const cleaned = String(input || '')
-    .trim()
-    .toLowerCase()
-    .replace(/['"`]/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-
+  const cleaned = slugify(String(input || ''));
   return cleaned || `combo-${Date.now().toString(36)}`;
 }
 

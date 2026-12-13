@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { toast } from 'sonner';
+import { sanitizeSlugInput } from '@/lib/slugify';
 import {
   ComboDeliveryType,
   generateComboSlug,
@@ -270,7 +271,7 @@ export function ComboForm({ initialData, isEdit = false }: ComboFormProps) {
                     value={slug}
                     onChange={(e) => {
                       setSlugTouched(true);
-                      setSlug(e.target.value);
+                      setSlug(sanitizeSlugInput(e.target.value));
                     }}
                   />
                 </div>
