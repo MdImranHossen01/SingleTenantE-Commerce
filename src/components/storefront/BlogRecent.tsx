@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Calendar, ArrowRight, BookOpen } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { BlogAdminMenu } from '@/components/admin/BlogAdminMenu';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -47,10 +48,12 @@ export function BlogRecent({ blogs }: BlogRecentProps) {
         </div>
 
         {/* Single Blog — Split Layout */}
-        <Link
-          href={`/blog/${blog.slug}`}
-          className="group grid grid-cols-1 lg:grid-cols-2 overflow-hidden border bg-card hover:shadow-2xl transition-all duration-500"
-        >
+        <div className="relative">
+          <BlogAdminMenu blog={blog} variant="card" className="absolute top-3 right-3 z-30" />
+          <Link
+            href={`/blog/${blog.slug}`}
+            className="group grid grid-cols-1 lg:grid-cols-2 overflow-hidden border bg-card hover:shadow-2xl transition-all duration-500"
+          >
           {/* Left — Image */}
           <div className="relative aspect-video lg:aspect-auto lg:h-full overflow-hidden bg-muted w-full">
             {blog.thumbnail ? (
@@ -105,7 +108,8 @@ export function BlogRecent({ blogs }: BlogRecentProps) {
               </span>
             </div>
           </div>
-        </Link>
+          </Link>
+        </div>
       </div>
     </section>
   );

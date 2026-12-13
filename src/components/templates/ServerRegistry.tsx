@@ -1,4 +1,6 @@
 import dynamic from 'next/dynamic';
+import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
+import { BlogAdminMenu } from '@/components/admin/BlogAdminMenu';
 
 // --- FOOTERS ---
 const FooterV1 = dynamic(() => import('./footers/FooterV1'));
@@ -29,15 +31,30 @@ const ProductDetailsV5 = dynamic(() => import('./product-details/ProductDetailsV
 const ProductDetailsAarong = dynamic(() => import('./product-details/ProductDetailsAarong'));
 
 export const ProductDetailsSelector = ({ style, product }: { style: string, product: any }) => {
-  switch (style) {
-    case 'v1': return <ProductDetailsV1 product={product} />;
-    case 'v2': return <ProductDetailsV2 product={product} />;
-    case 'v3': return <ProductDetailsV3 product={product} />;
-    case 'v4': return <ProductDetailsV4 product={product} />;
-    case 'v5': return <ProductDetailsV5 product={product} />;
-    case 'aarong': return <ProductDetailsAarong product={product} />;
-    default: return <ProductDetailsV1 product={product} />;
-  }
+  const renderDetails = () => {
+    switch (style) {
+      case 'v1': return <ProductDetailsV1 product={product} />;
+      case 'v2': return <ProductDetailsV2 product={product} />;
+      case 'v3': return <ProductDetailsV3 product={product} />;
+      case 'v4': return <ProductDetailsV4 product={product} />;
+      case 'v5': return <ProductDetailsV5 product={product} />;
+      case 'aarong': return <ProductDetailsAarong product={product} />;
+      default: return <ProductDetailsV1 product={product} />;
+    }
+  };
+
+  return (
+    <div className="relative">
+      {product?._id && (
+        <ProductAdminMenu
+          product={product}
+          variant="details"
+          className="fixed top-20 right-4 md:right-8 z-40"
+        />
+      )}
+      {renderDetails()}
+    </div>
+  );
 };
 
 // --- BLOG DETAILS ---
@@ -48,14 +65,29 @@ const BlogDetailsV4 = dynamic(() => import('./blog-details/BlogDetailsV4'));
 const BlogDetailsV5 = dynamic(() => import('./blog-details/BlogDetailsV5'));
 
 export const BlogDetailsSelector = ({ style, blog, readingTime }: { style: string, blog: any, readingTime: number }) => {
-  switch (style) {
-    case 'v1': return <BlogDetailsV1 blog={blog} readingTime={readingTime} />;
-    case 'v2': return <BlogDetailsV2 blog={blog} readingTime={readingTime} />;
-    case 'v3': return <BlogDetailsV3 blog={blog} readingTime={readingTime} />;
-    case 'v4': return <BlogDetailsV4 blog={blog} readingTime={readingTime} />;
-    case 'v5': return <BlogDetailsV5 blog={blog} readingTime={readingTime} />;
-    default: return <BlogDetailsV1 blog={blog} readingTime={readingTime} />;
-  }
+  const renderBlogDetails = () => {
+    switch (style) {
+      case 'v1': return <BlogDetailsV1 blog={blog} readingTime={readingTime} />;
+      case 'v2': return <BlogDetailsV2 blog={blog} readingTime={readingTime} />;
+      case 'v3': return <BlogDetailsV3 blog={blog} readingTime={readingTime} />;
+      case 'v4': return <BlogDetailsV4 blog={blog} readingTime={readingTime} />;
+      case 'v5': return <BlogDetailsV5 blog={blog} readingTime={readingTime} />;
+      default: return <BlogDetailsV1 blog={blog} readingTime={readingTime} />;
+    }
+  };
+
+  return (
+    <div className="relative">
+      {blog?._id && (
+        <BlogAdminMenu
+          blog={blog}
+          variant="details"
+          className="fixed top-20 right-4 md:right-8 z-40"
+        />
+      )}
+      {renderBlogDetails()}
+    </div>
+  );
 };
 
 // --- SHOP LISTING ---

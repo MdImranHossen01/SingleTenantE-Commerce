@@ -1,4 +1,5 @@
 import dynamic from 'next/dynamic';
+import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 
 // --- NAVBARS ---
 const NavbarV1 = dynamic(() => import('./navbars/NavbarV1'));
@@ -58,16 +59,31 @@ const ProductCardV6 = dynamic(() => import('./product-cards/ProductCardV6'));
 const ProductCardAarong = dynamic(() => import('./product-cards/ProductCardAarong'));
 
 export const ProductCardSelector = ({ style, product, isFlashSale, priority, layout }: { style: string, product: any, isFlashSale?: boolean, priority?: boolean, layout?: string }) => {
-  switch (style) {
-    case 'v1': return <ProductCardV1 product={product} isFlashSale={isFlashSale} />;
-    case 'v2': return <ProductCardV2 product={product} isFlashSale={isFlashSale} />;
-    case 'v3': return <ProductCardV3 product={product} isFlashSale={isFlashSale} />;
-    case 'v4': return <ProductCardV4 product={product} isFlashSale={isFlashSale} />;
-    case 'v5': return <ProductCardV5 product={product} isFlashSale={isFlashSale} />;
-    case 'v6': return <ProductCardV6 product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
-    case 'aarong': return <ProductCardAarong product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
-    default: return <ProductCardV1 product={product} isFlashSale={isFlashSale} />;
-  }
+  const renderCard = () => {
+    switch (style) {
+      case 'v1': return <ProductCardV1 product={product} isFlashSale={isFlashSale} />;
+      case 'v2': return <ProductCardV2 product={product} isFlashSale={isFlashSale} />;
+      case 'v3': return <ProductCardV3 product={product} isFlashSale={isFlashSale} />;
+      case 'v4': return <ProductCardV4 product={product} isFlashSale={isFlashSale} />;
+      case 'v5': return <ProductCardV5 product={product} isFlashSale={isFlashSale} />;
+      case 'v6': return <ProductCardV6 product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
+      case 'aarong': return <ProductCardAarong product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
+      default: return <ProductCardV1 product={product} isFlashSale={isFlashSale} />;
+    }
+  };
+
+  return (
+    <div className="relative h-full">
+      {renderCard()}
+      {product?._id && (
+        <ProductAdminMenu
+          product={product}
+          variant="card"
+          className="absolute top-2 left-2 z-30"
+        />
+      )}
+    </div>
+  );
 };
 
 // --- CATEGORIES ---

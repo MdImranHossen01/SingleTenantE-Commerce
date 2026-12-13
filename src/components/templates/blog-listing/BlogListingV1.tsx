@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Pagination } from '@/components/ui/pagination';
 import { BlogSearch } from '@/components/blog-listing/BlogSearch';
+import { BlogAdminMenu } from '@/components/admin/BlogAdminMenu';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function BlogListingV1({
@@ -51,10 +52,12 @@ export default function BlogListingV1({
         </div>
 
         {featuredBlog && (
-          <Link
-            href={`/blog/${featuredBlog.slug}`}
-            className="group grid grid-cols-1 lg:grid-cols-2 overflow-hidden border bg-card hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 mb-16 border-border/50"
-          >
+          <div className="relative mb-16">
+            <BlogAdminMenu blog={featuredBlog} variant="card" className="absolute top-3 right-3 z-30" />
+            <Link
+              href={`/blog/${featuredBlog.slug}`}
+              className="group grid grid-cols-1 lg:grid-cols-2 overflow-hidden border bg-card hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 border-border/50"
+            >
             {/* Left — Image */}
             <div className="relative aspect-video lg:aspect-auto lg:h-full overflow-hidden bg-muted w-full">
               {featuredBlog.thumbnail ? (
@@ -102,7 +105,8 @@ export default function BlogListingV1({
                 </span>
               </div>
             </div>
-          </Link>
+            </Link>
+          </div>
         )}
 
         {blogs.length === 0 ? (
@@ -114,11 +118,12 @@ export default function BlogListingV1({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {(currentPage === 1 && featuredBlog ? gridBlogs : blogs).map((blog: any) => (
-              <Link
-                key={blog._id}
-                href={`/blog/${blog.slug}`}
-                className="group flex flex-col bg-card border overflow-hidden hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 hover:-translate-y-2 border-border/50"
-              >
+              <div key={blog._id} className="relative h-full">
+                <BlogAdminMenu blog={blog} variant="card" className="absolute top-2.5 right-2.5 z-30" />
+                <Link
+                  href={`/blog/${blog.slug}`}
+                  className="group flex flex-col h-full bg-card border overflow-hidden hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 hover:-translate-y-2 border-border/50"
+                >
                 <div className="aspect-video overflow-hidden relative bg-muted">
                   {blog.thumbnail ? (
                     <Image
@@ -155,7 +160,8 @@ export default function BlogListingV1({
                     </span>
                   </div>
                 </div>
-              </Link>
+                </Link>
+              </div>
             ))}
           </div>
         )}
