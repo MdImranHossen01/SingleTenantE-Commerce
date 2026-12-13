@@ -206,7 +206,7 @@ export function ComboForm({ initialData, isEdit = false }: ComboFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 pb-12 max-w-5xl mx-auto">
+    <form onSubmit={handleSubmit} className="space-y-6 pb-12 w-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
