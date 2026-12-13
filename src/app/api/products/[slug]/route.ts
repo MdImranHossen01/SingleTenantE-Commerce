@@ -94,11 +94,13 @@ export async function PUT(
 
         // Deep coercion for batches
         if (key === 'batches' && Array.isArray(value)) {
-          value = value.map((b: any) => ({
-            batchNumber: b.batchNumber,
-            expiryDate: b.expiryDate ? new Date(b.expiryDate) : undefined,
-            stock: Number.isFinite(parseInt(b.stock, 10)) ? parseInt(b.stock, 10) : 0,
-          }));
+          value = value
+            .filter((b: any) => b && (String(b.batchNumber || '').trim() || b.expiryDate))
+            .map((b: any) => ({
+              batchNumber: String(b.batchNumber || '').trim() || 'DEFAULT',
+              expiryDate: b.expiryDate ? new Date(b.expiryDate) : undefined,
+              stock: Number.isFinite(parseInt(b.stock, 10)) ? parseInt(b.stock, 10) : 0,
+            }));
         }
 
         // Handle empty brand (clearing brand)

@@ -133,11 +133,13 @@ export async function POST(req: NextRequest) {
     }));
 
     // Coerce batch fields
-    const coercedBatches = (batches || []).map((b: any) => ({
-      batchNumber: b.batchNumber,
-      expiryDate: b.expiryDate ? new Date(b.expiryDate) : undefined,
-      stock: Number.isFinite(parseInt(b.stock, 10)) ? parseInt(b.stock, 10) : 0,
-    }));
+    const coercedBatches = (batches || [])
+      .filter((b: any) => b && (String(b.batchNumber || '').trim() || b.expiryDate))
+      .map((b: any) => ({
+        batchNumber: String(b.batchNumber || '').trim() || 'DEFAULT',
+        expiryDate: b.expiryDate ? new Date(b.expiryDate) : undefined,
+        stock: Number.isFinite(parseInt(b.stock, 10)) ? parseInt(b.stock, 10) : 0,
+      }));
 
     await connectToDatabase();
 

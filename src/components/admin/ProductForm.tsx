@@ -230,7 +230,10 @@ export function ProductForm({ initialData }: ProductFormProps) {
     isNewArrival: initialData?.isNewArrival ?? false,
     isFlashSale: initialData?.isFlashSale ?? false,
     brand: initialData?.brand?._id || initialData?.brand || '',
-    batchNumber: initialData?.batches?.[0]?.batchNumber || '',
+    batchNumber:
+      initialData?.batches?.[0]?.batchNumber && initialData.batches[0].batchNumber !== 'DEFAULT'
+        ? initialData.batches[0].batchNumber
+        : '',
     expiryDate: (() => {
       if (!initialData?.batches?.[0]?.expiryDate) return '';
       try {
@@ -483,9 +486,10 @@ export function ProductForm({ initialData }: ProductFormProps) {
       }
     }
 
-    const batches = values.batchNumber
+    const trimmedBatchNumber = values.batchNumber?.trim() || '';
+    const batches = (trimmedBatchNumber || values.expiryDate)
       ? [{
-        batchNumber: values.batchNumber,
+        batchNumber: trimmedBatchNumber || 'DEFAULT',
         expiryDate: values.expiryDate ? new Date(values.expiryDate) : undefined,
         stock: derivedStock,
       }]
