@@ -261,8 +261,13 @@ export default function CategoriesPage() {
                         value={field.value || "none"}
                       >
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder={t("categories.select_parent") as string} />
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder={t("categories.select_parent") as string}>
+                              {!field.value || field.value === "none"
+                                ? (t("categories.none_top_level") as string)
+                                : categories.find((c) => c._id === field.value)?.name ||
+                                  (t("categories.select_parent") as string)}
+                            </SelectValue>
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -280,25 +285,26 @@ export default function CategoriesPage() {
                     </FormItem>
                   )}
                 />
-                {!form.watch('parentCategory') || form.watch('parentCategory') === 'none' ? (
-                  <FormField
-                    control={form.control}
-                    name="image"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("categories.category_image")}</FormLabel>
-                        <FormControl>
-                          <ImageUpload 
-                            value={field.value} 
-                            onUpload={(url) => field.onChange(url)} 
-                            aspect="square"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ) : null}
+                <FormField
+                  control={form.control}
+                  name="image"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t("categories.category_image")}{' '}
+                        <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+                      </FormLabel>
+                      <FormControl>
+                        <ImageUpload 
+                          value={field.value} 
+                          onUpload={(url) => field.onChange(url)} 
+                          aspect="square"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <DialogFooter>
                   <Button type="submit" disabled={submitting}>
                     {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
