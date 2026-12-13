@@ -213,6 +213,7 @@ const translations = {
     "brands.slug_description": "Unique URL-friendly name.",
     "brands.slug_placeholder": "brand-slug",
     "sidebar.brands": "Brands",
+    "sidebar.combos": "Combo",
     "categories.update_details": "Update the category details.",
     "categories.create_details": "Create a new category to organize your products.",
     "categories.name_placeholder": "Category name",
@@ -1371,7 +1372,30 @@ const translations = {
     "store.dashboard.change_password_desc": "Ensure your account is secure.",
 
     "topbar.toggle_menu": "Toggle Menu",
-    "topbar.open_sidebar": "Open sidebar"
+    "topbar.open_sidebar": "Open sidebar",
+
+    "store.track_order.title": "Track Your Order",
+    "store.track_order.subtitle": "Enter your Order ID to see the real-time status of your shipment.",
+    "store.track_order.input_placeholder": "Enter Order ID (e.g. #ORD12345)",
+    "store.track_order.searching": "Searching...",
+    "store.track_order.track_now": "Track Now",
+    "store.track_order.order_id_label": "Order ID",
+    "store.track_order.placed": "Order Placed",
+    "store.track_order.confirmed": "Confirmed",
+    "store.track_order.processing": "Processing",
+    "store.track_order.released": "Released for Delivery",
+    "store.track_order.delivered": "Delivered",
+    "store.track_order.currently_here": "Currently Here",
+    "store.track_order.delivery_details": "Delivery Details",
+    "store.track_order.recipient_name": "Recipient Name",
+    "store.track_order.shipping_address": "Shipping Address",
+    "store.track_order.phone_number": "Phone Number",
+    "store.track_order.order_timeline": "Order Timeline",
+    "store.track_order.order_received": "Order Received",
+    "store.track_order.verification": "Verification & Confirmation",
+    "store.track_order.shipped_on_way": "Shipped & On the Way",
+    "store.track_order.not_found": "Order ID Not Found",
+    "store.track_order.not_found_desc": "We couldn't find any order with the ID you provided. Please double-check your receipt or email confirmation."
   },
   bn: {
     "store.home.testimonials.title_start": "আমাদের",
@@ -1654,6 +1678,7 @@ const translations = {
     "brands.slug_description": "ইউনিক URL-ফ্রেন্ডলি নাম।",
     "brands.slug_placeholder": "brand-slug",
     "sidebar.brands": "ব্র্যান্ডসমূহ",
+    "sidebar.combos": "কম্বো অফার",
     "categories.update_details": "ক্যাটাগরির বিস্তারিত তথ্য আপডেট করুন।",
     "categories.create_details": "আপনার প্রোডাক্ট গুছিয়ে রাখতে একটি নতুন ক্যাটাগরি তৈরি করুন।",
     "categories.name_placeholder": "ক্যাটাগরির নাম",
@@ -2736,7 +2761,30 @@ const translations = {
     "store.dashboard.change_password_desc": "আপনার অ্যাকাউন্ট সুরক্ষিত রাখুন।",
 
     "topbar.toggle_menu": "মেনু টগল করুন",
-    "topbar.open_sidebar": "সাইডবার খুলুন"
+    "topbar.open_sidebar": "সাইডবার খুলুন",
+
+    "store.track_order.title": "আপনার অর্ডার ট্র্যাক করুন",
+    "store.track_order.subtitle": "আপনার শিপমেন্টের লাইভ স্ট্যাটাস দেখতে অর্ডার আইডি দিন।",
+    "store.track_order.input_placeholder": "অর্ডার আইডি দিন (যেমন: #ORD12345)",
+    "store.track_order.searching": "খোঁজা হচ্ছে...",
+    "store.track_order.track_now": "ট্র্যাক করুন",
+    "store.track_order.order_id_label": "অর্ডার আইডি",
+    "store.track_order.placed": "অর্ডার প্লেসড",
+    "store.track_order.confirmed": "কনফার্মড",
+    "store.track_order.processing": "প্রসেসিং",
+    "store.track_order.released": "ডেলিভারির জন্য রিলিজড",
+    "store.track_order.delivered": "ডেলিভার্ড",
+    "store.track_order.currently_here": "বর্তমান অবস্থান",
+    "store.track_order.delivery_details": "ডেলিভারি তথ্য",
+    "store.track_order.recipient_name": "প্রাপকের নাম",
+    "store.track_order.shipping_address": "ডেলিভারি ঠিকানা",
+    "store.track_order.phone_number": "ফোন নম্বর",
+    "store.track_order.order_timeline": "অর্ডার টাইমলাইন",
+    "store.track_order.order_received": "অর্ডার গ্রহণ করা হয়েছে",
+    "store.track_order.verification": "ভেরিফিকেশন ও কনফার্মেশন",
+    "store.track_order.shipped_on_way": "শিপড ও ডেলিভারির পথে",
+    "store.track_order.not_found": "অর্ডার আইডি পাওয়া যায়নি",
+    "store.track_order.not_found_desc": "আপনার দেওয়া অর্ডার আইডির কোনো অর্ডার পাওয়া যায়নি। অনুগ্রহ করে অর্ডার আইডিটি পুনরায় যাচাই করুন।"
   }
 };
 

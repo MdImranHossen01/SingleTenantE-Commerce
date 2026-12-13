@@ -779,7 +779,7 @@ function OrdersContent() {
   }
 
   return (
-    <div className="flex-1 space-y-4 px-[1px] pt-[1px] pb-4 md:p-8 w-full max-w-full overflow-x-hidden">
+    <div className="flex-1 space-y-4 px-[1px] pt-[1px] pb-4 md:px-0 md:pt-0 md:pb-4 w-full max-w-full overflow-x-hidden">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between w-full sm:w-auto">
           <div className="flex-1 min-w-0">
@@ -1250,6 +1250,14 @@ function OrdersContent() {
                           ) : order.isRepeat ? (
                             <Badge className="bg-yellow-500 text-black hover:bg-yellow-600 border-none text-[9px] px-1 py-0 h-4">{t("orders.repeat")}</Badge>
                           ) : null}
+                          {order.isComboOrder && (
+                            <Badge
+                              className="bg-primary text-primary-foreground border-none text-[9px] px-1.5 py-0 h-4 font-bold"
+                              title={order.comboName || 'Combo Offer Order'}
+                            >
+                              Combo
+                            </Badge>
+                          )}
                         </div>
 
                         <div className="flex flex-col text-[11px] text-slate-700 dark:text-zinc-300 mt-1 space-y-0.5">
@@ -1303,27 +1311,100 @@ function OrdersContent() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-wrap gap-1 max-w-[200px]">
-                          {order.items?.map((item: any, idx: number) => (
-                            <Badge key={idx} variant="outline" className="text-[9px] px-1 py-0 font-normal truncate max-w-[180px]">
-                              {item.quantity}× {item.name}
-                              {(item.color || item.size) && (
-                                <span className="text-muted-foreground ml-1">
-                                  ({[item.color, item.size].filter(Boolean).join('/')})
-                                </span>
-                              )}
-                            </Badge>
-                          ))}
+                      <div className="flex flex-col gap-2 min-w-[230px] max-w-[320px]">
+                        <div className="divide-y divide-border/50">
+                          {order.items?.map((item: any, idx: number) => {
+                            const variantText = [item.color, item.size].filter(Boolean).join(' / ');
+                            return (
+                              <div
+                                key={idx}
+                                className={`flex items-start gap-2.5 ${idx > 0 ? 'pt-2 mt-2' : ''}`}
+                              >
+                                <div className="h-12 w-12 rounded-md border border-border bg-muted/40 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {item.image ? (
+                                    <img
+                                      src={item.image}
+                                      alt={item.name || 'Product'}
+                                      className="h-full w-full object-cover"
+                                      loading="lazy"
+                                    />
+                                  ) : (
+                                    <Package className="h-5 w-5 text-muted-foreground" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                                  <span
+                                    className="text-xs font-semibold text-foreground leading-snug line-clamp-2"
+                                    title={item.name}
+                                  >
+                                    {item.name}
+                                  </span>
+                                  {variantText && (
+                                    <span className="text-[11px] text-muted-foreground leading-tight">
+                                      {variantText}
+                                    </span>
+                                  )}
+                                  <span className="text-[11px] font-semibold text-foreground/80 leading-tight">
+                                    QTY : {item.quantity}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                         {order.internalNote && (
-                          <div className="mt-1 text-[10px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded border border-yellow-200/50 font-medium whitespace-pre-line max-w-[200px]" title={order.internalNote}>
+                          <div className="mt-1 text-[10px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded border border-yellow-200/50 font-medium whitespace-pre-line max-w-[300px]" title={order.internalNote}>
                             {t("orders.note")} {order.internalNote}
                           </div>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="font-bold">৳{Math.round(order.totalAmount ?? 0)}</TableCell>
+                    <TableCell>
+                      {(() => {
+                        const subtotal = (order.items || []).reduce(
+                          (sum: number, item: any) =>
+                            sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+                          0
+                        );
+                        const deliveryCharge = Number(order.deliveryCharge) || 0;
+                        const totalAmount = Number(order.totalAmount) || 0;
+                        const explicitDiscount =
+                          (Number(order.couponDiscountAmount) || 0) +
+                          (Number(order.walletAmountUsed) || 0) +
+                          (Number(order.comboDiscountAmount) || 0);
+                        const totalDiscount = Math.max(
+                          0,
+                          explicitDiscount,
+                          Math.round(subtotal + deliveryCharge - totalAmount)
+                        );
+                        return (
+                          <div className="min-w-[145px] space-y-0.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-3 text-muted-foreground">
+                              <span>Price</span>
+                              <span className="font-medium text-foreground">
+                                ৳{Math.round(subtotal).toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 text-muted-foreground">
+                              <span>Discount</span>
+                              <span className={totalDiscount > 0 ? 'font-medium text-primary' : 'text-muted-foreground'}>
+                                {totalDiscount > 0 ? `-৳${Math.round(totalDiscount).toLocaleString()}` : '৳0'}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 text-muted-foreground">
+                              <span>Delivery</span>
+                              <span className="font-medium text-foreground">
+                                ৳{Math.round(deliveryCharge).toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-1 mt-1 text-xs font-bold text-foreground">
+                              <span>Total</span>
+                              <span>৳{Math.round(totalAmount).toLocaleString()}</span>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-col gap-1">
                         <Badge
@@ -1469,204 +1550,298 @@ function OrdersContent() {
         </div>
 
         {/* Mobile View */}
-        <div className="block md:hidden divide-y">
+        <div className="block md:hidden space-y-2.5 p-1.5 bg-muted/20">
           {filteredOrders.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground text-xs">
+            <div className="p-8 text-center text-muted-foreground text-xs bg-card rounded-xl border border-border">
               {t("orders.no_orders_found")}
             </div>
           ) : (
             filteredOrders.map((order) => (
                <div
                  key={order._id}
-                 className={`p-4 sm:p-5 transition-colors ${selectedIds.includes(order._id) ? 'bg-muted/50' : 'bg-background'
+                 className={`rounded-xl border border-border shadow-xs overflow-hidden transition-colors ${selectedIds.includes(order._id) ? 'bg-primary/5 border-primary/40' : 'bg-card'
                    }`}
                >
-                 {/* Header: Checkbox, Order ID, Status, and Actions dropdown */}
-                 <div className="flex items-center justify-between mb-3">
-                   <div className="flex items-center gap-2">
+                 {/* Top Bar: Checkbox, Order ID, Date + Status & Payment Badges */}
+                 <div className="flex items-center justify-between gap-2 px-3 py-2 bg-muted/35 border-b border-border/60">
+                   <div className="flex items-center gap-2 min-w-0">
                      <Checkbox
                        checked={selectedIds.includes(order._id)}
                        onCheckedChange={() => toggleSelect(order._id)}
                        id={`check-${order._id}`}
-                       className="h-5 w-5"
+                       className="h-4 w-4 shrink-0"
                      />
-                     <button
-                       type="button"
-                       className="cursor-pointer hover:opacity-80 transition-opacity text-left"
-                       onClick={() => openDetails(order._id)}
-                     >
-                       <span className={`text-sm md:text-xs font-bold hover:underline ${order.isDuplicate ? 'text-red-500 font-extrabold' : order.isRepeat ? 'text-yellow-600 font-extrabold' : 'text-primary'}`}>
-                         #{order._id.slice(-8).toUpperCase()}
-                       </span>
-                     </button>
-                     {order.isDuplicate ? (
-                       <Badge className="bg-red-500 text-white hover:bg-red-600 border-none text-[10px] px-1.5 py-0.5 h-4.5">{t("orders.duplicate")}</Badge>
-                     ) : order.isRepeat ? (
-                       <Badge className="bg-yellow-500 text-black hover:bg-yellow-600 border-none text-[10px] px-1.5 py-0.5 h-4.5">{t("orders.repeat")}</Badge>
-                     ) : null}
-                   </div>
-                   <div className="flex flex-col items-end gap-1">
-                     {getStatusBadge(order.status)}
-                     {(order as any).purchaseEventSent && (
-                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                         <CheckCircle className="h-3 w-3" />
-                         FB Purchase Sent
-                       </span>
-                     )}
-                   </div>
-                 </div>
-
-                 {/* Details */}
-                 <div className="space-y-2.5 text-sm md:text-xs">
-                   {/* Name and Price */}
-                   <div className="flex flex-col gap-1">
-                     <div className="font-semibold text-slate-900 dark:text-white text-base md:text-sm flex items-center justify-between">
-                       <span>{order.shippingAddress?.fullName || order.user?.name || t("orders.guest_user")}</span>
-                       <span className="font-bold text-slate-900 dark:text-white text-lg md:text-base">৳{Math.round(order.totalAmount ?? 0)}</span>
-                     </div>
-
-                     {/* Contact details */}
-                     <div className="flex items-center flex-wrap gap-2 mt-0.5">
-                       <span
-                         onClick={() => order.shippingAddress?.phone && setSearchTerm(order.shippingAddress.phone)}
-                         className="text-muted-foreground hover:text-primary cursor-pointer hover:underline font-medium text-sm md:text-[11px]"
-                       >
-                         {order.shippingAddress?.phone || t("orders.no_phone")}
-                       </span>
-                       {order.shippingAddress?.phone && (
-                         <div className="flex items-center gap-1.5">
-                           <a
-                             href={getWhatsAppLink(order.shippingAddress.phone)}
-                             target="_blank"
-                             rel="noopener noreferrer"
-                             className="text-green-600 p-1 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded"
-                             title="Chat on WhatsApp"
+                     <div className="min-w-0">
+                       <div className="flex items-center gap-1.5 flex-wrap">
+                         <button
+                           type="button"
+                           className="cursor-pointer hover:opacity-80 transition-opacity text-left"
+                           onClick={() => openDetails(order._id)}
+                         >
+                           <span className={`text-xs font-extrabold tracking-tight hover:underline ${order.isDuplicate ? 'text-destructive' : order.isRepeat ? 'text-amber-600' : 'text-primary'}`}>
+                             #{order._id.slice(-8).toUpperCase()}
+                           </span>
+                         </button>
+                         {order.isDuplicate ? (
+                           <Badge className="bg-destructive text-destructive-foreground border-none text-[9px] px-1.5 py-0 h-4">{t("orders.duplicate")}</Badge>
+                         ) : order.isRepeat ? (
+                           <Badge className="bg-amber-500 text-black border-none text-[9px] px-1.5 py-0 h-4">{t("orders.repeat")}</Badge>
+                         ) : null}
+                         {order.isComboOrder && (
+                           <Badge
+                             className="bg-primary text-primary-foreground border-none text-[9px] px-1.5 py-0 h-4 font-bold"
+                             title={order.comboName || 'Combo Offer Order'}
                            >
-                             <WhatsAppIcon className="h-4.5 w-4.5" />
-                           </a>
-                           <button
-                             type="button"
-                             onClick={async () => {
-                               try {
-                                 await navigator.clipboard.writeText(order.shippingAddress.phone);
-                                 toast.success('Phone number copied!');
-                               } catch (err) {
-                                 toast.error('Failed to copy phone number.');
-                               }
-                             }}
-                             className="text-muted-foreground p-1 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded"
-                             title="Copy Phone"
-                           >
-                             <Copy className="h-4 w-4" />
-                           </button>
-                         </div>
-                       )}
-                       {order.shippingAddress?.phone && (
-                         <FraudCheckBadge phone={order.shippingAddress.phone} />
-                       )}
+                             Combo
+                           </Badge>
+                         )}
+                       </div>
+                       <p className="text-[10px] text-muted-foreground leading-tight">
+                         {order.createdAt ? format(new Date(order.createdAt), 'MMM dd, p') : 'N/A'}
+                       </p>
                      </div>
-                     {order.user?.email && (
-                       <span className="text-muted-foreground text-xs md:text-[10px] truncate max-w-[200px]">{order.user.email}</span>
-                     )}
-                     <span className="text-xs md:text-[9px] text-muted-foreground uppercase mt-0.5">
-                       {order.createdAt ? format(new Date(order.createdAt), 'MMM dd, yyyy p') : 'N/A'}
-                     </span>
                    </div>
-
-                   {/* Payment Details */}
-                   <div className="flex flex-wrap items-center gap-2 py-0.5">
+                   <div className="flex items-center gap-1.5 shrink-0">
                      <Badge
                        variant="outline"
-                       className={`text-xs md:text-[9px] ${order.paymentStatus === 'Paid' ? 'bg-green-100 text-green-700 border-none font-bold' : 'bg-yellow-100 text-yellow-700 border-none font-bold'}`}
+                       className={`text-[10px] px-2 py-0.5 border-none font-bold ${order.paymentStatus === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}
                      >
                        {order.paymentStatus}
                      </Badge>
-                     {(order.isCreditOrder || order.paymentMethod === 'Credit') && (
-                       <div className={`flex flex-row items-center gap-1 px-2 py-0.5 rounded border ${order.paymentStatus === 'Paid' ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/20' : 'bg-red-500/10 dark:bg-red-500/20 border-red-500/20'}`}>
-                         <span className={`font-extrabold text-xs md:text-[9px] uppercase tracking-wider ${order.paymentStatus === 'Paid' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                           {order.paymentStatus === 'Paid' ? t("orders.credit_paid") : t("orders.credit_due")}
-                         </span>
-                         {order.expectedPaymentDate && (
-                           <span className={`text-xs md:text-[9px] font-semibold border-l pl-1.5 ml-0.5 ${order.paymentStatus === 'Paid' ? 'text-green-700 dark:text-green-300 border-green-500/30' : 'text-red-700 dark:text-red-300 border-red-500/30'}`}>
-                             {t("orders.due_date")} {format(new Date(order.expectedPaymentDate), 'MMM dd, yyyy')}
-                           </span>
+                     {getStatusBadge(order.status)}
+                   </div>
+                 </div>
+
+                 {/* Card Body */}
+                 <div className="px-3 py-2.5 space-y-2.5">
+                   {/* Customer Name & Total */}
+                   <div className="flex items-start justify-between gap-2">
+                     <div className="min-w-0">
+                       <div className="font-bold text-foreground text-sm leading-tight truncate">
+                         {order.shippingAddress?.fullName || order.user?.name || t("orders.guest_user")}
+                       </div>
+                       <div className="flex items-center flex-wrap gap-1.5 mt-1">
+                         {order.shippingAddress?.phone ? (
+                           <>
+                             <a
+                               href={`tel:${order.shippingAddress.phone}`}
+                               onClick={() => {
+                                 navigator.clipboard?.writeText(order.shippingAddress.phone).catch(() => {});
+                                 toast.success('Phone number copied!');
+                               }}
+                               className="text-xs font-semibold text-muted-foreground hover:text-primary hover:underline"
+                             >
+                               {order.shippingAddress.phone}
+                             </a>
+                             <a
+                               href={getWhatsAppLink(order.shippingAddress.phone)}
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               className="text-green-600 p-1 hover:bg-muted rounded-md"
+                               title="Chat on WhatsApp"
+                             >
+                               <WhatsAppIcon className="h-4 w-4" />
+                             </a>
+                             <button
+                               type="button"
+                               onClick={async () => {
+                                 try {
+                                   await navigator.clipboard.writeText(order.shippingAddress.phone);
+                                   toast.success('Phone number copied!');
+                                 } catch {
+                                   toast.error('Failed to copy phone number.');
+                                 }
+                               }}
+                               className="text-muted-foreground p-1 hover:bg-muted rounded-md"
+                               title="Copy Phone"
+                             >
+                               <Copy className="h-3.5 w-3.5" />
+                             </button>
+                             <FraudCheckBadge phone={order.shippingAddress.phone} />
+                           </>
+                         ) : (
+                           <span className="text-xs text-muted-foreground">{t("orders.no_phone")}</span>
                          )}
                        </div>
-                     )}
-                     {order.paymentMethod === 'Manual' && order.manualPaymentDetails && (
-                       <span className="text-xs md:text-[9px] text-muted-foreground font-mono bg-slate-50 dark:bg-zinc-900 px-2 py-0.5 rounded border">
-                         {order.manualPaymentDetails.methodName}
-                         {order.manualPaymentDetails.senderNumber ? ` (${order.manualPaymentDetails.senderNumber})` : ''}
-                       </span>
-                     )}
+                     </div>
+                     <div className="text-right shrink-0">
+                       <div className="font-black text-foreground text-base leading-tight">
+                         ৳{Math.round(order.totalAmount ?? 0).toLocaleString()}
+                       </div>
+                       {(order as any).purchaseEventSent && (
+                         <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                           <CheckCircle className="h-2.5 w-2.5" />
+                           FB Sent
+                         </span>
+                       )}
+                     </div>
                    </div>
 
-                   {/* Items list */}
-                   <div className="flex flex-wrap gap-1.5 pt-0.5">
-                     {order.items?.map((item: any, idx: number) => (
-                       <Badge key={idx} variant="outline" className="text-xs md:text-[8px] px-2 py-0.5 font-normal truncate max-w-[240px]">
-                         {item.quantity}× {item.name}
-                         {(item.color || item.size) && (
-                           <span className="text-muted-foreground ml-0.5">
-                             ({[item.color, item.size].filter(Boolean).join('/')})
+                   {/* Credit / Manual Payment Meta */}
+                   {((order.isCreditOrder || order.paymentMethod === 'Credit') || (order.paymentMethod === 'Manual' && order.manualPaymentDetails)) && (
+                     <div className="flex flex-wrap items-center gap-1.5">
+                       {(order.isCreditOrder || order.paymentMethod === 'Credit') && (
+                         <div className={`flex flex-row items-center gap-1 px-2 py-0.5 rounded border ${order.paymentStatus === 'Paid' ? 'bg-green-500/10 border-green-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
+                           <span className={`font-extrabold text-[10px] uppercase tracking-wider ${order.paymentStatus === 'Paid' ? 'text-green-600' : 'text-red-600'}`}>
+                             {order.paymentStatus === 'Paid' ? t("orders.credit_paid") : t("orders.credit_due")}
                            </span>
-                         )}
-                       </Badge>
-                     ))}
-                   </div>
-
-                   {order.internalNote && (
-                     <div className="text-xs md:text-[9px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-2 py-1 rounded border border-yellow-200/50 font-medium whitespace-pre-line">
-                       {t("orders.note")} {order.internalNote}
+                           {order.expectedPaymentDate && (
+                             <span className={`text-[10px] font-semibold border-l pl-1.5 ml-0.5 ${order.paymentStatus === 'Paid' ? 'text-green-700 border-green-500/30' : 'text-red-700 border-red-500/30'}`}>
+                               {t("orders.due_date")} {format(new Date(order.expectedPaymentDate), 'MMM dd, yyyy')}
+                             </span>
+                           )}
+                         </div>
+                       )}
+                       {order.paymentMethod === 'Manual' && order.manualPaymentDetails && (
+                         <span className="text-[10px] text-muted-foreground font-mono bg-muted px-2 py-0.5 rounded border border-border">
+                           {order.manualPaymentDetails.methodName}
+                           {order.manualPaymentDetails.senderNumber ? ` (${order.manualPaymentDetails.senderNumber})` : ''}
+                         </span>
+                       )}
                      </div>
                    )}
 
-                   {/* Footer actions */}
-                   <div className="flex items-center justify-between pt-2.5 border-t mt-2">
-                     <div className="flex items-center gap-1.5">
-                       {order.paymentMethod === 'Manual' && order.paymentStatus === 'Pending' && order.status !== 'Cancelled' && (
-                         <>
-                           <Button
-                             variant="outline"
-                             size="sm"
-                             className="h-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 text-xs px-3 py-1"
-                             onClick={() => {
-                               Swal.fire({
-                                 title: 'Approve Payment?',
-                                 text: `Are you sure you want to approve manual payment for order #${order._id.slice(-8).toUpperCase()}? This will mark the order as Confirmed & Paid.`,
-                                 icon: 'question',
-                                 showCancelButton: true,
-                                 confirmButtonColor: '#00D1B2',
-                                 confirmButtonText: 'Yes, Approve!'
-                               }).then((result) => {
-                                 if (result.isConfirmed) {
-                                   updateStatus(order._id, 'Confirmed', { paymentStatus: 'Paid' });
-                                 }
-                               });
-                             }}
-                           >
-                             {t("orders.approve")}
-                           </Button>
-                           <Button
-                             variant="outline"
-                             size="sm"
-                             className="h-8 text-destructive hover:text-red-700 hover:bg-red-50 text-xs px-3 py-1"
-                             onClick={() => handleCancelOrder(order._id)}
-                           >
-                             {t("orders.cancel")}
-                           </Button>
-                         </>
-                       )}
-                     </div>
+                   {/* Smart Items Box */}
+                   <div className="rounded-lg bg-muted/30 border border-border/60 p-2 divide-y divide-border/50">
+                     {order.items?.map((item: any, idx: number) => {
+                       const variantText = [item.color, item.size].filter(Boolean).join(' / ');
+                       return (
+                         <div
+                           key={idx}
+                           className={`flex items-start gap-2.5 ${idx > 0 ? 'pt-2 mt-2' : ''}`}
+                         >
+                           <div className="h-12 w-12 rounded-md border border-border bg-background overflow-hidden shrink-0 flex items-center justify-center">
+                             {item.image ? (
+                               <img
+                                 src={item.image}
+                                 alt={item.name || 'Product'}
+                                 className="h-full w-full object-cover"
+                                 loading="lazy"
+                               />
+                             ) : (
+                               <Package className="h-5 w-5 text-muted-foreground" />
+                             )}
+                           </div>
+                           <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                             <span className="text-xs font-semibold text-foreground leading-snug line-clamp-2">
+                               {item.name}
+                             </span>
+                             {variantText && (
+                               <span className="text-[11px] text-muted-foreground leading-tight">
+                                 {variantText}
+                               </span>
+                             )}
+                             <div className="flex items-center justify-between gap-2 pt-0.5">
+                               <span className="text-[11px] font-semibold text-foreground/80 leading-tight">
+                                 QTY : {item.quantity}
+                               </span>
+                               {item.price != null && (
+                                 <span className="text-[11px] font-bold text-muted-foreground">
+                                   ৳{Math.round(Number(item.price) * Number(item.quantity || 1)).toLocaleString()}
+                                 </span>
+                               )}
+                             </div>
+                           </div>
+                         </div>
+                       );
+                     })}
+                   </div>
 
-                     <div className="flex items-center gap-1.5 ml-auto">
-                       <Button variant="outline" size="sm" className="h-8 text-primary text-xs px-3 py-1 flex items-center gap-1" onClick={() => openDetails(order._id)}>
-                         <Eye className="h-3.5 w-3.5" /> {t("orders.view")}
-                       </Button>
+                   {/* Price Summary */}
+                   {(() => {
+                     const subtotal = (order.items || []).reduce(
+                       (sum: number, item: any) =>
+                         sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+                       0
+                     );
+                     const deliveryCharge = Number(order.deliveryCharge) || 0;
+                     const totalAmount = Number(order.totalAmount) || 0;
+                     const explicitDiscount =
+                       (Number(order.couponDiscountAmount) || 0) +
+                       (Number(order.walletAmountUsed) || 0) +
+                       (Number(order.comboDiscountAmount) || 0);
+                     const totalDiscount = Math.max(
+                       0,
+                       explicitDiscount,
+                       Math.round(subtotal + deliveryCharge - totalAmount)
+                     );
+                     return (
+                       <div className="rounded-lg bg-muted/20 border border-border/50 px-2.5 py-2 space-y-1 text-[11px]">
+                         <div className="flex items-center justify-between text-muted-foreground">
+                           <span>Total Price</span>
+                           <span className="font-medium text-foreground">৳{Math.round(subtotal).toLocaleString()}</span>
+                         </div>
+                         <div className="flex items-center justify-between text-muted-foreground">
+                           <span>Total Discount</span>
+                           <span className={totalDiscount > 0 ? 'font-medium text-primary' : 'text-muted-foreground'}>
+                             {totalDiscount > 0 ? `-৳${Math.round(totalDiscount).toLocaleString()}` : '৳0'}
+                           </span>
+                         </div>
+                         <div className="flex items-center justify-between text-muted-foreground">
+                           <span>Delivery Charge</span>
+                           <span className="font-medium text-foreground">৳{Math.round(deliveryCharge).toLocaleString()}</span>
+                         </div>
+                         <div className="flex items-center justify-between border-t border-border/60 pt-1 text-xs font-bold text-foreground">
+                           <span>Total</span>
+                           <span>৳{Math.round(totalAmount).toLocaleString()}</span>
+                         </div>
+                       </div>
+                     );
+                   })()}
+
+                   {order.internalNote && (
+                     <div className="text-[11px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-2 py-1 rounded-md border border-yellow-200/50 font-medium whitespace-pre-line">
+                       {t("orders.note")} {order.internalNote}
+                     </div>
+                   )}
+                 </div>
+
+                 {/* Slim Footer Actions */}
+                 <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-t border-border/60">
+                   <div className="flex items-center gap-1.5">
+                     {order.paymentMethod === 'Manual' && order.paymentStatus === 'Pending' && order.status !== 'Cancelled' && (
+                       <>
+                         <Button
+                           variant="outline"
+                           size="sm"
+                           className="h-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 text-xs px-2.5"
+                           onClick={() => {
+                             Swal.fire({
+                               title: 'Approve Payment?',
+                               text: `Are you sure you want to approve manual payment for order #${order._id.slice(-8).toUpperCase()}? This will mark the order as Confirmed & Paid.`,
+                               icon: 'question',
+                               showCancelButton: true,
+                               confirmButtonColor: '#00D1B2',
+                               confirmButtonText: 'Yes, Approve!'
+                             }).then((result) => {
+                               if (result.isConfirmed) {
+                                 updateStatus(order._id, 'Confirmed', { paymentStatus: 'Paid' });
+                               }
+                             });
+                           }}
+                         >
+                           {t("orders.approve")}
+                         </Button>
+                         <Button
+                           variant="outline"
+                           size="sm"
+                           className="h-7 text-destructive hover:text-red-700 hover:bg-red-50 text-xs px-2.5"
+                           onClick={() => handleCancelOrder(order._id)}
+                         >
+                           {t("orders.cancel")}
+                         </Button>
+                       </>
+                     )}
+                   </div>
+
+                   <div className="flex items-center gap-1.5 ml-auto">
+                     <Button variant="outline" size="sm" className="h-7 text-primary text-xs px-2.5 flex items-center gap-1 bg-background" onClick={() => openDetails(order._id)}>
+                       <Eye className="h-3.5 w-3.5" /> {t("orders.view")}
+                     </Button>
 
                        <DropdownMenu>
                          <DropdownMenuTrigger asChild>
-                           <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                           <Button variant="outline" size="sm" className="h-7 w-7 p-0 bg-background">
                              <MoreHorizontal className="h-4 w-4" />
                            </Button>
                          </DropdownMenuTrigger>
@@ -1714,8 +1889,7 @@ function OrdersContent() {
                      </div>
                    </div>
                  </div>
-               </div>
-             ))
+               ))
           )}
         </div>
         {totalPages > 1 && (

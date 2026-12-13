@@ -6,6 +6,7 @@ import { Metadata } from 'next';
 import { generateProductSchema, generateBreadcrumbSchema } from '@/lib/seo';
 import { ProductDetailsSelector } from '@/components/templates/ServerRegistry';
 import { ProductCard } from '@/components/storefront/ProductCard';
+import { ProductFloatingCTA } from '@/components/storefront/ProductFloatingCTA';
 import { ViewTracker } from '@/components/common/ViewTracker';
 import { getCachedProductBySlug, getCachedProducts, getCachedSettings } from '@/lib/data-fetching';
 import { notFound } from 'next/navigation';
@@ -142,6 +143,8 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
         <ViewTracker id={product._id.toString()} type="product" />
         {/* Dynamic Product Detail Template Selector */}
         <ProductDetailsSelector style={settings?.uiTemplates?.productDetail || 'v1'} product={product} />
+        {/* Scroll-triggered Floating Buy Now & WhatsApp CTA */}
+        <ProductFloatingCTA product={product} />
       </div>
 
       {Array.isArray(related) && related.length > 0 && (

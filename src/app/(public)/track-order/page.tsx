@@ -129,10 +129,10 @@ function TrackOrderContent() {
                         <CardContent className="p-8 space-y-12">
                             {/* Progress Tracker */}
                             <div className="relative">
-                                <div className="absolute top-1/2 left-0 w-full h-1 bg-muted -translate-y-1/2 hidden md:block" />
+                                <div className="absolute top-7 left-[10%] right-[10%] h-1 bg-muted -translate-y-1/2 hidden md:block" />
                                 <div 
-                                    className="absolute top-1/2 left-0 h-1 bg-primary -translate-y-1/2 transition-all duration-1000 hidden md:block" 
-                                    style={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }}
+                                    className="absolute top-7 left-[10%] h-1 bg-primary -translate-y-1/2 transition-all duration-1000 hidden md:block" 
+                                    style={{ width: `${(Math.max(0, currentStep) / (steps.length - 1)) * 80}%` }}
                                 />
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-5 gap-8 relative">

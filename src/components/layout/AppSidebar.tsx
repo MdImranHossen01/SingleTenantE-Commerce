@@ -102,6 +102,11 @@ const data = {
           tKey: "sidebar.brands",
           url: "/admin/brands",
         },
+        {
+          title: "Combo",
+          tKey: "sidebar.combos",
+          url: "/admin/combos",
+        },
       ],
     },
     {

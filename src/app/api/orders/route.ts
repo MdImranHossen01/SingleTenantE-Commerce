@@ -7,6 +7,8 @@ import User from '@/models/User';
 import GlobalSettings from '@/models/GlobalSettings';
 import WalletTransaction from '@/models/WalletTransaction';
 import Coupon from '@/models/Coupon';
+import ComboOffer from '@/models/ComboOffer';
+import { computeComboDeliveryCharge } from '@/lib/combo-utils';
 import { auth } from '@/auth';
 import { normalizePhoneNumber } from '@/lib/utils';
 
@@ -68,6 +70,7 @@ const orderSchema = z.object({
   isCreditOrder: z.boolean().nullish().default(false),
   expectedPaymentDate: z.string().nullish(),
   eventSourceUrl: z.string().nullish(),
+  comboId: z.string().regex(/^[0-9a-fA-F]{24}$/).nullish(),
 });
 
 export async function POST(req: NextRequest) {
@@ -87,7 +90,7 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate, eventSourceUrl } = validation.data;
+    const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate, eventSourceUrl, comboId } = validation.data;
     const clientProvidedDeliveryCharge = validation.data.deliveryCharge;
 
     // Capture Meta attribution identifiers at checkout so server-side Purchase CAPI fires accurately when admin confirms
@@ -200,7 +203,34 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Validate Combo Offer if comboId is provided
+    let activeCombo: any = null;
+    if (comboId) {
+      activeCombo = await ComboOffer.findOne({ _id: comboId, isActive: true }).session(session);
+      if (!activeCombo) {
+        if (session) await session.abortTransaction();
+        return NextResponse.json({ message: 'This combo offer is no longer active.' }, { status: 400 });
+      }
+      const totalRequestedQty = items.reduce((sum, it) => sum + it.quantity, 0);
+      if (totalRequestedQty !== activeCombo.requiredQuantity) {
+        if (session) await session.abortTransaction();
+        return NextResponse.json({
+          message: `Combo offer requires exactly ${activeCombo.requiredQuantity} items (received ${totalRequestedQty}).`
+        }, { status: 400 });
+      }
+      const allowedProductIds = new Set((activeCombo.products || []).map((id: any) => String(id)));
+      for (const it of items) {
+        if (!allowedProductIds.has(String(it.product))) {
+          if (session) await session.abortTransaction();
+          return NextResponse.json({
+            message: `Product "${it.name}" is not part of this combo offer.`
+          }, { status: 400 });
+        }
+      }
+    }
+
     let serverComputedTotal = 0;
+    let comboDiscountAmount = 0;
     const validatedItems: IOrderItem[] = [];
 
     try {
@@ -377,6 +407,13 @@ export async function POST(req: NextRequest) {
       throw err;
     }
 
+    // Apply Combo Offer fixed pricing if this is a combo order
+    if (activeCombo) {
+      const regularTotal = serverComputedTotal;
+      serverComputedTotal = Math.max(0, Number(activeCombo.comboPrice) || 0);
+      comboDiscountAmount = Math.max(0, Math.round(regularTotal - serverComputedTotal));
+    }
+
     // 3. Calculate Delivery Charge
     const city = shippingAddress.city.toLowerCase();
     const state = shippingAddress.state.toLowerCase();
@@ -386,13 +423,19 @@ export async function POST(req: NextRequest) {
       (city.includes('dhaka') || state.includes('dhaka') || division.includes('dhaka')) &&
       !city.includes('outside'); // Explicitly exclude "Outside Dhaka"
 
-    const freeDeliveryThreshold = settings?.freeDeliveryThreshold || 0;
-    const isFreeDelivery = freeDeliveryThreshold > 0 && serverComputedTotal >= freeDeliveryThreshold;
+    let serverComputedDeliveryCharge = 0;
+    if (activeCombo) {
+      // Strictly use Combo Offer delivery rules; ignore system delivery rates
+      serverComputedDeliveryCharge = computeComboDeliveryCharge(activeCombo, isDhaka);
+    } else {
+      const freeDeliveryThreshold = settings?.freeDeliveryThreshold || 0;
+      const isFreeDelivery = freeDeliveryThreshold > 0 && serverComputedTotal >= freeDeliveryThreshold;
 
-    const chargeInsideDhaka = settings?.deliveryChargeInsideDhaka ?? 60;
-    const chargeOutsideDhaka = settings?.deliveryChargeOutsideDhaka ?? 120;
+      const chargeInsideDhaka = settings?.deliveryChargeInsideDhaka ?? 60;
+      const chargeOutsideDhaka = settings?.deliveryChargeOutsideDhaka ?? 120;
 
-    const serverComputedDeliveryCharge = isFreeDelivery ? 0 : (isDhaka ? chargeInsideDhaka : chargeOutsideDhaka);
+      serverComputedDeliveryCharge = isFreeDelivery ? 0 : (isDhaka ? chargeInsideDhaka : chargeOutsideDhaka);
+    }
 
     // 4. Verify Delivery Charge (if provided by client)
     if (clientProvidedDeliveryCharge !== undefined && clientProvidedDeliveryCharge !== null && clientProvidedDeliveryCharge !== serverComputedDeliveryCharge) {
@@ -502,6 +545,10 @@ export async function POST(req: NextRequest) {
           walletAmountUsed,
           couponCode: couponDiscountAmount > 0 ? couponCode?.toUpperCase() : undefined,
           couponDiscountAmount,
+          isComboOrder: Boolean(activeCombo),
+          comboOfferId: activeCombo ? activeCombo._id : undefined,
+          comboName: activeCombo ? activeCombo.name : undefined,
+          comboDiscountAmount,
           earnedRewardAmount,
           shippingAddress,
           paymentMethod,
@@ -558,12 +605,40 @@ export async function POST(req: NextRequest) {
         .filter(Boolean);
 
       if (outOfStockSlugs.length > 0) {
-        const { revalidatePath } = await import('next/cache');
-        const { purgeOutOfStockProductUrls } = await import('@/lib/cloudflareCache');
+        const { revalidatePath, revalidateTag } = await import('next/cache');
+        const { purgeOutOfStockProductUrls, purgePathsForOrigins, getMotherOrigins } = await import('@/lib/cloudflareCache');
         for (const slug of outOfStockSlugs) {
           revalidatePath(`/product/${slug}`);
         }
         await purgeOutOfStockProductUrls(outOfStockSlugs);
+
+        // Surgically revalidate & purge ONLY combos containing newly out-of-stock products
+        const outOfStockIds = checkedProducts
+          .filter((p: any) => {
+            const hasVariants = Array.isArray(p.variants) && p.variants.length > 0;
+            return hasVariants
+              ? p.variants.every((v: any) => (v.stock ?? 0) <= 0)
+              : (p.stock ?? 0) <= 0;
+          })
+          .map((p: any) => p._id);
+
+        if (outOfStockIds.length > 0) {
+          const affectedCombos = await ComboOffer.find({
+            products: { $in: outOfStockIds },
+            isActive: true,
+          })
+            .select('slug')
+            .lean();
+
+          if (affectedCombos.length > 0) {
+            revalidateTag('combos', 'max');
+            const comboPaths = Array.from(
+              new Set(['/', '/combo-offer', ...affectedCombos.map((cb: any) => `/combo/${cb.slug}`)])
+            );
+            for (const cp of comboPaths) revalidatePath(cp, 'page');
+            await purgePathsForOrigins(getMotherOrigins(), comboPaths).catch(() => {});
+          }
+        }
       }
     } catch (e) {
       console.error('Failed to purge out-of-stock product cache:', e);

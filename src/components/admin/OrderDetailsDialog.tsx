@@ -298,8 +298,13 @@ export default function OrderDetailsDialog({
       <DialogContent className="w-full sm:max-w-[700px] max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pr-6">
-            <DialogTitle className="text-xl font-bold">
-              {isEditing ? 'Edit Order Details' : 'Order Details'}
+            <DialogTitle className="text-xl font-bold flex items-center gap-2 flex-wrap">
+              <span>{isEditing ? 'Edit Order Details' : 'Order Details'}</span>
+              {order?.isComboOrder && (
+                <Badge className="bg-primary text-primary-foreground text-xs font-bold">
+                  Combo Offer{order.comboName ? `: ${order.comboName}` : ''}
+                </Badge>
+              )}
             </DialogTitle>
             {order && (
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -1124,10 +1129,75 @@ export default function OrderDetailsDialog({
                   ))}
                 </div>
 
-                <div className="pt-4 border-t flex justify-between items-center text-lg">
-                  <span className="font-bold">Total Amount:</span>
-                  <span className="font-black text-primary">৳{Math.round(Number(order.totalAmount) || 0)}</span>
-                </div>
+                {(() => {
+                  const subtotal = (order.items || []).reduce(
+                    (sum: number, item: any) =>
+                      sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+                    0
+                  );
+                  const deliveryCharge = Number(order.deliveryCharge) || 0;
+                  const totalAmount = Number(order.totalAmount) || 0;
+                  const explicitDiscount =
+                    (Number(order.couponDiscountAmount) || 0) +
+                    (Number(order.walletAmountUsed) || 0) +
+                    (Number(order.comboDiscountAmount) || 0);
+                  const totalDiscount = Math.max(
+                    0,
+                    explicitDiscount,
+                    Math.round(subtotal + deliveryCharge - totalAmount)
+                  );
+                  const paidAmount =
+                    order.paymentStatus === 'Paid'
+                      ? totalAmount
+                      : Number(order.paidAmount) || 0;
+                  const dueAmount = Math.max(0, totalAmount - paidAmount);
+
+                  return (
+                    <div className="pt-4 border-t border-border space-y-2">
+                      <div className="rounded-xl bg-muted/30 border border-border/60 p-3.5 space-y-2 text-sm">
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Total Price</span>
+                          <span className="font-semibold text-foreground">
+                            ৳{Math.round(subtotal).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>
+                            Total Discount
+                            {order.couponCode ? ` (${order.couponCode})` : ''}
+                          </span>
+                          <span className={totalDiscount > 0 ? 'font-semibold text-primary' : 'text-muted-foreground'}>
+                            {totalDiscount > 0 ? `-৳${Math.round(totalDiscount).toLocaleString()}` : '৳0'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Delivery Charge</span>
+                          <span className="font-semibold text-foreground">
+                            ৳{Math.round(deliveryCharge).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="pt-2 border-t border-border flex justify-between items-center text-lg">
+                          <span className="font-bold text-foreground">Total Amount</span>
+                          <span className="font-black text-primary">
+                            ৳{Math.round(totalAmount).toLocaleString()}
+                          </span>
+                        </div>
+                        {paidAmount > 0 && dueAmount > 0 && (
+                          <div className="pt-1.5 border-t border-border/60 space-y-1 text-xs">
+                            <div className="flex justify-between items-center text-muted-foreground">
+                              <span>Paid Amount</span>
+                              <span className="font-semibold text-foreground">৳{Math.round(paidAmount).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center font-bold text-destructive">
+                              <span>Due Amount</span>
+                              <span>৳{Math.round(dueAmount).toLocaleString()}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Quick Actions for Manual Payments */}

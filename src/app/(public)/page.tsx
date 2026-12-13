@@ -23,7 +23,8 @@ import {
   getCachedBlogs,
   getCachedFAQs,
   getCachedSettings,
-  getCachedActiveCoupon
+  getCachedActiveCoupon,
+  getCachedCombos
 } from '@/lib/data-fetching';
 import { generateOrganizationSchema } from '@/lib/seo';
 import Script from 'next/script';
@@ -99,6 +100,10 @@ const ComboOfferBanner = dynamic(() => import('@/components/storefront/ComboOffe
   loading: () => <BannerSkeleton />
 });
 
+const ComboCarouselSection = dynamic(() => import('@/components/storefront/ComboCarouselSection').then(mod => mod.ComboCarouselSection), {
+  loading: () => <SectionSkeleton />
+});
+
 const NewsletterV2 = dynamic(() => import('@/components/storefront/NewsletterV2').then(mod => mod.NewsletterV2), {
   loading: () => <BannerSkeleton />
 });
@@ -115,7 +120,8 @@ async function getHomeData() {
       blogs,
       faqs,
       settings,
-      activeCoupon
+      activeCoupon,
+      combos
     ] = await Promise.all([
       getCachedBanners(),
       getCachedCategories(),
@@ -126,7 +132,8 @@ async function getHomeData() {
       getCachedBlogs(1),
       getCachedFAQs(),
       getCachedSettings(),
-      getCachedActiveCoupon()
+      getCachedActiveCoupon(),
+      getCachedCombos(12)
     ]);
 
     return {
@@ -139,7 +146,8 @@ async function getHomeData() {
       blogs,
       faqs: faqs && faqs.length > 0 ? faqs : [],
       settings,
-      activeCoupon
+      activeCoupon,
+      combos
     };
   } catch (error) {
     console.error("Error fetching home data via cache:", error);
@@ -151,7 +159,8 @@ async function getHomeData() {
       flashSale: [],
       trending: [],
       blogs: [],
-      faqs: []
+      faqs: [],
+      combos: []
     };
   }
 }
@@ -222,6 +231,10 @@ export default async function Home() {
 
             {/* 4. Categories Showcase */}
             <CategoryShowcase categories={data.categories} style={ui.categories} />
+
+          {data.combos && data.combos.length > 0 && (
+            <ComboCarouselSection combos={data.combos} />
+          )}
 
             {/* 5. New Arrivals */}
             {data.newArrivals.length > 0 && (
@@ -298,6 +311,10 @@ export default async function Home() {
 
           {/* 4. Categories Showcase */}
           <CategoryShowcase categories={data.categories} style={ui.categories} />
+
+          {data.combos && data.combos.length > 0 && (
+            <ComboCarouselSection combos={data.combos} />
+          )}
 
           {/* 5. New Arrivals */}
           {data.newArrivals.length > 0 && (
