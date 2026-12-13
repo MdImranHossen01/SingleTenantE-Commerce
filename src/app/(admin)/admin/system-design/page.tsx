@@ -123,6 +123,9 @@ export default function SuperConfigPage() {
       if (res.ok) {
         toast.success('System Infrastructure Configured Successfully!');
         if (typeof window !== 'undefined') {
+          try {
+            sessionStorage.removeItem('admin_cloud_usage_cache_v1');
+          } catch {}
           window.dispatchEvent(new Event('settings-updated'));
         }
         router.refresh();
