@@ -29,6 +29,7 @@ on:
           - al-hasan-garments
           - bismillah-fashion-gallery
           - fttx
+          - habib-toy-zone
 
 jobs:
   prepare:

@@ -37,6 +37,13 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
   - **10** products in New Arrivals (`isNewArrival: true`)
   - **10** products in Featured Collections (`isFeatured: true`)
   - **10** products in Flash Sale (`isFlashSale: true` with discounted `salePrice`)
-- **Default UI & Logo Configuration:** Seed `GlobalSettings.uiTemplates` with `layout: 'v2'`, `navbar: 'v2'`, `hero: 'v2'`, `productCard: 'v3'`, all other component templates set to `'v1'`, and `logoShape: 'rounded'` (Rounded Logo Style ON).
+- **Default UI & Logo Configuration:** Seed `GlobalSettings.uiTemplates` with `layout: 'v2'`, `navbar: 'v2'`, `hero: 'v2'`, `productCard: 'v3'`, all other component templates set to `'v1'`, `logoFont: 'geist'`, `bodyFont: 'geist'`, and `logoShape: 'rounded'` (Rounded Logo Style ON).
+- **Storefront Settings, Social Links & SEO Seeding:** Always seed `GlobalSettings` with the client's real business details:
+  - `brandName` & `contact` (`phone`, `email`, `address`)
+  - `socialLinks` (`whatsapp`, `facebook`, and any provided `instagram`, `youtube`, `messenger` URLs) + `floatingContact` (`showWhatsapp: true`, `showPhone: true`)
+  - `footerDescription` & `marqueeText` tailored to the client's business niche
+  - `metaTitle` & `metaDescription` (SEO-friendly title and description for the brand)
+  - `deliveryChargeInsideDhaka`, `deliveryChargeOutsideDhaka`, and `freeDeliveryThreshold` (if provided)
+- **Brands & FAQs Seeding:** Seed relevant `Brand` entries (matching the client's niche) and at least **5 realistic `FAQ` items** covering shipping, warranty/returns, payment, and order tracking.
 - **Super Admin Note:** Always seed the full client `.env.<client>` file content into `GlobalSettings.superAdminNote`.
 <!-- END:nextjs-agent-rules -->
