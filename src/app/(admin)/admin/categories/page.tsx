@@ -201,7 +201,7 @@ export default function CategoriesPage() {
         <DialogTrigger render={<Button className="w-full sm:w-auto rounded-none h-10 bg-primary text-primary-foreground font-bold flex items-center justify-center" />}>
           <Plus className="mr-2 h-4 w-4" /> {t("categories.add_category")}
         </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingCategory ? t("categories.edit_category") : t("categories.add_category")}</DialogTitle>
               <DialogDescription>
