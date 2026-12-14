@@ -1,13 +1,13 @@
 <!-- BEGIN:nextjs-agent-rules -->
 # Multi-Version E-Commerce Platform Implementation Guide
 
-This project is a multi-version e-commerce platform (not a multi-tenant project). It is designed to customize storefronts for different clients by selecting and combining specific versions of UI components (such as Navbar V1-V6, Footer V1-V6, and Product Card V1-V6).
+This project is a multi-version e-commerce platform (not a multi-tenant project). It is designed to customize storefronts for different clients by selecting and combining specific versions of UI components (such as Navbar V1-V20, Footer V1-V20, and Product Card V1-V20).
 
 ## 1. Project Architecture
-- **Component Versioning:** The platform supports multiple versions (V1 to V6) of core UI components:
-  - **Navbars:** V1 - V6
-  - **Footers:** V1 - V6
-  - **Product Cards:** V1 - V6
+- **Component Versioning:** The platform supports multiple versions (V1 to V20) of core UI components:
+  - **Navbars:** V1 - V20
+  - **Footers:** V1 - V20
+  - **Product Cards:** V1 - V20
 - **Client Selection:** Each client uses a specific version of these components to customize their storefront.
 - **Registry Pattern:** Variations are registered and selected dynamically. Always follow the established registration pattern when adding or modifying component versions.
 
@@ -27,7 +27,16 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
 
 ## 4. System Design Page Constraints
 - **Preserve Functionality:** All existing functionalities of the System Design page (`/admin/system-design`) must remain completely unchanged and preserved in future updates.
-- **Auto Super Admin Rule:** The email address `imranshuvo101@gmail.com` must be automatically registered/configured as `super_admin` in the system, and this rule/configuration must never be modified or removed.
+- **Auto Super Admin & Client Admin Rule:** The email address `imranshuvo101@gmail.com` must be automatically registered/configured as `super_admin` in the system, and the client's `NEXT_PUBLIC_SUPPORT_EMAIL` (from `.env.<client>`) must be seeded/configured as `admin` in the `users` collection. This rule/configuration must never be modified or removed.
 - **Admin Assignment Workflow:** Both `admin` and `super_admin` are permitted to assign the `admin` role to users using only their email address from the user management page.
 - **Project Expiration Setting:** The `super_admin` must be able to set the project's expiration date from the System Design page (`/admin/system-design`), and this functionality must remain fully functional.
+
+## 5. Client Provisioning & Seeding Rules
+- **Category Seeding Limit:** When seeding categories for any new client project, seed only **5 relevant categories** (with matching images from `public/assets/images`) instead of seeding a large number of categories/subcategories. Category names must be concise (**1–2 words** max, e.g. `Routers`, `Fiber Optic`, `Switches`, `Accessories`, `Power Backup`).
+- **Product Seeding Standard:** Seed **6 products under each of the 5 categories (30 products total)** using relevant images from `public/assets/images`, with realistic titles, descriptions, SKUs, stock, and prices. Distribute them as:
+  - **10** products in New Arrivals (`isNewArrival: true`)
+  - **10** products in Featured Collections (`isFeatured: true`)
+  - **10** products in Flash Sale (`isFlashSale: true` with discounted `salePrice`)
+- **Default UI & Logo Configuration:** Seed `GlobalSettings.uiTemplates` with `layout: 'v2'`, `navbar: 'v2'`, `hero: 'v2'`, `productCard: 'v3'`, all other component templates set to `'v1'`, and `logoShape: 'rounded'` (Rounded Logo Style ON).
+- **Super Admin Note:** Always seed the full client `.env.<client>` file content into `GlobalSettings.superAdminNote`.
 <!-- END:nextjs-agent-rules -->
