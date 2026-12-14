@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Plus, Edit, Trash, Loader2, Search, DatabaseZap, Download, MoreHorizontal, Store, Send, ChevronRight, ChevronDown, Layers } from 'lucide-react';
+import { Plus, Edit, Trash, Copy, Loader2, Search, DatabaseZap, Download, MoreHorizontal, Store, Send, ChevronRight, ChevronDown, Layers } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -70,6 +70,30 @@ function ProductsContent() {
   const { t } = useLanguage();
   const [exportLoading, setExportLoading] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  const handleDuplicate = async (productId: string) => {
+    setDuplicatingId(productId);
+    try {
+      const res = await fetch(`/api/products/${productId}/duplicate`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success('Product duplicated successfully!', {
+          action: {
+            label: 'Edit Copy',
+            onClick: () => router.push(`/admin/products/${data._id}/edit`),
+          },
+        });
+        fetchProducts();
+      } else {
+        toast.error(data.message || 'Failed to duplicate product');
+      }
+    } catch {
+      toast.error('Error duplicating product');
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
   
   // Add Stock Modal State
   const [addStockModalOpen, setAddStockModalOpen] = useState(false);
@@ -706,6 +730,14 @@ function ProductsContent() {
                             <span>{t("products.edit") || "Edit"}</span>
                           </DropdownMenuItem>
                           <DropdownMenuItem
+                            onClick={() => handleDuplicate(product._id)}
+                            disabled={duplicatingId === product._id}
+                            className="cursor-pointer"
+                          >
+                            <Copy className="h-4 w-4 mr-2" />
+                            <span>{duplicatingId === product._id ? 'Duplicating...' : 'Duplicate'}</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
                             onClick={() => handleDelete(product._id)}
                             className="cursor-pointer text-destructive focus:text-destructive"
                           >
@@ -859,6 +891,12 @@ function ProductsContent() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => router.push(`/admin/products/${product._id}/edit`)}>
                             <Edit className="mr-2 h-4 w-4" /> {t("products.edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={duplicatingId === product._id}
+                            onClick={() => handleDuplicate(product._id)}
+                          >
+                            <Copy className="mr-2 h-4 w-4" /> {duplicatingId === product._id ? 'Duplicating...' : 'Duplicate'}
                           </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handleDelete(product._id)}>
                             <Trash className="mr-2 h-4 w-4" /> {t("products.delete")}
