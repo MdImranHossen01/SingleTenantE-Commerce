@@ -350,6 +350,160 @@ export function ProductForm({ initialData }: ProductFormProps) {
     }
   };
 
+  const parseCommaTokens = (raw: string): string[] => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    String(raw || '')
+      .split(/[,،]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((token) => {
+        const key = token.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(token);
+        }
+      });
+    return result;
+  };
+
+  const expandCommaSizesList = (sizesList: any[]) => {
+    const result: any[] = [];
+    const seenSizes = new Set<string>();
+    let expandedCount = 0;
+
+    for (const sz of sizesList || []) {
+      const tokens = parseCommaTokens(sz?.size || '');
+      if (tokens.length > 1) {
+        tokens.forEach((token, idx) => {
+          const key = token.toLowerCase();
+          if (seenSizes.has(key)) return;
+          seenSizes.add(key);
+          if (idx > 0) expandedCount++;
+          result.push({
+            size: token,
+            price: sz.price ?? '',
+            purchasePrice: sz.purchasePrice ?? '',
+            salePrice: sz.salePrice ?? '',
+            discountRate: sz.discountRate,
+            stock: sz.stock ?? '',
+            sku: idx === 0 ? (sz.sku || '') : '',
+            barcode: idx === 0 ? (sz.barcode || '') : '',
+          });
+        });
+      } else {
+        const single = tokens[0] || '';
+        const key = single.toLowerCase();
+        if (single && seenSizes.has(key)) continue;
+        if (single) seenSizes.add(key);
+        result.push({
+          ...sz,
+          size: single,
+        });
+      }
+    }
+
+    return { sizes: result, expandedCount };
+  };
+
+  const handleGenerateColorVariants = (colorIndex: number) => {
+    const allVariants = form.getValues('variants') || [];
+    const sourceVariant = allVariants[colorIndex];
+    if (!sourceVariant) return;
+
+    const colorTokens = parseCommaTokens(sourceVariant.color || '');
+    const { sizes: expandedSizes, expandedCount: expandedSizesCount } = expandCommaSizesList(
+      sourceVariant.sizes || []
+    );
+
+    if (colorTokens.length <= 1) {
+      if (expandedSizesCount > 0) {
+        form.setValue(`variants.${colorIndex}.sizes`, expandedSizes, { shouldDirty: true });
+        setTimeout(() => {
+          syncAutoVariantSkus(form.getValues('variants') || []);
+        }, 0);
+        toast.success(`Generated ${expandedSizes.length} size variants!`);
+      } else {
+        toast.info('Type multiple colors separated by commas (e.g. Red, Green, Yellow) then click Generate.');
+      }
+      return;
+    }
+
+    const existingColorKeys = new Set(
+      allVariants
+        .map((v, idx) => (idx === colorIndex ? '' : String(v?.color || '').trim().toLowerCase()))
+        .filter(Boolean)
+    );
+
+    const firstColor = colorTokens[0];
+    const sourceImages = Array.isArray(sourceVariant.images) ? [...sourceVariant.images] : [];
+
+    // Update current color card with first color and expanded sizes
+    form.setValue(`variants.${colorIndex}.color`, firstColor, { shouldDirty: true, shouldValidate: true });
+    form.setValue(`variants.${colorIndex}.sizes`, expandedSizes, { shouldDirty: true });
+
+    let addedColors = 0;
+    for (const nextColor of colorTokens.slice(1)) {
+      if (existingColorKeys.has(nextColor.toLowerCase())) continue;
+      existingColorKeys.add(nextColor.toLowerCase());
+      addedColors++;
+
+      appendVariant({
+        color: nextColor,
+        images: [...sourceImages],
+        sizes: expandedSizes.map((sz: any) => ({
+          size: sz.size ?? '',
+          price: sz.price ?? '',
+          purchasePrice: sz.purchasePrice ?? '',
+          salePrice: sz.salePrice ?? '',
+          discountRate: sz.discountRate,
+          stock: sz.stock ?? '',
+          sku: '',
+          barcode: '',
+        })),
+      });
+    }
+
+    setTimeout(() => {
+      syncAutoVariantSkus(form.getValues('variants') || []);
+    }, 0);
+
+    const totalColors = 1 + addedColors;
+    toast.success(
+      `Generated ${totalColors} color variant${totalColors > 1 ? 's' : ''} (${expandedSizes.length} size${expandedSizes.length > 1 ? 's' : ''} each)!`
+    );
+  };
+
+  const handleGenerateSizeVariants = (colorIndex: number, sizeIndex: number) => {
+    const currentColorVal = form.getValues(`variants.${colorIndex}.color`) || '';
+    const colorTokens = parseCommaTokens(currentColorVal);
+
+    // If color input also has comma-separated colors, generate both colors & sizes together!
+    if (colorTokens.length > 1) {
+      handleGenerateColorVariants(colorIndex);
+      return;
+    }
+
+    const currentSizes = form.getValues(`variants.${colorIndex}.sizes`) || [];
+    const targetSize = currentSizes[sizeIndex];
+    if (!targetSize) return;
+
+    const sizeTokens = parseCommaTokens(targetSize.size || '');
+    if (sizeTokens.length <= 1) {
+      toast.info('Type multiple sizes separated by commas (e.g. M, L, XL, XXL) then click Generate.');
+      return;
+    }
+
+    const { sizes: expandedSizes } = expandCommaSizesList(currentSizes);
+    form.setValue(`variants.${colorIndex}.sizes`, expandedSizes, { shouldDirty: true });
+
+    setTimeout(() => {
+      syncAutoVariantSkus(form.getValues('variants') || []);
+    }, 0);
+
+    toast.success(`Generated ${sizeTokens.length} size variants!`);
+  };
+
   const handleAddSize = (colorIndex: number) => {
     const currentSizes = form.getValues(`variants.${colorIndex}.sizes`) || [];
     const nextSizeIndex = currentSizes.length;
@@ -459,7 +613,12 @@ export function ProductForm({ initialData }: ProductFormProps) {
       const rawVSale = firstVariant.salePrice !== undefined && firstVariant.salePrice !== null ? Number(firstVariant.salePrice) : undefined;
       if (rawVSale !== undefined && rawVSale > 0 && rawVSale < derivedPrice) {
         derivedSalePrice = rawVSale;
-        derivedDiscountRate = firstVariant.discountRate !== undefined ? Number(firstVariant.discountRate) : Math.round((1 - rawVSale / derivedPrice) * 100);
+        derivedDiscountRate =
+          firstVariant.discountRate !== undefined &&
+          firstVariant.discountRate !== '' &&
+          Number(firstVariant.discountRate) > 0
+            ? Number(firstVariant.discountRate)
+            : Math.round((1 - rawVSale / derivedPrice) * 100);
       } else {
         derivedSalePrice = undefined;
         derivedDiscountRate = undefined;
@@ -1117,19 +1276,31 @@ export function ProductForm({ initialData }: ProductFormProps) {
                           {/* Color Input */}
                           <div className="space-y-2">
                             <Label className="text-sm font-bold">
-                              {t("products.form.color_name")} <span className="text-xs font-normal text-muted-foreground">(Leave blank if no color variant)</span>
+                              {t("products.form.color_name")} <span className="text-xs font-normal text-muted-foreground">(Comma-separated to bulk generate)</span>
                             </Label>
-                            <Input
-                              {...form.register(`variants.${colorIndex}.color` as const, {
-                                onChange: () => {
-                                  setTimeout(() => {
-                                    syncAutoVariantSkus(form.getValues('variants') || []);
-                                  }, 0);
-                                }
-                              })}
-                              placeholder="e.g. Yellow"
-                              className="h-10 bg-background"
-                            />
+                            <div className="flex items-center gap-2">
+                              <Input
+                                {...form.register(`variants.${colorIndex}.color` as const, {
+                                  onChange: () => {
+                                    setTimeout(() => {
+                                      syncAutoVariantSkus(form.getValues('variants') || []);
+                                    }, 0);
+                                  }
+                                })}
+                                placeholder="e.g. Red, Green, Yellow"
+                                className="h-10 bg-background flex-1"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={(form.watch(`variants.${colorIndex}.color`) || '').includes(',') ? 'default' : 'outline'}
+                                onClick={() => handleGenerateColorVariants(colorIndex)}
+                                className="h-10 px-3 text-xs font-bold shrink-0"
+                                title="Split comma-separated colors (and sizes) into separate variants"
+                              >
+                                Generate
+                              </Button>
+                            </div>
                           </div>
 
                           {/* Images Upload */}
@@ -1212,11 +1383,23 @@ export function ProductForm({ initialData }: ProductFormProps) {
                                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                                     <div>
                                       <Label className="text-xs font-medium text-muted-foreground">{t("products.form.size")}</Label>
-                                      <Input
-                                        {...form.register(`variants.${colorIndex}.sizes.${sizeIndex}.size` as const)}
-                                        placeholder="Size"
-                                        className="h-9 mt-1"
-                                      />
+                                      <div className="flex items-center gap-1.5 mt-1">
+                                        <Input
+                                          {...form.register(`variants.${colorIndex}.sizes.${sizeIndex}.size` as const)}
+                                          placeholder="e.g. M, L, XL"
+                                          className="h-9 flex-1"
+                                        />
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant={(form.watch(`variants.${colorIndex}.sizes.${sizeIndex}.size`) || '').includes(',') ? 'default' : 'outline'}
+                                          onClick={() => handleGenerateSizeVariants(colorIndex, sizeIndex)}
+                                          className="h-9 px-2.5 text-[11px] font-bold shrink-0"
+                                          title="Split comma-separated sizes into separate rows"
+                                        >
+                                          Generate
+                                        </Button>
+                                      </div>
                                     </div>
                                     <div>
                                       <Label className="text-xs font-medium text-muted-foreground">{t("products.form.purchase_tk") || "Purchase (Tk)"}</Label>
@@ -1244,33 +1427,15 @@ export function ProductForm({ initialData }: ProductFormProps) {
                                     </div>
                                   </div>
 
-                                  {/* Row 2: Sale Price, Regular Price, Discount Rate (%), SKU */}
+                                  {/* Row 2: Regular Price, Discount Rate (%), Sale Price, SKU */}
                                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                                     <div>
-                                      <Label className="text-xs font-medium text-muted-foreground">{t("products.form.sale_price_tk")}</Label>
-                                      <Input
-                                        type="number"
-                                        placeholder="Optional"
-                                        value={form.watch(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`) ?? ''}
-                                        className="h-9 mt-1"
-                                        onChange={(e) => {
-                                          const sale = e.target.value === '' ? undefined : (parseFloat(e.target.value) || 0);
-                                          form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, sale);
-                                          const prc = form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.price`) || 0;
-                                          if (prc > 0 && sale !== undefined && sale > 0 && sale < prc) {
-                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, Math.round((1 - sale / prc) * 100));
-                                          } else {
-                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, undefined);
-                                          }
-                                        }}
-                                      />
-                                    </div>
-                                    <div>
                                       <Label className="text-xs font-medium text-muted-foreground">
-                                        {t("products.form.price_tk")} <span className="text-destructive">*</span>
+                                        {t("products.form.regular_price_tk")} <span className="text-destructive">*</span>
                                       </Label>
                                       <Input
                                         type="number"
+                                        placeholder="0.00"
                                         value={form.watch(`variants.${colorIndex}.sizes.${sizeIndex}.price`) ?? ''}
                                         className={`h-9 mt-1 ${(form.formState.errors as any)?.variants?.[colorIndex]?.sizes?.[sizeIndex]?.price
                                           ? 'border-destructive focus-visible:ring-destructive'
@@ -1279,9 +1444,13 @@ export function ProductForm({ initialData }: ProductFormProps) {
                                         onChange={(e) => {
                                           const val = e.target.value === '' ? '' : (parseFloat(e.target.value) || 0);
                                           form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.price`, val, { shouldValidate: form.formState.isSubmitted });
-                                          const disc = form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`) || 0;
-                                          if (disc > 0 && val !== '') {
-                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, Math.round(val * (1 - disc / 100)));
+                                          const prc = val === '' ? 0 : val;
+                                          const disc = Number(form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`)) || 0;
+                                          const existingSale = Number(form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`)) || 0;
+                                          if (disc > 0 && prc > 0) {
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, Math.round(prc * (1 - disc / 100)));
+                                          } else if (existingSale > 0 && prc > existingSale) {
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, Math.round((1 - existingSale / prc) * 100));
                                           }
                                         }}
                                       />
@@ -1299,13 +1468,44 @@ export function ProductForm({ initialData }: ProductFormProps) {
                                         value={form.watch(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`) ?? ''}
                                         className="h-9 mt-1"
                                         onChange={(e) => {
-                                          const disc = e.target.value === '' ? undefined : (parseFloat(e.target.value) || 0);
+                                          const rawVal = e.target.value;
+                                          if (rawVal === '') {
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, '' as any);
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, '' as any);
+                                            return;
+                                          }
+                                          const disc = Math.min(100, Math.max(0, parseFloat(rawVal) || 0));
                                           form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, disc);
-                                          const prc = form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.price`) || 0;
-                                          if (prc > 0 && disc !== undefined) {
+                                          const prc = Number(form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.price`)) || 0;
+                                          if (prc > 0 && disc > 0) {
                                             form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, Math.round(prc * (1 - disc / 100)));
                                           } else {
-                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, undefined);
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, '' as any);
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                    <div>
+                                      <Label className="text-xs font-medium text-muted-foreground">{t("products.form.sale_price_tk")}</Label>
+                                      <Input
+                                        type="number"
+                                        placeholder="Optional"
+                                        value={form.watch(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`) ?? ''}
+                                        className="h-9 mt-1"
+                                        onChange={(e) => {
+                                          const rawVal = e.target.value;
+                                          if (rawVal === '') {
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, '' as any);
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, '' as any);
+                                            return;
+                                          }
+                                          const sale = parseFloat(rawVal) || 0;
+                                          form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.salePrice`, sale);
+                                          const prc = Number(form.getValues(`variants.${colorIndex}.sizes.${sizeIndex}.price`)) || 0;
+                                          if (prc > 0 && sale > 0 && sale < prc) {
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, Math.round((1 - sale / prc) * 100));
+                                          } else {
+                                            form.setValue(`variants.${colorIndex}.sizes.${sizeIndex}.discountRate`, '' as any);
                                           }
                                         }}
                                       />
@@ -1441,16 +1641,22 @@ export function ProductForm({ initialData }: ProductFormProps) {
                             disabled={hasVariants || !(Number(form.watch('price')) > 0)}
                             className="disabled:opacity-50 disabled:cursor-not-allowed"
                             {...field}
-                            value={hasVariants ? '' : (field.value || '')}
+                            value={hasVariants ? '' : (field.value ?? '')}
                             onChange={(e) => {
-                              const discount = e.target.value === '' ? undefined : (parseFloat(e.target.value) || 0);
+                              const rawVal = e.target.value;
+                              if (rawVal === '') {
+                                field.onChange('');
+                                form.setValue('salePrice', '' as any);
+                                return;
+                              }
+                              const discount = Math.min(100, Math.max(0, parseFloat(rawVal) || 0));
                               field.onChange(discount);
-                              const price = form.getValues('price') || 0;
-                              if (price > 0 && discount !== undefined) {
+                              const price = Number(form.getValues('price')) || 0;
+                              if (price > 0 && discount > 0) {
                                 const newSale = price * (1 - discount / 100);
                                 form.setValue('salePrice', Math.round(newSale));
                               } else {
-                                form.setValue('salePrice', undefined);
+                                form.setValue('salePrice', '' as any);
                               }
                             }}
                           />
@@ -1478,7 +1684,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                               const price = form.getValues('price') || 0;
                               if (rawVal === '') {
                                 field.onChange('');
-                                form.setValue('discountRate', undefined);
+                                form.setValue('discountRate', '' as any);
                                 return;
                               }
                               let sale = parseFloat(rawVal) || 0;

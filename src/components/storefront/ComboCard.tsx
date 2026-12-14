@@ -49,11 +49,11 @@ export function ComboCard({ combo }: ComboCardProps) {
         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
           <Badge className="bg-primary text-primary-foreground border-none text-[10px] font-bold px-2 py-0.5 shadow-sm">
             <Layers className="h-3 w-3 mr-1" />
-            {combo.requiredQuantity} টি প্রোডাক্ট
+            {combo.requiredQuantity} Items
           </Badge>
           {savings > 0 && (
             <Badge variant="secondary" className="text-[10px] font-bold px-2 py-0.5 shadow-sm">
-              সেভ ৳{savings.toLocaleString()}
+              Save ৳{savings.toLocaleString()}
             </Badge>
           )}
         </div>
@@ -81,7 +81,7 @@ export function ComboCard({ combo }: ComboCardProps) {
             </span>
             {combo.inStockProductCount > 0 && (
               <span className="text-[11px] text-muted-foreground">
-                {combo.inStockProductCount}টি ডিজাইন থেকে বাছুন
+                Choose from {combo.inStockProductCount} designs
               </span>
             )}
           </div>

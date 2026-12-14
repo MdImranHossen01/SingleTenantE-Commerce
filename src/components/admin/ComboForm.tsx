@@ -81,7 +81,7 @@ export function ComboForm({ initialData, isEdit = false }: ComboFormProps) {
   const [highlightsText, setHighlightsText] = useState(
     Array.isArray(initialData?.highlights) && initialData.highlights.length > 0
       ? initialData.highlights.join('\n')
-      : '১০০% এক্সপোর্ট কোয়ালিটি\nসারা বাংলাদেশে হোম ডেলিভারি\nহাতে পেয়ে টাকা দিন'
+      : '100% Export Quality\nNationwide Home Delivery\nCash on Delivery'
   );
   const [isActive, setIsActive] = useState(initialData?.isActive !== false);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>(() => {
@@ -252,7 +252,7 @@ export function ComboForm({ initialData, isEdit = false }: ComboFormProps) {
                 <Label htmlFor="combo-name">Combo Offer Name *</Label>
                 <Input
                   id="combo-name"
-                  placeholder="e.g. ৫ পিস প্রিমিয়াম পোলো শার্ট কম্বো"
+                  placeholder="e.g. 5 Piece Premium Polo Shirt Combo"
                   value={name}
                   onChange={(e) => handleNameChange(e.target.value)}
                   required
@@ -282,7 +282,7 @@ export function ComboForm({ initialData, isEdit = false }: ComboFormProps) {
                 <Textarea
                   id="combo-subtitle"
                   rows={2}
-                  placeholder="e.g. ১০০% কটন কাপড়ের যেকোনো ৩টি প্রোডাক্ট পছন্দ করুন মাত্র ১০৫০ টাকায়।"
+                  placeholder="e.g. Pick any 3 products of your choice for just ৳1,050."
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                 />
@@ -295,7 +295,7 @@ export function ComboForm({ initialData, isEdit = false }: ComboFormProps) {
                   rows={3}
                   value={highlightsText}
                   onChange={(e) => setHighlightsText(e.target.value)}
-                  placeholder="১০০% এক্সপোর্ট কোয়ালিটি"
+                  placeholder="100% Export Quality"
                 />
               </div>
             </CardContent>

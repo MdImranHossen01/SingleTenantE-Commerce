@@ -49,6 +49,7 @@ export async function generateInvoicePDF(orderOrOrders: any | any[], settings: a
       ? Number(order.deliveryCharge) || 0
       : Math.max(0, (Number(order.totalAmount) || 0) - subtotal);
     const couponDiscount = Number(order.couponDiscountAmount) || 0;
+    const comboDiscount = Number(order.comboDiscountAmount) || 0;
     const walletUsed = Number(order.walletAmountUsed) || 0;
     const totalAmount = Math.round(order.totalAmount - couponDiscount - walletUsed);
 

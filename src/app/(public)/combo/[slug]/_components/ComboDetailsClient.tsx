@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
@@ -43,6 +43,8 @@ import { ComboAdminMenu } from '@/components/admin/ComboAdminMenu';
 import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 import { useSettings } from '@/components/SettingsProvider';
 import { getWhatsAppLink } from '@/lib/utils';
+import { fbEvent } from '@/lib/fpixel';
+import { ttEvent } from '@/lib/tiktok';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
 import {
@@ -68,6 +70,30 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
   const settings = useSettings();
 
   const [showFloatingCta, setShowFloatingCta] = useState(false);
+  const trackedComboViewRef = useRef<string | null>(null);
+
+  // Fire Facebook Pixel + CAPI & TikTok Pixel + Events API ViewContent once per combo visit
+  useEffect(() => {
+    if (!combo?._id || trackedComboViewRef.current === String(combo._id)) return;
+    trackedComboViewRef.current = String(combo._id);
+    const trackingUser = session?.user
+      ? {
+          em: session.user.email || undefined,
+          fn: session.user.name?.split(' ')[0] || undefined,
+          ln: session.user.name?.split(' ').slice(1).join(' ') || undefined,
+        }
+      : {};
+    const viewPayload = {
+      content_name: combo.name,
+      content_category: 'Combo Offer',
+      content_ids: [String(combo._id)],
+      content_type: 'product',
+      value: Math.max(0, Number(combo.comboPrice) || 0),
+      currency: 'BDT',
+    };
+    fbEvent('ViewContent', viewPayload, trackingUser);
+    ttEvent('ViewContent', viewPayload, trackingUser);
+  }, [combo?._id, combo?.name, combo?.comboPrice, session]);
 
   useEffect(() => {
     let ticking = false;
@@ -92,7 +118,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
   const baseWaLink = whatsappRaw.startsWith('http') ? whatsappRaw : getWhatsAppLink(whatsappRaw);
   const waHref = baseWaLink
     ? `${baseWaLink}${baseWaLink.includes('?') ? '&' : '?'}text=${encodeURIComponent(
-        `আসসালামু আলাইকুম, আমি "${combo.name}" কম্বো অফারটি অর্ডার করতে চাই।`
+        `Hello, I would like to order the "${combo.name}" combo offer.`
       )}`
     : '';
 
@@ -166,10 +192,10 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
     if (delta > 0) {
       if (totalSelected + delta > requiredQty) {
         Swal.fire({
-          title: 'সর্বোচ্চ সীমা পূর্ণ হয়েছে!',
-          text: `এই কম্বো অফারে আপনি সর্বোচ্চ ${requiredQty}টি প্রোডাক্ট সিলেক্ট করতে পারবেন। নতুন প্রোডাক্ট নিতে চাইলে আগে সিলেক্ট করা কোনো একটি প্রোডাক্ট বাদ দিন।`,
+          title: 'Maximum Limit Reached!',
+          text: `You can select up to ${requiredQty} products in this combo offer. Please remove an existing item before adding a new one.`,
           icon: 'warning',
-          confirmButtonText: 'ঠিক আছে',
+          confirmButtonText: 'OK',
           customClass: { popup: 'rounded-2xl' },
         });
         return;
@@ -177,7 +203,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
 
       const available = maxStock !== undefined ? maxStock : getProductTotalStock(product);
       if (currentQty + delta > available) {
-        toast.error(`স্টকে সর্বোচ্চ ${available}টি available আছে।`);
+        toast.error(`Only ${available} item(s) available in stock.`);
         return;
       }
     }
@@ -222,10 +248,10 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
     if (totalSelected < requiredQty) {
       const remaining = requiredQty - totalSelected;
       Swal.fire({
-        title: `আরও ${remaining}টি প্রোডাক্ট সিলেক্ট করুন`,
-        text: `এই কম্বো অফারটি অর্ডার করতে মোট ${requiredQty}টি প্রোডাক্ট সিলেক্ট করতে হবে। আপনি এখন পর্যন্ত ${totalSelected}টি সিলেক্ট করেছেন।`,
+        title: `Select ${remaining} More Product(s)`,
+        text: `Please select ${requiredQty} products in total to order this combo offer. You have selected ${totalSelected} so far.`,
         icon: 'info',
-        confirmButtonText: 'প্রোডাক্ট বাছাই করুন',
+        confirmButtonText: 'Select Products',
         customClass: { popup: 'rounded-2xl' },
       });
       return;
@@ -233,10 +259,10 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
 
     if (totalSelected > requiredQty) {
       Swal.fire({
-        title: 'অতিরিক্ত প্রোডাক্ট সিলেক্ট হয়েছে',
-        text: `অনুগ্রহ করে ঠিক ${requiredQty}টি প্রোডাক্ট রাখুন।`,
+        title: 'Too Many Products Selected',
+        text: `Please keep exactly ${requiredQty} products selected.`,
         icon: 'warning',
-        confirmButtonText: 'ঠিক আছে',
+        confirmButtonText: 'OK',
       });
       return;
     }
@@ -261,6 +287,25 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
       toast.error('Unable to save combo selection in browser storage.');
       return;
     }
+
+    const trackingUser = session?.user
+      ? {
+          em: session.user.email || undefined,
+          fn: session.user.name?.split(' ')[0] || undefined,
+          ln: session.user.name?.split(' ').slice(1).join(' ') || undefined,
+        }
+      : {};
+    const atcPayload = {
+      content_name: combo.name,
+      content_category: 'Combo Offer',
+      content_ids: selectedItems.map((it) => String(it.productId)),
+      content_type: 'product',
+      num_items: totalSelected,
+      value: comboPrice,
+      currency: 'BDT',
+    };
+    fbEvent('AddToCart', atcPayload, trackingUser);
+    ttEvent('AddToCart', atcPayload, trackingUser);
 
     router.push(`/checkout?combo=${encodeURIComponent(combo.slug)}`);
   };
@@ -319,7 +364,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
   const highlights: string[] =
     Array.isArray(combo.highlights) && combo.highlights.length > 0
       ? combo.highlights
-      : ['১০০% কোয়ালিটি নিশ্চিত', deliveryLabel, 'হাতে পেয়ে টাকা দিন'];
+      : ['100% Quality Guaranteed', deliveryLabel, 'Cash on Delivery'];
 
   return (
     <div className="min-h-screen bg-muted/20 pb-36">
@@ -424,14 +469,14 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
               <div className="text-xl sm:text-2xl font-black text-primary">
                 ৳{comboPrice.toLocaleString()}
               </div>
-              <div className="text-[11px] font-medium text-muted-foreground">কম্বো প্রাইস</div>
+              <div className="text-[11px] font-medium text-muted-foreground">Combo Price</div>
             </div>
 
             <div className="rounded-xl border border-border bg-background p-3 sm:p-4 text-center space-y-0.5">
               <div className="text-xl sm:text-2xl font-black text-foreground">
                 {requiredQty}
               </div>
-              <div className="text-[11px] font-medium text-muted-foreground">টি প্রোডাক্ট</div>
+              <div className="text-[11px] font-medium text-muted-foreground">Products</div>
             </div>
 
             <div className="rounded-xl border border-border bg-background p-3 sm:p-4 text-center space-y-0.5">
@@ -440,7 +485,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                   ? `৳${displayRegularPrice.toLocaleString()}`
                   : `৳${comboPrice.toLocaleString()}`}
               </div>
-              <div className="text-[11px] font-medium text-muted-foreground">রেগুলার দাম</div>
+              <div className="text-[11px] font-medium text-muted-foreground">Regular Price</div>
             </div>
 
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 sm:p-4 text-center space-y-0.5">
@@ -448,7 +493,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                 {displaySavings > 0 ? `৳${displaySavings.toLocaleString()}` : deliveryLabel}
               </div>
               <div className="text-[11px] font-semibold text-muted-foreground">
-                {displaySavings > 0 ? 'সেভ করুন' : 'ডেলিভারি সুবিধা'}
+                {displaySavings > 0 ? 'You Save' : 'Delivery'}
               </div>
             </div>
           </div>
@@ -473,7 +518,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-extrabold text-foreground">
-                পছন্দের {requiredQty}টি প্রোডাক্ট বাছুন
+                Choose Your {requiredQty} Products
               </h2>
               <Badge
                 variant={totalSelected === requiredQty ? 'default' : 'secondary'}
@@ -483,7 +528,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
               </Badge>
             </div>
             <p className="text-[11px] sm:text-xs text-muted-foreground">
-              যেকোনো ডিজাইন, সাইজ বা একই প্রোডাক্ট একাধিকবার সিলেক্ট করতে পারবেন।
+              Pick any combination of designs, sizes, or multiple units of the same product.
             </p>
           </div>
 
@@ -504,7 +549,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
         {filteredProducts.length === 0 ? (
           <div className="bg-card rounded-2xl border border-border p-12 text-center space-y-2">
             <Package className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-            <p className="text-sm font-semibold text-foreground">কোনো প্রোডাক্ট পাওয়া যায়নি</p>
+            <p className="text-sm font-semibold text-foreground">No products found</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3.5">
@@ -569,7 +614,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
 
                     {/* Bottom-left Stock */}
                     <span className="absolute bottom-2 left-2 bg-background/90 backdrop-blur-xs text-foreground border border-border/60 text-[10px] font-semibold px-1.5 py-0.5 rounded">
-                      স্টক: {totalStock}
+                      Stock: {totalStock}
                     </span>
 
                     {/* Selected checkmark & count badge */}
@@ -588,10 +633,10 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                         {product.name}
                       </h3>
                       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                        <span>রেগুলার: ৳{Math.round(unitPrice).toLocaleString()}</span>
+                        <span>Regular: ৳{Math.round(unitPrice).toLocaleString()}</span>
                         {hasVariants && (
                           <span className="text-[10px] font-semibold text-primary">
-                            {inStockVariants.length} ভ্যারিয়েন্ট
+                            {inStockVariants.length} variants
                           </span>
                         )}
                       </div>
@@ -620,7 +665,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                         onClick={() => setVariantModalProduct(product)}
                         className="w-full h-8 text-xs font-bold"
                       >
-                        {isSelected ? `ভ্যারিয়েন্ট পরিবর্তন (${productSelectedCount})` : 'সাইজ / কালার বাছুন'}
+                        {isSelected ? `Change Variant (${productSelectedCount})` : 'Select Size / Color'}
                       </Button>
                     ) : isSelected ? (
                       <div className="flex items-center justify-between gap-1 bg-primary/10 border border-primary/30 rounded-lg p-1">
@@ -634,7 +679,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
                         <span className="text-xs font-black text-primary">
-                          {productSelectedCount} টি
+                          {productSelectedCount} pcs
                         </span>
                         <Button
                           type="button"
@@ -658,7 +703,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                         }
                         className="w-full h-8 text-xs font-bold gap-1 hover:bg-primary hover:text-primary-foreground hover:border-primary"
                       >
-                        <Plus className="h-3.5 w-3.5" /> সিলেক্ট করুন
+                        <Plus className="h-3.5 w-3.5" /> Select
                       </Button>
                     )}
                   </div>
@@ -669,18 +714,18 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
         )}
       </div>
 
-      {/* 5. Scroll-triggered Floating Order Now & WhatsApp Pill */}
+      {/* 5. Scroll-triggered Floating Order Now & WhatsApp Buttons */}
       <div
-        className={`fixed bottom-[72px] md:bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[96vw] transition-all duration-300 ease-out ${
+        className={`fixed bottom-[70px] md:bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[96vw] transition-all duration-300 ease-out ${
           showFloatingCta || totalSelected > 0
             ? 'translate-y-0 opacity-100 pointer-events-auto'
             : 'translate-y-24 opacity-0 pointer-events-none'
         }`}
       >
-        <div className="bg-background/85 backdrop-blur-xl border border-primary/25 p-1.5 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.22)] flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <Badge
             variant={totalSelected === requiredQty ? 'default' : 'secondary'}
-            className="rounded-full px-2.5 h-8 text-[11px] font-black shrink-0 flex items-center gap-1"
+            className="rounded-full px-2 sm:px-2.5 h-8 sm:h-9 text-[10px] sm:text-xs font-black shadow-lg shrink-0 flex items-center gap-1"
           >
             <Layers className="h-3 w-3" />
             {totalSelected}/{requiredQty}
@@ -690,9 +735,9 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
             type="button"
             size="sm"
             onClick={handleProceedToCheckout}
-            className="rounded-full px-4 sm:px-5 h-9 text-xs font-bold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-95 transition-all cursor-pointer shrink-0"
+            className="rounded-full px-3.5 sm:px-5 h-8 sm:h-9 text-[11px] sm:text-xs font-bold gap-1.5 bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 hover:scale-[1.03] active:scale-95 transition-all cursor-pointer shrink-0"
           >
-            <ShoppingBag className="h-3.5 w-3.5" />
+            <ShoppingBag className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             Order Now
             <span className="hidden sm:inline opacity-90">• ৳{comboPrice.toLocaleString()}</span>
           </Button>
@@ -702,12 +747,11 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
               asChild
               variant="secondary"
               size="sm"
-              className="rounded-full px-3 sm:px-4 h-9 text-xs font-bold gap-1.5 border border-border/60 hover:scale-[1.03] active:scale-95 transition-all shrink-0"
+              className="rounded-full px-3 sm:px-4 h-8 sm:h-9 text-[11px] sm:text-xs font-bold gap-1.5 shadow-lg border border-border/60 hover:scale-[1.03] active:scale-95 transition-all shrink-0"
             >
               <a href={waHref} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="h-3.5 w-3.5 text-primary" />
-                <span className="hidden xs:inline">WhatsApp Us</span>
-                <span className="xs:hidden">WhatsApp</span>
+                <MessageCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary" />
+                WhatsApp Us
               </a>
             </Button>
           )}
@@ -727,7 +771,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                   {variantModalProduct.name}
                 </DialogTitle>
                 <DialogDescription className="text-xs">
-                  পছন্দের সাইজ/কালার ও পরিমাণ সিলেক্ট করুন (নির্বাচিত: {totalSelected} / {requiredQty})
+                  Choose your preferred size/color and quantity (Selected: {totalSelected} / {requiredQty})
                 </DialogDescription>
               </DialogHeader>
 
@@ -763,7 +807,7 @@ export function ComboDetailsClient({ combo }: ComboDetailsClientProps) {
                               {label}
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                              স্টক: {variant.stock} • রেগুলার ৳
+                              Stock: {variant.stock} • Regular ৳
                               {Math.round(
                                 getProductRegularUnitPrice(
                                   variantModalProduct,

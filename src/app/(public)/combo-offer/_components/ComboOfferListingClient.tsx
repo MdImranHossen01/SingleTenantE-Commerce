@@ -58,7 +58,7 @@ export function ComboOfferListingClient({ combos }: ComboOfferListingClientProps
               Combo Offers
             </h1>
             <p className="text-xs md:text-sm text-muted-foreground">
-              পছন্দমতো প্রোডাক্ট ও সাইজ বাছাই করে সাশ্রয়ী দামে কম্বো অর্ডার করুন।
+              Pick your favorite products and variants together at a special bundle price.
             </p>
           </div>
 

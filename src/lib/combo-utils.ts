@@ -111,9 +111,9 @@ export function getComboDeliveryLabel(combo: {
   deliveryChargeOutsideDhaka?: number;
 }): string {
   const type = combo?.deliveryType || 'free';
-  if (type === 'free') return 'ফ্রি ডেলিভারি';
-  if (type === 'flat') return `ডেলিভারি ৳${Math.round(Number(combo?.flatDeliveryCharge) || 0)}`;
+  if (type === 'free') return 'Free Delivery';
+  if (type === 'flat') return `Delivery ৳${Math.round(Number(combo?.flatDeliveryCharge) || 0)}`;
   const inside = Math.round(Number(combo?.deliveryChargeInsideDhaka) || 0);
   const outside = Math.round(Number(combo?.deliveryChargeOutsideDhaka) || 0);
-  return `ঢাকা ৳${inside} / বাইরে ৳${outside}`;
+  return `Dhaka ৳${inside} / Outside ৳${outside}`;
 }
