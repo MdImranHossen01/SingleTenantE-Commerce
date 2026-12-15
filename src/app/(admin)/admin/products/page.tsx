@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Plus, Edit, Trash, Copy, Loader2, Search, DatabaseZap, Download, MoreHorizontal, Store, Send, ChevronRight, ChevronDown, Layers } from 'lucide-react';
+import { Plus, Edit, Trash, Copy, Loader2, Search, DatabaseZap, Download, Upload, MoreHorizontal, Store, Send, ChevronRight, ChevronDown, Layers } from 'lucide-react';
+import { BulkProductUploadModal } from '@/components/admin/BulkProductUploadModal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -97,6 +98,7 @@ function ProductsContent() {
   
   // Add Stock Modal State
   const [addStockModalOpen, setAddStockModalOpen] = useState(false);
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const [addStockProduct, setAddStockProduct] = useState<AdminProduct | null>(null);
   const [addStockBatchNumber, setAddStockBatchNumber] = useState('');
   const [addStockExpiryDate, setAddStockExpiryDate] = useState('');
@@ -445,6 +447,10 @@ function ProductsContent() {
       <div className="hidden md:flex items-center justify-between gap-4 px-2 md:px-0">
         <h1 className="text-xl md:text-2xl font-bold tracking-tight">{t("products.title")}</h1>
         <div className="flex items-center gap-2 shrink-0">
+          <Button variant="outline" onClick={() => setBulkUploadOpen(true)} className="h-9 px-3 text-xs md:h-10 md:px-4 md:text-sm">
+            <Upload className="mr-2 h-4 w-4" />
+            Bulk Upload
+          </Button>
           <Button variant="outline" onClick={exportToCSV} disabled={exportLoading} className="h-9 px-3 text-xs md:h-10 md:px-4 md:text-sm">
             {exportLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1081,6 +1087,14 @@ function ProductsContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BulkProductUploadModal
+        open={bulkUploadOpen}
+        onOpenChange={setBulkUploadOpen}
+        onSuccess={() => fetchProducts()}
+        includeFreeDelivery={false}
+        includeMultiTenant={false}
+      />
     </div>
   );
 }
