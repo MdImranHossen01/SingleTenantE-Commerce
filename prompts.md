@@ -1,77 +1,59 @@
-# Toy Zone (Habib & Sons) — Image Generation Prompts
-
-## Part 1: Hero Section V2 Banners (16:9 Ratio — Full-Frame Rich Composition)
-*(Note: Full-frame balanced scene across the entire 16:9 canvas with rich depth and lighting—no blank solid-color left half, and no baked-in text or logos.)*
-
-### Hero Banner 1 — Soft Plush Dolls, Teddy Bears & Cartoon Plushies
-**Prompt:**
-Vibrant full-frame commercial e-commerce hero banner photography (16:9 widescreen aspect ratio) for a joyful kids toy store. Across the entire wide frame, an adorable collection of soft plush toys: cute curly-haired baby dolls in colorful gingham dresses, a cuddly teddy bear, a cheerful blue cartoon cat plush, a pink kitty plush, a yellow electric-mouse plush, and a soft puppy plush arranged naturally on a cozy sunlit wooden playroom table surrounded by pastel flowers and wrapped gift boxes. Warm, inviting studio lighting with soft depth-of-field bokeh across the full background, rich textures, photorealistic 8k product photography, balanced full-bleed composition, no text, no watermark, no logos.
-
-* **Banner Heading (Title):** `Soft Plush & Cuddly Dolls`
-* **Order:** `1`
-* **Primary Button Text:** `Shop Plush Toys`
-* **Primary Button Link:** `/shop?category=gifts-crafts`
+# Promo Banner Prompts (16:10 Ratio — With Text & Call-to-Action)
 
 ---
 
-### Hero Banner 2 — DIY Take-Apart Trucks, RC Cars & Action Toys
-**Prompt:**
-Dynamic full-frame commercial e-commerce hero banner photography (16:9 widescreen aspect ratio) for a kids toy store. Across the entire wide scene, a bright yellow take-apart DIY construction crane truck with its toy screwdriver, a sleek red remote-control sports car, a friendly superhero plush figure, and colorful transforming UFO magic disc balls arranged on a modern glossy play studio surface with soft glowing blue and warm amber rim lights. Rich atmospheric playroom depth across the entire background (no empty blank sides), crisp reflections, photorealistic 8k commercial photography, no text, no watermark, no logos.
+## 1. HutBuzz Mart (`www.hutbuzzmart.com`)
+> **Store Niche:** Watches, Clocks, Gift Items, Combo Packages, Dresses & Lifestyle Accessories
 
-* **Banner Heading (Title):** `DIY Trucks, RC Cars & Action`
-* **Order:** `2`
-* **Primary Button Text:** `Explore Action Toys`
-* **Primary Button Link:** `/shop?category=kids-ride-ons`
+### Promo Banner 1 — Luxury Watches & Gift Collection (`16:10`)
+```text
+Create a high-end commercial e-commerce promo banner in 16:10 aspect ratio for "HutBuzz Mart".
+Visual scene: Full-bleed luxury studio flat-lay and angled product photography featuring sleek silver-and-blue stainless steel men's wristwatches, an elegant couple watch gift box set, and a modern black-and-silver metallic wall clock arranged artfully on a warm textured sandstone and dark walnut tabletop with subtle golden rim lighting and soft bokeh shadows. No solid blank color blocks on any side — the rich lifestyle studio backdrop fills the entire frame edge to edge.
+Text & CTA layout (centered-left with a subtle soft dark gradient scrim behind the text for crisp readability):
+- Small uppercase eyebrow badge in warm vibrant orange (#F97316): "BESTSELLERS"
+- Bold modern sans-serif headline in crisp white: "TIMELESS STYLE"
+- Clean subtitle in soft off-white: "Premium Watches & Curated Gift Sets"
+- Rounded solid black pill CTA button with bold white text: "SHOP NOW"
+Style: Ultra-sharp commercial advertising photography, warm premium lighting, balanced composition, clean modern typography, zero spelling errors, no watermarks. Aspect ratio 16:10.
+```
 
----
-
-### Hero Banner 3 — Magical Playtime, Flying UFO Balls & Kids Gift Zone
-**Prompt:**
-Colorful full-frame commercial e-commerce hero banner photography (16:9 widescreen aspect ratio) for a family toy & gift store. Filling the entire wide frame in a lively balanced arrangement: transforming green and red flying UFO disc balls, cute plush dolls, a kids learning tablet, colorful building blocks, and festive gift boxes in a bright modern toy boutique display with warm fairy-light bokeh in the background. Cheerful, vibrant commercial lighting across the whole image, photorealistic 8k, no blank solid background, no text, no watermark, no logos.
-
-* **Banner Heading (Title):** `Best Toys & Gift Collection`
-* **Order:** `3`
-* **Primary Button Text:** `Shop Now`
-* **Primary Button Link:** `/shop`
-
----
-
-## Part 2: Promo Banners (16:10 Ratio — With Text & Call-to-Action)
-
-### Promo Banner 1 (Left) — Plush Dolls & Soft Toys
-**Prompt:**
-High-end commercial e-commerce promotional banner (16:10 aspect ratio) for a kids toy store. Rich full-frame warm studio scene featuring cute curly-haired baby dolls in red and yellow dresses, a cuddly teddy bear, and adorable cartoon plushies surrounded by soft flowers and warm bokeh lights. At the bottom center, clean crisp white typography with a subtle dark soft shadow for readability: large bold title "Plush & Dolls", smaller subtitle "Soft, Safe & Adorable Kids Favorites", and directly below it a sharp rectangular solid black button with crisp white uppercase text "SHOP NOW". Balanced retail ad layout, photorealistic 8k, no extra clutter or watermarks.
-
-* **Link:** `/shop?category=gifts-crafts`
+### Promo Banner 2 — Lifestyle Combos & Apparel Essentials (`16:10`)
+```text
+Create a high-end commercial e-commerce promo banner in 16:10 aspect ratio for "HutBuzz Mart".
+Visual scene: Full-bleed bright modern lifestyle studio photography showcasing neatly folded premium modest apparel & printed fabrics, plush soft cotton towels, a cute pastel baby hooded towel, and stylish home decor gift accents arranged harmoniously on a warm cream linen and natural wood display with soft sunlit shadows. No solid blank color blocks on any side — rich editorial photography fills the entire frame.
+Text & CTA layout (centered with a subtle warm dark vignette behind the text for high contrast):
+- Small uppercase eyebrow badge in vibrant orange (#F97316): "SPECIAL OFFERS"
+- Bold modern sans-serif headline in crisp white: "COMBO DEALS"
+- Clean subtitle in soft white: "Lifestyle, Apparel & Family Essentials"
+- Rounded solid black pill CTA button with bold white text: "EXPLORE NOW"
+Style: Crisp editorial e-commerce photography, inviting warm tones, ultra-clean typography, zero spelling errors, no watermarks. Aspect ratio 16:10.
+```
 
 ---
 
-### Promo Banner 2 (Right) — DIY Vehicles, RC & Action Play
-**Prompt:**
-High-end commercial e-commerce promotional banner (16:10 aspect ratio) for a kids toy store. Rich full-frame vibrant blue-and-amber lit studio scene featuring a bright yellow DIY take-apart construction crane truck, a sleek red RC car, and a colorful transforming UFO magic ball on a sleek reflective surface. At the bottom center, clean crisp white typography with a subtle soft shadow for readability: large bold title "Action & DIY Toys", smaller subtitle "Trucks, RC Cars & Fun Playsets", and directly below it a sharp rectangular solid black button with crisp white uppercase text "SHOP NOW". Balanced retail ad layout, photorealistic 8k, no extra clutter or watermarks.
+## 2. Fast Care Mart (`www.fastcaremart.com`)
+> **Store Niche:** Diagnostic Devices, OTC & Prescription Healthcare, Surgical & Clinic Supplies, Mother & Baby Care, Family Wellness
 
-* **Link:** `/shop?category=kids-ride-ons`
+### Promo Banner 1 — Diagnostic & Home Healthcare Devices (`16:10`)
+```text
+Create a high-end commercial healthcare e-commerce promo banner in 16:10 aspect ratio for "Fast Care Mart".
+Visual scene: Full-bleed crisp medical-grade studio product photography featuring a modern digital blood glucose meter, an automatic digital upper-arm blood pressure monitor, a fingertip pulse oximeter, and a sleek contactless infrared thermometer neatly arranged on a clean white-and-soft-teal marble surface with subtle glass reflections, soft clinical daylight, and gentle depth-of-field bokeh. No solid blank color blocks — the polished studio scene fills the entire frame edge to edge.
+Text & CTA layout (left-aligned with a subtle translucent deep-teal/navy gradient scrim behind the text for crisp readability):
+- Small uppercase pill badge in bright medical emerald/teal: "CLINICAL ACCURACY"
+- Bold clean sans-serif headline in crisp white: "SMART HEALTHCARE"
+- Clean subtitle in soft white: "Diagnostic Devices & Home Care Monitors"
+- Rounded solid white pill CTA button with bold deep-teal text: "SHOP NOW"
+Style: Trustworthy modern pharmacy & med-tech advertising photography, ultra-sharp focus, clean professional typography, zero spelling errors, no watermarks. Aspect ratio 16:10.
+```
 
----
-
-## Part 3: 5 Category Images (1:1 Square Ratio)
-
-### 1. Kids Ride-Ons (`kids-ride-ons`)
-**Prompt:**
-Minimalist e-commerce category thumbnail (1:1 square aspect ratio), centered studio product shot of a bright yellow DIY take-apart crane truck and a sleek red kids remote-control racing car on a clean soft light-gray studio background with gentle drop shadow. Crisp commercial lighting, photorealistic 8k, no text, no watermark.
-
-### 2. Baby Gear (`baby-gear`)
-**Prompt:**
-Minimalist e-commerce category thumbnail (1:1 square aspect ratio), centered studio product shot of soft pastel baby rattles, silicone teethers, and a cute cuddly plush baby toy arranged neatly on a clean soft warm-cream studio background with gentle shadow. Soft studio lighting, photorealistic 8k, no text, no watermark.
-
-### 3. Kids Gadgets (`kids-gadgets`)
-**Prompt:**
-Minimalist e-commerce category thumbnail (1:1 square aspect ratio), centered studio product shot of a colorful kids interactive learning tablet, a friendly mini toy robot, and a wireless kids karaoke microphone on a clean soft cool-gray studio background with gentle drop shadow. Crisp studio lighting, photorealistic 8k, no text, no watermark.
-
-### 4. Gifts Crafts (`gifts-crafts`)
-**Prompt:**
-Minimalist e-commerce category thumbnail (1:1 square aspect ratio), centered studio product shot of cute plush baby dolls, a soft cuddly teddy bear, and a wrapped colorful birthday gift box on a clean soft pastel-white studio background with gentle drop shadow. Warm bright studio lighting, photorealistic 8k, no text, no watermark.
-
-### 5. Kids Active (`kids-active`)
-**Prompt:**
-Minimalist e-commerce category thumbnail (1:1 square aspect ratio), centered studio product shot of colorful transforming UFO flying disc balls, a superhero plush action figure, and a kids sports play ball arranged cleanly on a soft light-gray studio background with gentle drop shadow. Vibrant crisp studio lighting, photorealistic 8k, no text, no watermark.
+### Promo Banner 2 — Mother, Baby & Daily Wellness Care (`16:10`)
+```text
+Create a high-end commercial wellness e-commerce promo banner in 16:10 aspect ratio for "Fast Care Mart".
+Visual scene: Full-bleed warm and hygienic lifestyle studio photography featuring soft baby diapers, gentle baby skincare lotion bottles, organic cotton wipes, daily multivitamin supplement bottles, and personal hygiene essentials neatly styled on a bright airy pastel-cream and soft-mint countertop with delicate natural morning light and soft shadows. No solid blank color blocks — the rich clean lifestyle scene fills the entire frame.
+Text & CTA layout (centered-left with a gentle soft dark-slate scrim behind the text so every letter pops cleanly):
+- Small uppercase pill badge in soft emerald green: "FAMILY WELLNESS"
+- Bold clean sans-serif headline in crisp white: "MOTHER & BABY CARE"
+- Clean subtitle in soft off-white: "Trusted Hygiene, Maternity & Daily Essentials"
+- Rounded solid deep-navy pill CTA button with bold white text: "EXPLORE NOW"
+Style: Warm, clean, trustworthy healthcare & family-care advertising photography, ultra-crisp details, modern sans-serif typography, zero spelling errors, no watermarks. Aspect ratio 16:10.
+```
