@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
+import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Pagination } from '@/components/ui/pagination';
 import { getWhatsAppLink } from '@/lib/utils';
@@ -1322,11 +1323,13 @@ function OrdersContent() {
                               >
                                 <div className="h-12 w-12 rounded-md border border-border bg-muted/40 overflow-hidden shrink-0 flex items-center justify-center">
                                   {item.image ? (
-                                    <img
+                                    <Image
                                       src={item.image}
                                       alt={item.name || 'Product'}
+                                      width={48}
+                                      height={48}
+                                      unoptimized
                                       className="h-full w-full object-cover"
-                                      loading="lazy"
                                     />
                                   ) : (
                                     <Package className="h-5 w-5 text-muted-foreground" />
@@ -1624,7 +1627,7 @@ function OrdersContent() {
                          {order.shippingAddress?.phone ? (
                            <>
                              <a
-                               href={`tel:${order.shippingAddress.phone}`}
+                               href={`tel:${String(order.shippingAddress.phone).replace(/[^0-9+]/g, '')}`}
                                onClick={() => {
                                  navigator.clipboard?.writeText(order.shippingAddress.phone).catch(() => {});
                                  toast.success('Phone number copied!');
@@ -1712,11 +1715,13 @@ function OrdersContent() {
                          >
                            <div className="h-12 w-12 rounded-md border border-border bg-background overflow-hidden shrink-0 flex items-center justify-center">
                              {item.image ? (
-                               <img
+                               <Image
                                  src={item.image}
                                  alt={item.name || 'Product'}
+                                 width={48}
+                                 height={48}
+                                 unoptimized
                                  className="h-full w-full object-cover"
-                                 loading="lazy"
                                />
                              ) : (
                                <Package className="h-5 w-5 text-muted-foreground" />
