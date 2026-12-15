@@ -30,6 +30,7 @@ on:
           - bismillah-fashion-gallery
           - fttx
           - habib-toy-zone
+          - hutbuzzmart
 
 jobs:
   prepare:
