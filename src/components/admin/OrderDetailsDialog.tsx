@@ -295,7 +295,7 @@ export default function OrderDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-[700px] max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-[700px] max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
         <DialogHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pr-6">
             <DialogTitle className="text-xl font-bold flex items-center gap-2 flex-wrap">

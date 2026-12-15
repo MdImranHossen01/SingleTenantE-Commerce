@@ -523,7 +523,7 @@ function ProductsContent() {
         )}
 
         {/* Desktop View */}
-        <div className="hidden md:block">
+        <div className="hidden md:block w-full overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
