@@ -32,6 +32,7 @@ on:
           - habib-toy-zone
           - hutbuzzmart
           - fastcaremart
+          - rumasworld
 
 jobs:
   prepare:
