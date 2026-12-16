@@ -533,47 +533,44 @@ function ProductsContent() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12">
+                <TableHead className="w-10 px-2.5">
                   <Checkbox
                     checked={filteredProducts.length > 0 && filteredProducts.every(p => selectedIds.includes(p._id))}
                     onCheckedChange={toggleSelectAll}
                     className="border-muted-foreground/50"
                   />
                 </TableHead>
-                <TableHead className="w-[36px]"></TableHead>
-                <TableHead className="w-[80px]">{t("products.image")}</TableHead>
-                <TableHead>{t("products.name")}</TableHead>
-                <TableHead>{t("products.sku")}</TableHead>
-                <TableHead>{t("products.price")}</TableHead>
-                <TableHead>{getStockLabel()}</TableHead>
-<TableHead>{t("products.views")}</TableHead>
-                <TableHead>{t("products.sales")}</TableHead>
-                <TableHead>{t("products.status")}</TableHead>
-                <TableHead className="text-right">{t("products.actions")}</TableHead>
+                <TableHead className="w-8 px-1"></TableHead>
+                <TableHead className="w-[64px] px-2.5">{t("products.image")}</TableHead>
+                <TableHead className="px-2.5">{t("products.name")}</TableHead>
+                <TableHead className="px-2.5">{t("products.sku")}</TableHead>
+                <TableHead className="px-2.5">{t("products.price")}</TableHead>
+                <TableHead className="px-2.5">{getStockLabel()}</TableHead>
+                <TableHead className="px-2.5 whitespace-nowrap">{t("products.views")} / {t("products.sales")}</TableHead>
+                <TableHead className="px-2.5">{t("products.status")}</TableHead>
+                <TableHead className="text-right px-2.5">{t("products.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-4 rounded" /></TableCell>
-                    <TableCell></TableCell>
-                    <TableCell><Skeleton className="h-10 w-10 rounded-md" /></TableCell>
-                    <TableCell>
+                    <TableCell className="px-2.5"><Skeleton className="h-4 w-4 rounded" /></TableCell>
+                    <TableCell className="px-1"></TableCell>
+                    <TableCell className="px-2.5"><Skeleton className="h-10 w-10 rounded-md" /></TableCell>
+                    <TableCell className="px-2.5">
                       <div className="space-y-1.5">
                         <Skeleton className="h-4 w-32 rounded" />
                         <Skeleton className="h-3 w-20 rounded" />
                       </div>
                     </TableCell>
-                    <TableCell><Skeleton className="h-4 w-16 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-12 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-10 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-10 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="px-2.5"><Skeleton className="h-4 w-16 rounded" /></TableCell>
+                    <TableCell className="px-2.5"><Skeleton className="h-4 w-16 rounded" /></TableCell>
+                    <TableCell className="px-2.5"><Skeleton className="h-4 w-12 rounded" /></TableCell>
+                    <TableCell className="px-2.5"><Skeleton className="h-4 w-12 rounded" /></TableCell>
+                    <TableCell className="px-2.5"><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                    <TableCell className="text-right px-2.5">
                       <div className="flex justify-end gap-1">
-                        <Skeleton className="h-8 w-8 rounded-md" />
                         <Skeleton className="h-8 w-8 rounded-md" />
                       </div>
                     </TableCell>
@@ -581,7 +578,7 @@ function ProductsContent() {
                 ))
               ) : filteredProducts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="h-24 text-center">
+                  <TableCell colSpan={10} className="h-24 text-center">
                     {t("products.no_products_found")}
                   </TableCell>
                 </TableRow>
@@ -594,14 +591,14 @@ function ProductsContent() {
                   return (
                     <React.Fragment key={product._id}>
                       <TableRow className={selectedIds.includes(product._id) ? "bg-muted/50" : ""}>
-                        <TableCell>
+                        <TableCell className="px-2.5">
                           <Checkbox
                             checked={selectedIds.includes(product._id)}
                             onCheckedChange={() => toggleSelect(product._id)}
                             className="border-muted-foreground/50"
                           />
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="px-1">
                           {hasVariants ? (
                             <button
                               type="button"
@@ -613,14 +610,14 @@ function ProductsContent() {
                             </button>
                           ) : null}
                         </TableCell>
-                        <TableCell>
-                      <div className="h-12 w-12 overflow-hidden rounded-md border bg-muted">
+                        <TableCell className="px-2.5">
+                      <div className="h-11 w-11 overflow-hidden rounded-md border bg-muted">
                         {product.images && product.images.length > 0 ? (
                           <Image 
                             src={product.images[0]} 
                             alt={product.name} 
-                            width={48}
-                            height={48}
+                            width={44}
+                            height={44}
                             className="h-full w-full object-cover" 
                           />
                         ) : (
@@ -630,7 +627,7 @@ function ProductsContent() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="font-medium max-w-[250px]">
+                    <TableCell className="font-medium max-w-[210px] px-2.5">
                       <div className="flex flex-col">
                         <Link 
                           href={`/product/${product.slug}`} 
@@ -639,13 +636,13 @@ function ProductsContent() {
                         >
                           {product.name}
                         </Link>
-                        <span className="text-[10px] text-muted-foreground mt-0.5">
+                        <span className="text-[10px] text-muted-foreground mt-0.5 truncate">
                           Brand: {product.brand?.name || product.attributes?.find((a: any) => a.key?.toLowerCase() === 'brand')?.value || 'N/A'}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>{product.sku}</TableCell>
-                    <TableCell>
+                    <TableCell className="px-2.5 whitespace-nowrap text-xs">{product.sku}</TableCell>
+                    <TableCell className="px-2.5">
                       <div className="flex flex-col text-[10px] space-y-0.5 whitespace-nowrap">
                         <div className="flex justify-between gap-2">
                           <span className="text-muted-foreground">{t("products.reg")}</span>
@@ -657,9 +654,9 @@ function ProductsContent() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-2.5">
                       <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <span className={`font-bold text-sm ${totalStock <= 5 ? 'text-destructive' : 'text-foreground'}`}>
                             {totalStock} pcs
                           </span>
@@ -670,7 +667,7 @@ function ProductsContent() {
                           )}
                         </div>
                         {hasVariants && (
-                          <div className="flex flex-wrap gap-1 max-w-[260px]">
+                          <div className="flex flex-wrap gap-1 max-w-[210px]">
                             {product.variants!.slice(0, 3).map((v: any, idx: number) => (
                               <span key={idx} className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
                                 {v.color || ''}{v.color && v.size ? ' / ' : ''}{v.size || ''}: <b className="text-foreground">{v.stock || 0}</b>
@@ -688,18 +685,24 @@ function ProductsContent() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <span className="font-medium text-muted-foreground">{product.views ?? 0}</span>
+                    <TableCell className="px-2.5">
+                      <div className="flex flex-col text-xs space-y-0.5 whitespace-nowrap">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-muted-foreground">{t("products.views")}:</span>
+                          <span className="font-medium text-foreground">{product.views ?? 0}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-muted-foreground">{t("products.sales")}:</span>
+                          <span className="font-bold text-primary">{product.totalSales ?? 0}</span>
+                        </div>
+                      </div>
                     </TableCell>
-                    <TableCell>
-                      <span className="font-bold text-primary">{product.totalSales ?? 0}</span>
-                    </TableCell>
-                    <TableCell>
+                    <TableCell className="px-2.5">
                       <Badge variant={product.isPublished ? 'default' : 'secondary'}>
                         {product.isPublished ? t("products.published") : t("products.draft")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right px-2.5">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -758,7 +761,7 @@ function ProductsContent() {
                   {/* Expanded Row for Variants Stock Breakdown */}
                   {isExpanded && hasVariants && (
                     <TableRow className="bg-muted/30 border-y border-muted">
-                      <TableCell colSpan={11} className="p-3 pl-12">
+                      <TableCell colSpan={10} className="p-3 pl-12">
                         <div className="bg-background rounded-lg border p-3 space-y-2">
                           <div className="text-xs font-bold text-foreground flex items-center gap-1.5 pb-1.5 border-b">
                             <Layers className="h-3.5 w-3.5 text-primary" />
