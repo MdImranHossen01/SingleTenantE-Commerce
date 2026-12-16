@@ -668,7 +668,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         // Ignore transient errors
       }
     }
-    syncUsageVisibility()
     window.addEventListener('settings-updated', syncUsageVisibility)
     return () => window.removeEventListener('settings-updated', syncUsageVisibility)
   }, [])
