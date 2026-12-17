@@ -98,7 +98,7 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
 
   const productShowcaseCount = sections.filter((s: any) => s.type === 'product_showcase').length;
 
-  // Hydrate isFreeDelivery server-side so OrderForm requires zero extra client API calls on load
+  // Hydrate isFreeDelivery & missing product image server-side so OrderForm & ProductShowcase stay in sync
   const lpProductIds = Array.from(
     new Set(
       sections
@@ -108,19 +108,34 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
   );
   if (lpProductIds.length > 0) {
     const prodDocs = await Product.find({ _id: { $in: lpProductIds } })
-      .select('_id isFreeDelivery')
+      .select('_id isFreeDelivery images')
       .lean();
-    const freeDeliveryMap = new Map<string, boolean>(
-      prodDocs.map((p: any) => [String(p._id), Boolean(p.isFreeDelivery)])
+    const prodMap = new Map<string, { isFreeDelivery: boolean; firstImage: string }>(
+      prodDocs.map((p: any) => [
+        String(p._id),
+        {
+          isFreeDelivery: Boolean(p.isFreeDelivery),
+          firstImage: Array.isArray(p.images) && p.images[0] ? String(p.images[0]) : '',
+        },
+      ])
     );
     for (let i = 0; i < sections.length; i++) {
       const pid = sections[i]?.content?.productId;
-      if (pid && freeDeliveryMap.has(String(pid))) {
+      const meta = pid ? prodMap.get(String(pid)) : undefined;
+      if (meta) {
+        const curContent = sections[i].content || {};
+        const fallbackImg = curContent.image || curContent.productImage || meta.firstImage;
         sections[i] = {
           ...sections[i],
           content: {
-            ...sections[i].content,
-            isFreeDelivery: freeDeliveryMap.get(String(pid)),
+            ...curContent,
+            isFreeDelivery: meta.isFreeDelivery,
+            ...(sections[i].type === 'product_showcase' && !curContent.image && fallbackImg
+              ? { image: fallbackImg }
+              : {}),
+            ...(sections[i].type === 'order_form' && !curContent.productImage && fallbackImg
+              ? { productImage: fallbackImg }
+              : {}),
           },
         };
       }

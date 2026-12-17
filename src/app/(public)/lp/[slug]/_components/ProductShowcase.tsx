@@ -32,14 +32,21 @@ export default function ProductShowcase({ content, productShowcaseCount }: { con
         {/* Product Image */}
         <div className="relative group">
           <div className="absolute -inset-4 bg-primary/10 rounded-[3rem] blur-2xl group-hover:bg-primary/20 transition-all" />
-          <Image 
-            src={content.image || '/assets/product-placeholder.webp'} 
-            alt={content.title}
-            width={600}
-            height={600}
-            priority
-            className="relative w-full h-auto rounded-[2rem] shadow-2xl object-cover"
-          />
+          {content.image || content.productImage ? (
+            <Image
+              src={content.image || content.productImage}
+              alt={content.title || 'Product'}
+              width={600}
+              height={600}
+              priority
+              unoptimized
+              className="relative w-full h-auto rounded-[2rem] shadow-2xl object-cover"
+            />
+          ) : (
+            <div className="relative w-full aspect-square rounded-[2rem] shadow-2xl bg-muted flex items-center justify-center text-muted-foreground text-sm font-semibold">
+              No Product Image
+            </div>
+          )}
           {content.price > 0 && content.salePrice && content.salePrice < content.price && (
             <div className="absolute top-6 right-6 bg-red-600 text-white font-black px-6 py-2 rounded-full shadow-xl rotate-3">
               -{Math.round(((content.price - content.salePrice) / content.price) * 100)}% OFF

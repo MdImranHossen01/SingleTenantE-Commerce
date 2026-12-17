@@ -14,21 +14,21 @@ Modern minimalist 1:1 square brand logo icon for "Saiful Banijjoloy", a traditio
 
 ---
 
-## 2. Hero Banners V2 (3 Banners — 16:9)
+## 2. Hero Banners — Aarong Style (3 Banners — 21:9 Ultra-Wide, With Built-in Text & CTA Button)
 
-### Hero Banner 1 — Traditional Herbal Halua & Ayurvedic Wellness (16:9)
+### Hero Banner 1 — Traditional Herbal Halua & Wellness (21:9)
 ```text
-Luxury commercial e-commerce hero banner (16:9 widescreen) for an authentic Ayurvedic and herbal wellness store. On the right side, rich amber glass jars of traditional herbal halua, wooden spoon, cinnamon sticks, dried herbs, and whole natural spices arranged beautifully on a rustic warm teak wood tray with soft golden sunlight streaming across. Clean left-side warm cream-to-soft-beige studio negative space reserved for website headline and CTA button overlay. Bright editorial food and wellness photography, photorealistic, 8K, no text, no watermark.
+Luxury full-bleed editorial e-commerce hero banner (21:9 ultra-wide panoramic aspect ratio) styled like a high-end lifestyle retail campaign. Edge-to-edge rich warm rustic wooden apothecary tabletop filled naturally across the entire frame with amber glass jars of traditional herbal halua, wooden honey spoon, cinnamon sticks, almonds, dates, and fresh green medicinal leaves bathed in golden morning sunlight with soft natural depth of field and subtle dark vignette in the center for crisp text legibility. Centered cleanly in the middle of the image, render crisp modern bold white typography: headline "Natore Herbal Halua" in clean bold sans-serif, smaller subtitle underneath "Pure Traditional Ayurvedic Wellness", and directly below it a sharp solid black rectangular CTA button with crisp white uppercase text "SHOP NOW". No solid color block, continuous edge-to-edge photography, photorealistic, 8K, accurate sharp spelling, no watermark.
 ```
 
-### Hero Banner 2 — Pure Herbal Powders, Seeds & Roots (16:9)
+### Hero Banner 2 — Pure Herbal Powders, Seeds & Roots (21:9)
 ```text
-Ultra-clean commercial e-commerce hero banner (16:9 widescreen) showcasing pure natural herbal powders and medicinal seeds neatly arranged on the right side: glass jars of ashwagandha powder, moringa leaf powder, arjun bark powder, tulsi leaves, velvet beans (alkushi seeds), and a stone mortar and pestle on a soft natural linen surface. Clean left-side soft sage-green to off-white open gradient space for website headline and button overlay. Crisp studio lighting, photorealistic, 8K, no text, no watermark.
+Luxury full-bleed editorial e-commerce hero banner (21:9 ultra-wide panoramic aspect ratio) styled like a high-end lifestyle retail campaign. Edge-to-edge sunlit natural linen and warm stone tabletop arranged organically across the entire frame with open glass jars of green moringa powder, earthy ashwagandha powder, arjun bark powder, small bowls of velvet bean (alkushi) seeds, fresh tulsi sprigs, and a handcrafted stone mortar and pestle with soft warm depth of field and subtle center shadow for crisp text legibility. Centered cleanly in the middle of the image, render crisp modern bold white typography: headline "Pure Herbal Powders" in clean bold sans-serif, smaller subtitle underneath "Direct from Natore — Retail & Wholesale", and directly below it a sharp solid black rectangular CTA button with crisp white uppercase text "SHOP NOW". No solid color block, continuous full-frame photography, photorealistic, 8K, accurate sharp spelling, no watermark.
 ```
 
-### Hero Banner 3 — Pure Honey, Cold-Pressed Herbal Oils & Wholesale Hub (16:9)
+### Hero Banner 3 — Pure Honey & Cold-Pressed Herbal Oils (21:9)
 ```text
-High-end commercial e-commerce hero banner (16:9 widescreen) featuring golden raw Sundarban honey in a glass jar with wooden honey dipper, dark glass bottles of cold-pressed black seed oil and bhringraj herbal hair oil surrounded by fresh green herbal leaves on the right side. Deep botanical forest-green to emerald clean gradient on the left side leaving open negative space for website text and CTA button. Commercial luxury organic photography, crisp rim lighting, photorealistic, 8K, no text, no watermark.
+Luxury full-bleed editorial e-commerce hero banner (21:9 ultra-wide panoramic aspect ratio) styled like a high-end lifestyle retail campaign. Edge-to-edge warm dark teak tabletop capturing golden raw Sundarban honey glowing in sunlit glass jars with a wooden honey dipper alongside dark amber bottles of cold-pressed black seed oil and bhringraj herbal hair oil, honeycomb pieces, and lush green botanical leaves across the entire frame with soft natural bokeh and subtle center vignette for crisp text legibility. Centered cleanly in the middle of the image, render crisp modern bold white typography: headline "Pure Honey & Oils" in clean bold sans-serif, smaller subtitle underneath "100% Natural Cold-Pressed & Raw", and directly below it a sharp solid black rectangular CTA button with crisp white uppercase text "SHOP NOW". No solid color block, continuous edge-to-edge photography, photorealistic, 8K, accurate sharp spelling, no watermark.
 ```
 
 ---
