@@ -33,6 +33,7 @@ on:
           - hutbuzzmart
           - fastcaremart
           - rumasworld
+          - bismillah-electronics-26
 
 jobs:
   prepare:
