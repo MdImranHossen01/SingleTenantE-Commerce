@@ -138,7 +138,7 @@ export default function FooterV1() {
 
   return (
     <footer className="border-t bg-background pt-6 md:pt-12 mt-4 md:mt-10">
-      <div className="container mx-auto px-4 md:px-0">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
           <div className="flex flex-col items-center text-center md:items-start md:text-left gap-4 lg:col-span-2">
             <Logo textClassName="text-base md:text-2xl whitespace-nowrap" />
@@ -188,20 +188,20 @@ export default function FooterV1() {
             </ul>
           </div>
 
-          <div className="flex flex-col items-center text-center md:items-start md:text-left md:pt-3">
+          <div className="flex flex-col items-center text-center md:items-start md:text-left md:pt-3 min-w-0">
             <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-foreground">{t('store.footer.contact')}</h2>
-            <ul className="grid gap-3 text-sm text-muted-foreground">
-              <li className="flex items-start justify-center md:justify-start gap-3">
+            <ul className="grid gap-3 text-sm text-muted-foreground w-full min-w-0">
+              <li className="flex items-start justify-center md:justify-start gap-3 min-w-0">
                 <MapPin size={16} className="text-primary mt-0.5 shrink-0" />
-                <span>{settings?.contact?.address || ''}</span>
+                <span className="break-words min-w-0">{settings?.contact?.address || ''}</span>
               </li>
-              <li className="flex items-center justify-center md:justify-start gap-3">
+              <li className="flex items-center justify-center md:justify-start gap-3 min-w-0">
                 <Phone size={16} className="text-primary shrink-0" />
-                <span>{settings?.contact?.phone || process.env.NEXT_PUBLIC_SUPPORT_PHONE || ''}</span>
+                <span className="break-words min-w-0">{settings?.contact?.phone || process.env.NEXT_PUBLIC_SUPPORT_PHONE || ''}</span>
               </li>
-              <li className="flex items-center justify-center md:justify-start gap-3">
-                <Mail size={16} className="text-primary shrink-0" />
-                <span>{settings?.contact?.email || process.env.NEXT_PUBLIC_SUPPORT_EMAIL || ''}</span>
+              <li className="flex items-start justify-center md:justify-start gap-3 min-w-0">
+                <Mail size={16} className="text-primary mt-0.5 shrink-0" />
+                <span className="break-all min-w-0">{settings?.contact?.email || process.env.NEXT_PUBLIC_SUPPORT_EMAIL || ''}</span>
               </li>
             </ul>
             {hasSocialLinks && (

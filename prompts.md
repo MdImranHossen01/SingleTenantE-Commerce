@@ -33,16 +33,16 @@ Luxury modern electronics store hero banner (16:9 widescreen) displaying a curat
 
 ---
 
-## 3. Promo Banners (2 Banners — 16:10)
+## 3. Promo Banners (2 Banners — 16:10, With Built-in Text & CTA Button)
 
 ### Promo Banner 1 — Summer Cooling Mega Deal (16:10)
 ```text
-Commercial e-commerce promotional banner (16:10) for a Summer Cooling Sale. A sleek white wall-mounted inverter air conditioner and a modern tower air purifier floating over crisp icy-blue geometric pedestals with subtle cool mist particles. Clean open left side with vibrant sky-blue to deep royal-blue gradient for promo discount text. High-end studio product photography, crisp specular highlights, photorealistic, 8K, no text, no watermark.
+Luxury editorial e-commerce promotional banner (16:10 aspect ratio) styled like a high-end lifestyle retail campaign. Full-bleed bright modern sunlit living room background featuring a sleek white wall-mounted inverter split air conditioner and minimalist air purifier with soft natural depth of field and subtle dark vignette in the center for crisp text legibility. Centered cleanly in the middle of the image, render crisp modern bold white typography: headline "Cooling Comfort" in clean bold sans-serif, smaller subtitle underneath "Explore Air Conditioners", and directly below it a sharp solid black rectangular CTA button with crisp white uppercase text "SHOP NOW". Balanced editorial layout, ultra-clean commercial photography, photorealistic, 8K, accurate sharp spelling, no extra clutter or watermarks.
 ```
 
 ### Promo Banner 2 — Smart Kitchen & Home Upgrade (16:10)
 ```text
-Commercial e-commerce promotional banner (16:10) for a Smart Kitchen & Home Upgrade Offer. Matte black digital air fryer, stainless steel electric pressure cooker, and glass pitcher blender arranged cleanly on the right side over a soft warm cream and slate modern countertop. Open clean left area for offer headline and shop button. Bright commercial studio lighting, ultra-sharp product details, photorealistic, 8K, no text, no watermark.
+Luxury editorial e-commerce promotional banner (16:10 aspect ratio) styled like a high-end lifestyle retail campaign. Full-bleed warm modern marble kitchen countertop background featuring a sleek matte black digital air fryer, stainless steel digital rice cooker, and modern glass blender with soft natural lighting and a subtle warm center shadow for crisp text legibility. Centered cleanly in the middle of the image, render crisp modern bold white typography: headline "Smart Kitchen" in clean bold sans-serif, smaller subtitle underneath "Explore Appliances", and directly below it a sharp solid black rectangular CTA button with crisp white uppercase text "SHOP NOW". Balanced editorial layout, ultra-clean commercial product photography, photorealistic, 8K, accurate sharp spelling, no extra clutter or watermarks.
 ```
 
 ---
