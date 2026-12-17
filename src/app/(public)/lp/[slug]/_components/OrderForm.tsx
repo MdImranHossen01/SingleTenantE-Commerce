@@ -252,17 +252,46 @@ export default function OrderForm({ content, settings }: { content: any; setting
     productId: content.productId,
     productName: content.productName,
     price: content.price,
-    productImage: content.productImage
+    productImage: content.productImage,
+    isFreeDelivery: content.isFreeDelivery as boolean | undefined,
   });
+  const [productHasFreeDelivery, setProductHasFreeDelivery] = useState<boolean>(
+    Boolean(content.isFreeDelivery)
+  );
+
+  useEffect(() => {
+    // Only fetch if isFreeDelivery was not already hydrated server-side
+    if (typeof selectedProduct.isFreeDelivery === 'boolean') {
+      setProductHasFreeDelivery(selectedProduct.isFreeDelivery);
+      return;
+    }
+    if (!selectedProduct.productId) {
+      setProductHasFreeDelivery(false);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/products/${selectedProduct.productId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) {
+          setProductHasFreeDelivery(Boolean(data?.isFreeDelivery));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProduct.productId, selectedProduct.isFreeDelivery]);
 
   useEffect(() => {
     setSelectedProduct({
       productId: content.productId,
       productName: content.productName,
       price: content.price,
-      productImage: content.productImage
+      productImage: content.productImage,
+      isFreeDelivery: content.isFreeDelivery,
     });
-  }, [content.productId, content.productName, content.price, content.productImage]);
+  }, [content.productId, content.productName, content.price, content.productImage, content.isFreeDelivery]);
 
   useEffect(() => {
     const handleProductSelect = (e: Event) => {
@@ -272,7 +301,8 @@ export default function OrderForm({ content, settings }: { content: any; setting
           productId: customEvent.detail.productId,
           productName: customEvent.detail.productName,
           price: customEvent.detail.price,
-          productImage: customEvent.detail.productImage
+          productImage: customEvent.detail.productImage,
+          isFreeDelivery: customEvent.detail.isFreeDelivery,
         });
         setQuantity(content.defaultQuantity || 1);
       }
@@ -414,7 +444,9 @@ export default function OrderForm({ content, settings }: { content: any; setting
   const basePrice = selectedProduct.price || 0;
   const itemsTotal = basePrice * quantity;
   const freeDeliveryThreshold = settings?.freeDeliveryThreshold || 0;
-  const isFreeDelivery = freeDeliveryThreshold > 0 && itemsTotal >= freeDeliveryThreshold;
+  const isFreeDelivery =
+    productHasFreeDelivery ||
+    (freeDeliveryThreshold > 0 && itemsTotal >= freeDeliveryThreshold);
 
   const chargeInsideDhaka = settings?.deliveryChargeInsideDhaka ?? 60;
   const chargeOutsideDhaka = settings?.deliveryChargeOutsideDhaka ?? 120;

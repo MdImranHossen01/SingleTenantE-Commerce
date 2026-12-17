@@ -308,6 +308,17 @@ export const sanitizePublicSettings = (settings: any) => {
   delete safe.courierConfig;
   delete safe.superAdminNote;
 
+  if (safe.messagingConfig) {
+    safe.messagingConfig = {
+      enabled: Boolean(safe.messagingConfig.enabled),
+      websiteLiveChat: Boolean(safe.messagingConfig.websiteLiveChat),
+      welcomeMessage: safe.messagingConfig.welcomeMessage || '',
+      pusherKey: safe.messagingConfig.pusherKey || '',
+      pusherCluster: safe.messagingConfig.pusherCluster || 'ap2',
+      supportOnline: safe.messagingConfig.supportOnline !== false,
+    };
+  }
+
   if (safe.paymentConfig) {
     safe.paymentConfig = {
       activeMethod: safe.paymentConfig.activeMethod,

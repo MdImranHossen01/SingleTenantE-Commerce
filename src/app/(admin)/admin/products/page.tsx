@@ -49,6 +49,7 @@ interface AdminProduct {
   attributes?: any;
   batches?: { _id?: string, batchNumber: string; expiryDate?: Date; stock: number }[];
   isPublished: boolean;
+  isFreeDelivery?: boolean;
   images?: string[];
   slug: string;
   views?: number;
@@ -72,6 +73,36 @@ function ProductsContent() {
   const [exportLoading, setExportLoading] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [togglingFreeDeliveryId, setTogglingFreeDeliveryId] = useState<string | null>(null);
+
+  const handleToggleFreeDelivery = async (product: AdminProduct) => {
+    const nextValue = !product.isFreeDelivery;
+    setTogglingFreeDeliveryId(product._id);
+    setProducts((prev) =>
+      prev.map((p) => (p._id === product._id ? { ...p, isFreeDelivery: nextValue } : p))
+    );
+    try {
+      const res = await fetch(`/api/products/${product._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isFreeDelivery: nextValue }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Failed to update free delivery');
+      }
+      toast.success(
+        nextValue ? 'Free delivery enabled for this product' : 'Free delivery disabled for this product'
+      );
+    } catch (error: any) {
+      setProducts((prev) =>
+        prev.map((p) => (p._id === product._id ? { ...p, isFreeDelivery: !nextValue } : p))
+      );
+      toast.error(error?.message || 'Failed to update free delivery');
+    } finally {
+      setTogglingFreeDeliveryId(null);
+    }
+  };
 
   const handleDuplicate = async (productId: string) => {
     setDuplicatingId(productId);
@@ -698,9 +729,33 @@ function ProductsContent() {
                       </div>
                     </TableCell>
                     <TableCell className="px-2.5">
-                      <Badge variant={product.isPublished ? 'default' : 'secondary'}>
-                        {product.isPublished ? t("products.published") : t("products.draft")}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-1.5">
+                        <Badge variant={product.isPublished ? 'default' : 'secondary'}>
+                          {product.isPublished ? t("products.published") : t("products.draft")}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFreeDelivery(product)}
+                          disabled={togglingFreeDeliveryId === product._id}
+                          title="Toggle Free Delivery"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                        >
+                          <span
+                            className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                              product.isFreeDelivery ? 'bg-primary' : 'bg-muted-foreground/30'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3 w-3 transform rounded-full bg-background shadow transition-transform ${
+                                product.isFreeDelivery ? 'translate-x-3.5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </span>
+                          <span className={product.isFreeDelivery ? 'text-primary font-semibold' : ''}>
+                            Free Del.
+                          </span>
+                        </button>
+                      </div>
                     </TableCell>
                     <TableCell className="text-right px-2.5">
                       <DropdownMenu>
@@ -861,10 +916,22 @@ function ProductsContent() {
                         >
                           {product.name}
                         </Link>
-                        <div className="flex items-center gap-1.5 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <Badge variant={product.isPublished ? 'default' : 'secondary'} className="text-[10px] px-2 py-0.5 font-bold tracking-tighter">
                             {product.isPublished ? t("products.live") : t("products.draft")}
                           </Badge>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFreeDelivery(product)}
+                            disabled={togglingFreeDeliveryId === product._id}
+                            className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors ${
+                              product.isFreeDelivery
+                                ? 'bg-primary/10 text-primary border-primary/30'
+                                : 'bg-muted/50 text-muted-foreground border-border'
+                            }`}
+                          >
+                            {product.isFreeDelivery ? 'Free Delivery: ON' : 'Free Delivery: OFF'}
+                          </button>
                           <span className="text-xs text-muted-foreground font-medium">SKU: {product.sku || 'N/A'}</span>
                         </div>
                       </div>
@@ -1095,7 +1162,7 @@ function ProductsContent() {
         open={bulkUploadOpen}
         onOpenChange={setBulkUploadOpen}
         onSuccess={() => fetchProducts()}
-        includeFreeDelivery={false}
+        includeFreeDelivery={true}
         includeMultiTenant={false}
       />
     </div>

@@ -231,6 +231,7 @@ export async function POST(req: NextRequest) {
 
     let serverComputedTotal = 0;
     let comboDiscountAmount = 0;
+    let allItemsFreeDelivery = false;
     const validatedItems: IOrderItem[] = [];
 
     try {
@@ -246,12 +247,16 @@ export async function POST(req: NextRequest) {
       }
 
       const uniqueItems = Object.values(groupedItems);
+      allItemsFreeDelivery = uniqueItems.length > 0;
 
       // 2b. Pre-check loop (ensure all items exist and have combined stock before any deductions)
       for (const item of uniqueItems) {
         const product = await Product.findOne({ _id: item.product, isPublished: true }).session(session);
         if (!product) {
           throw new StockError(`Product not found: ${item.name}`);
+        }
+        if (!product.isFreeDelivery) {
+          allItemsFreeDelivery = false;
         }
 
         if (item.color || item.size) {
@@ -429,7 +434,9 @@ export async function POST(req: NextRequest) {
       serverComputedDeliveryCharge = computeComboDeliveryCharge(activeCombo, isDhaka);
     } else {
       const freeDeliveryThreshold = settings?.freeDeliveryThreshold || 0;
-      const isFreeDelivery = freeDeliveryThreshold > 0 && serverComputedTotal >= freeDeliveryThreshold;
+      const isFreeDelivery =
+        allItemsFreeDelivery ||
+        (freeDeliveryThreshold > 0 && serverComputedTotal >= freeDeliveryThreshold);
 
       const chargeInsideDhaka = settings?.deliveryChargeInsideDhaka ?? 60;
       const chargeOutsideDhaka = settings?.deliveryChargeOutsideDhaka ?? 120;

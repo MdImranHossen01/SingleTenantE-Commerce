@@ -100,6 +100,7 @@ const productSchema = z.object({
   isNewArrival: z.boolean(),
   isFlashSale: z.boolean().optional(),
   isPublished: z.boolean(),
+  isFreeDelivery: z.boolean().optional(),
   brand: z.string().optional(),
   batchNumber: z.string().optional(),
   expiryDate: z.string().optional(),
@@ -229,6 +230,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     isFeatured: initialData?.isFeatured ?? false,
     isNewArrival: initialData?.isNewArrival ?? false,
     isFlashSale: initialData?.isFlashSale ?? false,
+    isFreeDelivery: initialData?.isFreeDelivery ?? false,
     brand: initialData?.brand?._id || initialData?.brand || '',
     batchNumber:
       initialData?.batches?.[0]?.batchNumber && initialData.batches[0].batchNumber !== 'DEFAULT'
@@ -1864,6 +1866,20 @@ export function ProductForm({ initialData }: ProductFormProps) {
                   id="published"
                   {...form.register('isPublished')}
                   className="h-4 w-4"
+                />
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                <div className="space-y-0.5">
+                  <Label htmlFor="free-delivery" className="cursor-pointer">Free Delivery</Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    ৳0 delivery charge when ordered alone or with other free-delivery products.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  id="free-delivery"
+                  {...form.register('isFreeDelivery')}
+                  className="h-4 w-4 accent-primary cursor-pointer hover:scale-110 transition-transform shrink-0"
                 />
               </div>
             </CardContent>

@@ -176,6 +176,7 @@ export async function POST(req: NextRequest) {
           isNewArrival: Boolean(item.isNewArrival),
           isFlashSale: Boolean(item.isFlashSale),
           isPublished: item.isPublished !== false,
+          isFreeDelivery: Boolean(item.isFreeDelivery),
           barcode: item.barcode ? String(item.barcode).trim() : undefined,
           metaTitle: item.metaTitle ? String(item.metaTitle).slice(0, 70) : undefined,
           metaDescription: item.metaDescription ? String(item.metaDescription).slice(0, 160) : undefined,

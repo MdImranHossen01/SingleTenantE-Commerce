@@ -181,59 +181,14 @@ function CheckoutContent() {
           }
         }
         if (settingsRes.ok) setSettings(await settingsRes.json());
-
-        // --- CART SYNC LOGIC ---
-        // Verify all items in cart still exist, have correct variants, and have sufficient stock
-        if (items.length > 0) {
-          // Group items by product/variant for accurate stock check
-          const groupedForSync: Record<string, any> = {};
-          items.forEach(item => {
-            const key = `${item.productId}-${String(item.color || '').trim()}-${String(item.size || '').trim()}`;
-            if (groupedForSync[key]) {
-              groupedForSync[key].quantity += item.quantity;
-            } else {
-              groupedForSync[key] = {
-                productId: item.productId,
-                color: item.color,
-                size: item.size,
-                quantity: item.quantity
-              };
-            }
-          });
-
-          const syncRes = await fetch('/api/cart/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ items: Object.values(groupedForSync) })
-          });
-
-          if (syncRes.ok) {
-            const { validItems, removedCount, hasInsufficientStock } = await syncRes.json();
-
-            // If items were removed (product/variant no longer exists)
-            if (removedCount > 0) {
-              dispatch(syncItems(validItems));
-              toast.info(`${removedCount} items are no longer available and were removed`);
-            }
-
-            // If stock is insufficient, we'll store this state locally to show warnings
-            setSyncData({ validItems, hasInsufficientStock });
-
-            if (hasInsufficientStock) {
-              toast.error('Some items in your cart have insufficient stock. Please adjust quantities.');
-            }
-          } else {
-            console.error('Cart sync failed:', await syncRes.text());
-          }
-        }
       } catch (error) {
-        console.error('Failed to fetch initial data or sync cart:', error);
+        console.error('Failed to fetch initial data:', error);
       }
     }
     fetchLoyaltyAndSyncCart();
-  }, [form, isHydrated, items.length, dispatch]);
+  }, [form, isHydrated]);
 
-  // Re-sync cart stock when items change (including quantity)
+  // Sync cart stock & free delivery status on load and when items change (single deduplicated call)
   useEffect(() => {
     if (!isHydrated || items.length === 0) return;
 
@@ -261,17 +216,24 @@ function CheckoutContent() {
         });
 
         if (syncRes.ok) {
-          const data = await syncRes.json();
-          setSyncData({ validItems: data.validItems, hasInsufficientStock: data.hasInsufficientStock });
+          const { validItems, removedCount, hasInsufficientStock } = await syncRes.json();
+          if (removedCount > 0) {
+            dispatch(syncItems(validItems));
+            toast.info(`${removedCount} items are no longer available and were removed`);
+          }
+          setSyncData({ validItems, hasInsufficientStock });
+          if (hasInsufficientStock) {
+            toast.error('Some items in your cart have insufficient stock. Please adjust quantities.');
+          }
         }
       } catch (error) {
         console.error('Auto-sync failed:', error);
       }
     };
 
-    const timer = setTimeout(syncCartStock, 500); // Debounce sync
+    const timer = setTimeout(syncCartStock, 300); // Debounce sync
     return () => clearTimeout(timer);
-  }, [items, isHydrated]);
+  }, [items, isHydrated, dispatch]);
 
   const [syncData, setSyncData] = useState<any>(null);
   const [isPendingOrderBlocked, setIsPendingOrderBlocked] = useState(false);
@@ -576,16 +538,27 @@ function CheckoutContent() {
 
   const deliveryArea = form.watch('deliveryArea');
   const isDhaka = deliveryArea === 'inside';
+  const syncedFreeDeliveryMap = new Map<string, boolean>(
+    (syncData?.validItems || []).map((vi: any) => [String(vi.productId), Boolean(vi.isFreeDelivery)])
+  );
+  const allItemsFreeDelivery =
+    !isComboMode &&
+    items.length > 0 &&
+    items.every((item) => {
+      const syncedVal = syncedFreeDeliveryMap.get(String(item.productId));
+      return syncedVal !== undefined ? syncedVal : Boolean(item.isFreeDelivery);
+    });
+  const isFreeDeliveryByThreshold = freeDeliveryThreshold > 0 && totalAmount >= freeDeliveryThreshold;
   const deliveryCharge = items.length > 0
     ? (isComboMode
         ? computeComboDeliveryCharge(comboPayload!, isDhaka)
-        : (freeDeliveryThreshold > 0 && totalAmount >= freeDeliveryThreshold
+        : (allItemsFreeDelivery || isFreeDeliveryByThreshold
             ? 0
             : (isDhaka ? chargeInsideDhaka : chargeOutsideDhaka)))
     : 0;
   const isFreeDelivery = isComboMode
     ? deliveryCharge === 0
-    : (freeDeliveryThreshold > 0 && totalAmount >= freeDeliveryThreshold);
+    : (allItemsFreeDelivery || isFreeDeliveryByThreshold);
 
   const totalAfterCoupon = Math.max(0, totalAmount + deliveryCharge - couponDiscount);
 
@@ -976,6 +949,8 @@ function CheckoutContent() {
                       <p className="text-[10px] text-green-600 font-bold text-right -mt-1">
                         {isComboMode
                           ? 'Free delivery included with this Combo Offer'
+                          : allItemsFreeDelivery
+                          ? 'Free delivery included for all selected products'
                           : `Free shipping applied (Order ≥ ৳${freeDeliveryThreshold})`}
                       </p>
                     )}

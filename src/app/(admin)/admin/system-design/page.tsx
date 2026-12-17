@@ -36,6 +36,7 @@ import {
 import { ImageUpload } from '@/components/ui/image-upload';
 import { AdminSystemDesignSkeleton } from '@/components/admin/AdminSkeletons';
 import { R2MediaCleaner } from '@/components/admin/R2MediaCleaner';
+import { UnifiedMessagingConfigCard } from '@/components/admin/UnifiedMessagingConfigCard';
 
 const TEMPLATE_OPTIONS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'aarong'];
 const THEME_OPTIONS = ['default', 'alzamzam', 'taqwa', 'swapnobaz', 'emerald', 'black', 'caffeine', 'claude', 'elegant', 'marvel', 'material', 'midnight', 'nature', 'perplexity', 'slack', 'summer', 'sunset', 'valorant', 'supabase', 'amber', 'catppuccin', 'clay', 'cyberpunk', 'darkmatter', 'ocean', 'quantum', 't3', 'tangerine', 'vintage', 'green', 'red', 'rose', 'orange', 'blue', 'yellow', 'violet'];
@@ -622,6 +623,11 @@ export default function SuperConfigPage() {
             </div>
           </CardContent>
         </Card>
+
+              {/* Unified Inbox & AI Messaging Control */}
+        <div className="lg:col-span-3">
+          <UnifiedMessagingConfigCard settings={settings} setSettings={setSettings} />
+        </div>
 
               {/* Cloudflare R2 Storage & Media Cleaner */}
         <div className="lg:col-span-3">

@@ -76,6 +76,13 @@ interface SettingsContextType {
     showToAdmin?: boolean;
     monthlyLimitUsd?: number;
   };
+  messagingConfig?: {
+    enabled?: boolean;
+    websiteLiveChat?: boolean;
+    welcomeMessage?: string;
+    pusherKey?: string;
+    pusherCluster?: string;
+  };
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);

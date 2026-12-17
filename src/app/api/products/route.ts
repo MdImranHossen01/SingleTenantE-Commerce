@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, discountRate, purchasePrice, brand, batches } = body;
+    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, isFreeDelivery, discountRate, purchasePrice, brand, batches } = body;
     let { price, salePrice, stock } = body;
 
     // Numeric validation and coercion
@@ -178,6 +178,7 @@ export async function POST(req: NextRequest) {
           isNewArrival: isNewArrival !== undefined ? isNewArrival : false,
           isFlashSale: isFlashSale !== undefined ? isFlashSale : false,
           isPublished: isPublished !== undefined ? isPublished : true,
+          isFreeDelivery: Boolean(isFreeDelivery),
         });
 
         revalidateTag('products', 'max');

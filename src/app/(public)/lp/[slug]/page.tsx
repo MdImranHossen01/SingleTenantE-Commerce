@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import connectToDatabase from '@/lib/db';
 import LandingPage from '@/models/LandingPage';
+import Product from '@/models/Product';
 import { getCachedSettings } from '@/lib/data-fetching';
 
 // We will build these components next
@@ -96,6 +97,35 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
   }
 
   const productShowcaseCount = sections.filter((s: any) => s.type === 'product_showcase').length;
+
+  // Hydrate isFreeDelivery server-side so OrderForm requires zero extra client API calls on load
+  const lpProductIds = Array.from(
+    new Set(
+      sections
+        .map((s: any) => s?.content?.productId)
+        .filter((id: any) => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id))
+    )
+  );
+  if (lpProductIds.length > 0) {
+    const prodDocs = await Product.find({ _id: { $in: lpProductIds } })
+      .select('_id isFreeDelivery')
+      .lean();
+    const freeDeliveryMap = new Map<string, boolean>(
+      prodDocs.map((p: any) => [String(p._id), Boolean(p.isFreeDelivery)])
+    );
+    for (let i = 0; i < sections.length; i++) {
+      const pid = sections[i]?.content?.productId;
+      if (pid && freeDeliveryMap.has(String(pid))) {
+        sections[i] = {
+          ...sections[i],
+          content: {
+            ...sections[i].content,
+            isFreeDelivery: freeDeliveryMap.get(String(pid)),
+          },
+        };
+      }
+    }
+  }
 
   return (
     <div className="min-h-screen bg-white pb-20 md:pb-24">

@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
         ...item,
         availableStock,
         isInsufficient: availableStock < item.quantity,
+        isFreeDelivery: Boolean(product.isFreeDelivery),
         variantId
       });
     }
