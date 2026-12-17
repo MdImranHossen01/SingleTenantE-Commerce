@@ -47,7 +47,9 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
     .catch(err => console.error('Failed to track view:', err));
 
   // Ensure there is always a Direct Order Form on the page (at the very bottom by default)
-  const sections = [...(page.sections || [])];
+  const sections = (page.sections || []).map((s: any) =>
+    typeof s?.toObject === 'function' ? s.toObject() : { ...s }
+  );
   const hasOrderForm = sections.some((s: any) => s.type === 'order_form');
   
   if (!hasOrderForm) {
@@ -119,21 +121,27 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
         },
       ])
     );
+    const isMissingImg = (u?: string) => !u || !String(u).trim() || String(u).includes('product-placeholder');
     for (let i = 0; i < sections.length; i++) {
       const pid = sections[i]?.content?.productId;
       const meta = pid ? prodMap.get(String(pid)) : undefined;
       if (meta) {
         const curContent = sections[i].content || {};
-        const fallbackImg = curContent.image || curContent.productImage || meta.firstImage;
+        const validExisting = !isMissingImg(curContent.image)
+          ? curContent.image
+          : !isMissingImg(curContent.productImage)
+          ? curContent.productImage
+          : '';
+        const fallbackImg = validExisting || meta.firstImage;
         sections[i] = {
           ...sections[i],
           content: {
             ...curContent,
             isFreeDelivery: meta.isFreeDelivery,
-            ...(sections[i].type === 'product_showcase' && !curContent.image && fallbackImg
+            ...(sections[i].type === 'product_showcase' && isMissingImg(curContent.image) && fallbackImg
               ? { image: fallbackImg }
               : {}),
-            ...(sections[i].type === 'order_form' && !curContent.productImage && fallbackImg
+            ...(sections[i].type === 'order_form' && isMissingImg(curContent.productImage) && fallbackImg
               ? { productImage: fallbackImg }
               : {}),
           },
