@@ -215,7 +215,7 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col h-screen bg-gray-50 overflow-hidden">
       {/* Top Header */}
-      <header className="h-16 border-b bg-white flex items-center justify-between px-6 shrink-0 z-50">
+      <header className="h-16 border-b bg-white flex items-center justify-between px-6 shrink-0 z-20">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={() => router.push('/admin/landing-pages')}>
             <ChevronLeft className="h-4 w-4" /> Back
