@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, Printer, Trash2, PlusCircle, Edit, X } from 'lucide-react';
+import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, Printer, Trash2, PlusCircle, Edit, X, Copy } from 'lucide-react';
 import { format, isValid } from 'date-fns';
 import { toast } from 'sonner';
 import { generateInvoicePDF } from '@/lib/invoice-generator';
@@ -25,6 +25,10 @@ interface OrderDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpdate: () => void;
 }
+
+let cachedAdminDialogSettings: any = null;
+let cachedAdminDialogSettingsAt = 0;
+const ADMIN_SETTINGS_CACHE_TTL_MS = 30 * 60 * 1000;
 
 export default function OrderDetailsDialog({
   orderId,
@@ -100,9 +104,11 @@ export default function OrderDetailsDialog({
     const fetchData = async () => {
       setLoading(true);
       try {
+        const now = Date.now();
+        const hasFreshSettings = cachedAdminDialogSettings && now - cachedAdminDialogSettingsAt < ADMIN_SETTINGS_CACHE_TTL_MS;
         const [orderRes, settingsRes] = await Promise.all([
           fetch(`/api/orders/${orderId}`, { signal: controller.signal }),
-          fetch(`/api/settings`, { signal: controller.signal })
+          hasFreshSettings ? Promise.resolve(null) : fetch(`/api/settings`, { signal: controller.signal })
         ]);
 
         if (!orderRes.ok) {
@@ -111,19 +117,26 @@ export default function OrderDetailsDialog({
           return;
         }
 
-        if (!settingsRes.ok) {
+        if (settingsRes && !settingsRes.ok) {
           const errData = await settingsRes.json().catch(() => ({}));
           toast.error(errData.message || `Failed to load settings: ${settingsRes.statusText || settingsRes.status}`);
           return;
         }
 
-        const [orderData, settingsData] = await Promise.all([
-          orderRes.json(),
-          settingsRes.json()
-        ]);
+        const orderData = await orderRes.json();
+        const settingsData = hasFreshSettings
+          ? cachedAdminDialogSettings
+          : await settingsRes!.json();
+
+        if (!hasFreshSettings && settingsData) {
+          cachedAdminDialogSettings = settingsData;
+          cachedAdminDialogSettingsAt = Date.now();
+        }
 
         setOrder(orderData);
-        if (orderData?.shippingAddress?.phone) {
+        if (orderData?.fraudCheck) {
+          setFraudData(orderData.fraudCheck);
+        } else if (orderData?.shippingAddress?.phone) {
           fetchFraudData(orderData.shippingAddress.phone);
         }
         setSettings(settingsData);
@@ -923,33 +936,73 @@ export default function OrderDetailsDialog({
                   <span>Shipping Management</span>
                 </h3>
 
-                {order.shippingDetails?.trackingId ? (
+                {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) ? (
                   <div className="bg-primary/5 border border-primary/10 rounded-lg p-4 space-y-3">
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start gap-2">
                       <div>
                         <p className="text-xs text-muted-foreground">Courier Service</p>
-                        <p className="font-bold text-sm">{order.shippingDetails.courierName}</p>
+                        <p className="font-bold text-sm">{order.shippingDetails.courierName || 'Courier'}</p>
                       </div>
-                      <Badge variant="outline" className="bg-white">
+                      <Badge variant="outline" className="bg-background shrink-0">
                         {order.shippingDetails.courierStatus || 'Processing'}
                       </Badge>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <p className="text-xs text-muted-foreground">Tracking ID</p>
-                        <code className="text-sm font-mono font-bold">{order.shippingDetails.trackingId}</code>
+                    {order.shippingDetails.trackingId && (
+                      <div className="flex justify-between items-center gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground">Tracking ID</p>
+                          <div className="flex items-center gap-1.5">
+                            <code className="text-sm font-mono font-bold break-all">{order.shippingDetails.trackingId}</code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(order.shippingDetails.trackingId).then(
+                                  () => toast.success('Tracking ID copied!'),
+                                  () => toast.error('Failed to copy')
+                                );
+                              }}
+                              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-primary shrink-0"
+                              title="Copy Tracking ID"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        {order.shippingDetails.trackingUrl && (
+                          <a
+                            href={order.shippingDetails.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs font-bold text-primary hover:underline flex items-center gap-1 shrink-0"
+                          >
+                            Track Status <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
                       </div>
-                      {order.shippingDetails.trackingUrl && (
-                        <a
-                          href={order.shippingDetails.trackingUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                        >
-                          Track Status <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
+                    )}
+                    {order.shippingDetails.consignmentId && (
+                      <div className="flex justify-between items-center gap-2 pt-2 border-t border-primary/10">
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground">Consignment ID</p>
+                          <div className="flex items-center gap-1.5">
+                            <code className="text-sm font-mono font-bold break-all">{order.shippingDetails.consignmentId}</code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(String(order.shippingDetails.consignmentId)).then(
+                                  () => toast.success('Consignment ID copied!'),
+                                  () => toast.error('Failed to copy')
+                                );
+                              }}
+                              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-primary shrink-0"
+                              title="Copy Consignment ID"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">

@@ -14,6 +14,7 @@ export interface IProduct extends Document {
   sku: string;
   barcode?: string;
   stock: number;
+  weight?: number;
   batches?: {
     batchNumber: string;
     expiryDate?: Date;
@@ -36,6 +37,7 @@ export interface IProduct extends Document {
     purchasePrice?: number;
     discountRate?: number;
     stock: number;
+    weight?: number;
     sku?: string;
     barcode?: string;
     image?: string;
@@ -81,6 +83,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
     sku: { type: String, required: true, unique: true },
     barcode: { type: String, sparse: true, trim: true },
     stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
+    weight: { type: Number, min: [0, 'Weight cannot be negative'] },
     batches: [
       {
         batchNumber: { type: String, required: true },
@@ -107,6 +110,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
         purchasePrice: { type: Number, min: [0, 'Purchase price cannot be negative'] },
         discountRate: { type: Number },
         stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
+        weight: { type: Number, min: [0, 'Weight cannot be negative'] },
         sku: { type: String },
         barcode: { type: String, trim: true },
         image: { type: String },

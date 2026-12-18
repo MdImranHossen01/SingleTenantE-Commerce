@@ -10,7 +10,11 @@ export async function GET() {
   try {
     await connectToDatabase();
     const brands = await Brand.find({}).sort({ createdAt: -1 });
-    return NextResponse.json(brands);
+    return NextResponse.json(brands, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+      },
+    });
   } catch (error) {
     console.error('Error fetching brands:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

@@ -152,7 +152,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
           <div className="flex items-end justify-between mb-8 gap-4">
             <div>
               <h2 className="text-2xl md:text-3xl font-black tracking-tight">You May Also Like</h2>
-              <p className="text-muted-foreground mt-1">Similar picks based on this product&apos;s category and tags.</p>
+              <p className="hidden sm:block text-muted-foreground mt-1">Similar picks based on this product&apos;s category and tags.</p>
             </div>
             <Button variant="outline" render={<Link href="/shop" />} nativeButton={false}>
               Explore More

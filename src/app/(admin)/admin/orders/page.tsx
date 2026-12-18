@@ -89,9 +89,16 @@ import ManualOrderDialog from '@/components/admin/ManualOrderDialog';
 const fraudCache: { [phone: string]: { success_ratio: number; total_parcel: number } | null } = {};
 const fraudPendingRequests: { [phone: string]: Promise<any> | null } = {};
 
-function FraudCheckBadge({ phone }: { phone?: string }) {
+function FraudCheckBadge({ phone, initialData }: { phone?: string; initialData?: any }) {
   const [loading, setLoading] = useState(false);
   const [fetchVersion, setFetchVersion] = useState(0);
+
+  if (phone && initialData?.status === 'success' && initialData?.data?.summary && fraudCache[phone] === undefined) {
+    fraudCache[phone] = {
+      success_ratio: initialData.data.summary.success_ratio,
+      total_parcel: initialData.data.summary.total_parcel
+    };
+  }
 
   const cachedData = phone ? fraudCache[phone] : undefined;
 
@@ -1301,7 +1308,7 @@ function OrdersContent() {
                           </div>
                           {order.shippingAddress?.phone && (
                             <div className="mt-0.5">
-                              <FraudCheckBadge phone={order.shippingAddress.phone} />
+                              <FraudCheckBadge phone={order.shippingAddress.phone} initialData={order.fraudCheck} />
                             </div>
                           )}
                           <span className="text-muted-foreground truncate max-w-[150px]">{order.user?.email || t("orders.no_email")}</span>
@@ -1355,7 +1362,69 @@ function OrdersContent() {
                             );
                           })}
                         </div>
-                        {order.internalNote && (
+                        {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) && (
+                      <div className="rounded-lg bg-primary/5 border border-primary/15 px-2.5 py-2 space-y-1 text-[11px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-foreground flex items-center gap-1.5">
+                            <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
+                            {order.shippingDetails.courierName || 'Courier'}
+                          </span>
+                          {order.shippingDetails.courierStatus && (
+                            <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 bg-background">
+                              {order.shippingDetails.courierStatus}
+                            </Badge>
+                          )}
+                        </div>
+                        {order.shippingDetails.trackingId && (
+                          <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                            <span className="shrink-0">Tracking ID</span>
+                            <div className="flex items-center gap-1 min-w-0">
+                              <code className="font-mono font-bold text-foreground truncate">
+                                {order.shippingDetails.trackingId}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(String(order.shippingDetails.trackingId)).then(
+                                    () => toast.success('Tracking ID copied!'),
+                                    () => toast.error('Failed to copy')
+                                  );
+                                }}
+                                className="p-0.5 hover:text-primary shrink-0"
+                                title="Copy Tracking ID"
+                              >
+                                <Copy className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {order.shippingDetails.consignmentId && (
+                          <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                            <span className="shrink-0">Consignment ID</span>
+                            <div className="flex items-center gap-1 min-w-0">
+                              <code className="font-mono font-bold text-foreground truncate">
+                                {order.shippingDetails.consignmentId}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(String(order.shippingDetails.consignmentId)).then(
+                                    () => toast.success('Consignment ID copied!'),
+                                    () => toast.error('Failed to copy')
+                                  );
+                                }}
+                                className="p-0.5 hover:text-primary shrink-0"
+                                title="Copy Consignment ID"
+                              >
+                                <Copy className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {order.internalNote && (
                           <div className="mt-1 text-[10px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded border border-yellow-200/50 font-medium whitespace-pre-line max-w-[300px]" title={order.internalNote}>
                             {t("orders.note")} {order.internalNote}
                           </div>
@@ -1451,6 +1520,58 @@ function OrdersContent() {
                             <CheckCircle className="h-3 w-3" />
                             FB Purchase Sent
                           </span>
+                        )}
+                        {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) && (
+                          <div className="mt-1 flex flex-col gap-0.5 text-[10px] bg-muted/50 border border-border/60 rounded-md px-2 py-1 max-w-[190px]">
+                            {order.shippingDetails.courierName && (
+                              <span className="font-bold text-foreground flex items-center gap-1">
+                                <Truck className="h-2.5 w-2.5 text-primary shrink-0" />
+                                {order.shippingDetails.courierName}
+                              </span>
+                            )}
+                            {order.shippingDetails.trackingId && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <span className="shrink-0">TRK:</span>
+                                <code className="font-mono font-semibold text-foreground truncate" title={order.shippingDetails.trackingId}>
+                                  {order.shippingDetails.trackingId}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(String(order.shippingDetails.trackingId)).then(
+                                      () => toast.success('Tracking ID copied!'),
+                                      () => toast.error('Failed to copy')
+                                    );
+                                  }}
+                                  className="hover:text-primary shrink-0"
+                                  title="Copy Tracking ID"
+                                >
+                                  <Copy className="h-2.5 w-2.5" />
+                                </button>
+                              </div>
+                            )}
+                            {order.shippingDetails.consignmentId && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <span className="shrink-0">CID:</span>
+                                <code className="font-mono font-semibold text-foreground truncate" title={String(order.shippingDetails.consignmentId)}>
+                                  {order.shippingDetails.consignmentId}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(String(order.shippingDetails.consignmentId)).then(
+                                      () => toast.success('Consignment ID copied!'),
+                                      () => toast.error('Failed to copy')
+                                    );
+                                  }}
+                                  className="hover:text-primary shrink-0"
+                                  title="Copy Consignment ID"
+                                >
+                                  <Copy className="h-2.5 w-2.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         )}
                       </div>
                     </TableCell>
@@ -1660,7 +1781,7 @@ function OrdersContent() {
                              >
                                <Copy className="h-3.5 w-3.5" />
                              </button>
-                             <FraudCheckBadge phone={order.shippingAddress.phone} />
+                             <FraudCheckBadge phone={order.shippingAddress.phone} initialData={order.fraudCheck} />
                            </>
                          ) : (
                            <span className="text-xs text-muted-foreground">{t("orders.no_phone")}</span>

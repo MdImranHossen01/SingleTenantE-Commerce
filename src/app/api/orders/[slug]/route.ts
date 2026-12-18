@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectToDatabase from '@/lib/db';
+import { getCachedFraudCheck } from '@/lib/fraudCheck';
 import Order from '@/models/Order';
 import User from '@/models/User';
 import GlobalSettings from '@/models/GlobalSettings';
@@ -42,7 +43,12 @@ export async function GET(
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
-    return NextResponse.json(order);
+    const orderObj: any = order.toObject ? order.toObject() : order;
+    if (isAdmin && orderObj?.shippingAddress?.phone) {
+      orderObj.fraudCheck = await getCachedFraudCheck(orderObj.shippingAddress.phone);
+    }
+
+    return NextResponse.json(orderObj);
   } catch (error) {
     console.error('Error fetching order detail:', error);
     if (error instanceof mongoose.Error.CastError) {

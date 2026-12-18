@@ -53,7 +53,7 @@ export async function PUT(
     // Whitelist allowed fields to prevent mass-assignment
     const allowedFields = [
       'name', 'slug', 'metaTitle', 'metaDescription', 'videoUrl', 'description', 'price', 'salePrice', 'discountRate',
-      'sku', 'barcode', 'stock', 'categories', 'tags', 'images',
+      'sku', 'barcode', 'stock', 'weight', 'categories', 'tags', 'images',
       'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'isFreeDelivery', 'deliveryCharge',
       'purchasePrice', 'brand', 'batches'
     ];
@@ -64,12 +64,13 @@ export async function PUT(
         let value = body[key];
 
         // Numeric coercion for main fields
-        if (['price', 'salePrice', 'stock', 'discountRate'].includes(key)) {
+        if (['price', 'salePrice', 'stock', 'discountRate', 'weight'].includes(key)) {
           if (value === '' || value === undefined || value === null) {
-            value = (key === 'salePrice' || key === 'discountRate') ? undefined : 0;
+            value = (key === 'salePrice' || key === 'discountRate' || key === 'weight') ? undefined : 0;
           } else {
             const parsed = key === 'stock' ? parseInt(value, 10) : parseFloat(value);
-            value = Number.isFinite(parsed) ? parsed : (key === 'salePrice' || key === 'discountRate' ? undefined : 0);
+            value = Number.isFinite(parsed) ? parsed : (key === 'salePrice' || key === 'discountRate' || key === 'weight' ? undefined : 0);
+            if (key === 'weight' && typeof value === 'number' && value <= 0) value = undefined;
           }
         }
 
@@ -88,6 +89,7 @@ export async function PUT(
             salePrice: Number.isFinite(parseFloat(v.salePrice)) ? parseFloat(v.salePrice) : undefined,
 
             stock: Number.isFinite(parseInt(v.stock, 10)) ? parseInt(v.stock, 10) : 0,
+            weight: Number.isFinite(parseFloat(v.weight)) && parseFloat(v.weight) > 0 ? parseFloat(v.weight) : undefined,
             discountRate: Number.isFinite(parseFloat(v.discountRate)) ? parseFloat(v.discountRate) : undefined,
           }));
         }

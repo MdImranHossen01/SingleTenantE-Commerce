@@ -84,10 +84,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, isFreeDelivery, discountRate, purchasePrice, brand, batches } = body;
+    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, isFreeDelivery, discountRate, purchasePrice, brand, batches, weight } = body;
     let { price, salePrice, stock } = body;
 
     // Numeric validation and coercion
+    const rawWeight = parseFloat(weight);
+    const parsedWeight = Number.isFinite(rawWeight) && rawWeight > 0 ? rawWeight : undefined;
     const rawPrice = parseFloat(price);
     const parsedPrice = Number.isFinite(rawPrice) ? rawPrice : 0;
 
@@ -129,6 +131,7 @@ export async function POST(req: NextRequest) {
       purchasePrice: Number.isFinite(parseFloat(v.purchasePrice)) ? parseFloat(v.purchasePrice) : undefined,
       salePrice: Number.isFinite(parseFloat(v.salePrice)) ? parseFloat(v.salePrice) : undefined,
       stock: Number.isFinite(parseInt(v.stock, 10)) ? parseInt(v.stock, 10) : 0,
+      weight: Number.isFinite(parseFloat(v.weight)) && parseFloat(v.weight) > 0 ? parseFloat(v.weight) : undefined,
       discountRate: Number.isFinite(parseFloat(v.discountRate)) ? parseFloat(v.discountRate) : undefined,
     }));
 
@@ -168,6 +171,7 @@ export async function POST(req: NextRequest) {
           sku,
           barcode: barcode?.trim() || undefined,
           stock: parsedStock,
+          weight: parsedWeight,
           categories: categories || [],
           tags: tags || [],
           images: images || [],

@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { auth } from '@/auth';
 import connectToDatabase from '@/lib/db';
+import { ensureFraudCheckCached } from '@/lib/fraudCheck';
 import Order from '@/models/Order';
 import Product from '@/models/Product';
 import User from '@/models/User';
@@ -255,6 +256,10 @@ export async function POST(req: NextRequest) {
         console.error('[Ledger] Error logging AR on manual order creation:', arErr);
       }
     }
+
+    after(async () => {
+      await ensureFraudCheckCached(shippingAddress?.phone);
+    });
 
     return NextResponse.json({
       success: true,
