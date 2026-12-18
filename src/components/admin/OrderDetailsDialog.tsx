@@ -348,7 +348,7 @@ export default function OrderDetailsDialog({
           </div>
         ) : order ? (
           isEditing && editForm ? (
-            <div className="space-y-6 pt-4 text-xs sm:text-sm">
+            <div className="space-y-6 pt-4 text-xs sm:text-sm min-w-0 w-full">
               {/* 1. Customer & Shipping Info */}
               <div className="space-y-4">
                 <h3 className="text-sm font-bold uppercase text-muted-foreground">Shipping Address</h3>
@@ -701,19 +701,20 @@ export default function OrderDetailsDialog({
               </div>
             </div>
           ) : (
-            <div className="space-y-6 pt-4">
+            <div className="space-y-6 pt-4 min-w-0 w-full">
               {/* Customer Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
+                <div className="space-y-3 min-w-0">
                   <h3 className="text-sm font-bold uppercase text-muted-foreground">Customer</h3>
-                  <div className="flex items-center gap-2 text-sm">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
+                  <div className="flex items-center gap-2 text-sm min-w-0">
+                    <div className="h-8 w-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
                       {order.user?.name?.[0] || 'G'}
                     </div>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{order.user?.name || 'Guest User'}</span>
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Mail className="h-3 w-3" /> {order.user?.email || 'No Email'}
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-medium truncate">{order.user?.name || 'Guest User'}</span>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1 min-w-0">
+                        <Mail className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{order.user?.email || 'No Email'}</span>
                       </span>
                     </div>
                   </div>
@@ -959,52 +960,58 @@ export default function OrderDetailsDialog({
                     ) : (
                       <>
                         {/* Courier Selection Tabs */}
-                        <div className="flex items-center gap-2 p-1 bg-muted/40 rounded-xl border border-border">
+                        <div className="grid grid-cols-3 gap-1.5 p-1 bg-muted/40 rounded-xl border border-border w-full">
                           <button
                             type="button"
                             onClick={() => setSelectedCourier('steadfast')}
-                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                            className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-1 min-w-0 ${
                               selectedCourier === 'steadfast'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                             }`}
                           >
-                            <Truck className="h-3.5 w-3.5" />
-                            Steadfast
+                            <span className="flex items-center gap-1">
+                              <Truck className="h-3.5 w-3.5 shrink-0" />
+                              Steadfast
+                            </span>
                             {!isSteadfastConfigured && (
-                              <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                              <span className="text-[8px] sm:text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
                             )}
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setSelectedCourier('pathao')}
-                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                            className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-1 min-w-0 ${
                               selectedCourier === 'pathao'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                             }`}
                           >
-                            <Truck className="h-3.5 w-3.5 text-rose-500" />
-                            Pathao
+                            <span className="flex items-center gap-1">
+                              <Truck className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                              Pathao
+                            </span>
                             {!isPathaoConfigured && (
-                              <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                              <span className="text-[8px] sm:text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
                             )}
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setSelectedCourier('redx')}
-                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                            className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-1 min-w-0 ${
                               selectedCourier === 'redx'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                             }`}
                           >
-                            <Truck className="h-3.5 w-3.5 text-red-500" />
-                            RedX
+                            <span className="flex items-center gap-1">
+                              <Truck className="h-3.5 w-3.5 shrink-0 text-red-500" />
+                              RedX
+                            </span>
                             {!isRedxConfigured && (
-                              <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                              <span className="text-[8px] sm:text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
                             )}
                           </button>
                         </div>
@@ -1095,8 +1102,8 @@ export default function OrderDetailsDialog({
                 <h4 className="text-sm font-bold uppercase text-muted-foreground">Order Items</h4>
                 <div className="space-y-3">
                   {(order.items || []).map((item: any, i: number) => (
-                    <div key={item._id || item.id || i} className="flex items-center justify-between text-sm gap-4">
-                      <div className="flex items-center gap-3 flex-1">
+                    <div key={item._id || item.id || i} className="flex items-center justify-between text-sm gap-3 min-w-0">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className="h-12 w-12 rounded border overflow-hidden bg-muted flex-shrink-0">
                           {item.image ? (
                             <Image src={item.image} alt={item.name} width={48} height={48} className="h-full w-full object-cover" />
@@ -1104,14 +1111,14 @@ export default function OrderDetailsDialog({
                             <div className="h-full w-full flex items-center justify-center text-xs text-muted-foreground">No Img</div>
                           )}
                         </div>
-                        <div className="flex flex-col">
-                          <span className="font-medium line-clamp-1">{item.name}</span>
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="font-medium line-clamp-2 break-words">{item.name}</span>
                           <div className="flex flex-wrap items-center gap-2 mt-0.5">
                             {item.color && <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 bg-muted/50">{item.color}</Badge>}
                             {item.size && <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 bg-muted/50">Size: {item.size}</Badge>}
                             <span className="text-xs text-muted-foreground ml-1">৳{Math.round(Number(item.price) || 0)} × {item.quantity}</span>
                             {item.batchesUsed && item.batchesUsed.length > 0 && (
-                              <div className="flex gap-1 ml-2">
+                              <div className="flex flex-wrap gap-1 ml-2">
                                 {item.batchesUsed.map((b: any, bIdx: number) => (
                                   <Badge key={bIdx} variant="secondary" className="text-[9px] py-0 h-4 px-1.5 bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">
                                     Batch {b.batchNumber}: {b.quantity}
@@ -1122,7 +1129,7 @@ export default function OrderDetailsDialog({
                           </div>
                         </div>
                       </div>
-                      <div className="font-bold">
+                      <div className="font-bold shrink-0">
                         ৳{Math.round(Number(item.price || 0) * (item.quantity || 0))}
                       </div>
                     </div>
