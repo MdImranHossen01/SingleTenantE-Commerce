@@ -11,6 +11,7 @@ import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { QuickViewModal } from './QuickViewModal';
+import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 import { fbEvent } from '@/lib/fpixel';
 import { ttEvent } from '@/lib/tiktok';
 
@@ -131,6 +132,13 @@ export default function ProductCardAarong({ product: initialProduct, isFlashSale
         >
           <Eye className="h-4 w-4" /> QUICK VIEW
         </button>
+
+        {/* Admin Menu */}
+        <ProductAdminMenu
+          product={product}
+          variant="card"
+          className="absolute bottom-2.5 right-2.5 z-20"
+        />
       </div>
 
       {/* Product Text details - Left aligned */}

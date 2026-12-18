@@ -16,6 +16,7 @@ import Swal from 'sweetalert2';
 import { fbEvent } from '@/lib/fpixel';
 import { ttEvent } from '@/lib/tiktok';
 import { useSettings } from '@/components/SettingsProvider';
+import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -309,29 +310,11 @@ export default function ProductCardV2({ product: initialProduct, isFlashSale }: 
         </div>
 
         {/* Admin Menu */}
-        {isAdmin && (
-          <div className="absolute bottom-2.5 right-2.5 z-20">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="secondary" className="h-7 w-7 rounded-full bg-white/90 border shadow hover:bg-white">
-                  <MoreVertical className="h-3.5 w-3.5 text-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40 rounded-xl">
-                <DropdownMenuItem onClick={() => router.push(`/admin/products/${product.slug}`)}>
-                  <Edit className="mr-2 h-3.5 w-3.5" /> Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDeleteProduct} className="text-destructive">
-                  <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push('/admin/products')}>
-                  <Settings className="mr-2 h-3.5 w-3.5" /> Manage
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
+        <ProductAdminMenu
+          product={product}
+          variant="card"
+          className="absolute bottom-2.5 right-2.5 z-20"
+        />
       </div>
 
       {/* Content Section */}

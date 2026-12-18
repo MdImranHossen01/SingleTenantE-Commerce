@@ -13,6 +13,7 @@ import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { QuickViewModal } from './QuickViewModal';
+import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 import { fbEvent } from '@/lib/fpixel';
 import { ttEvent } from '@/lib/tiktok';
 import {
@@ -262,6 +263,13 @@ export default function ProductCardV6({ product: initialProduct, isFlashSale, pr
             </Tooltip>
           </TooltipProvider>
         </div>
+
+        {/* Admin Menu */}
+        <ProductAdminMenu
+          product={product}
+          variant="card"
+          className="absolute bottom-2.5 right-2.5 z-20"
+        />
       </div>
 
       {/* Product Info */}

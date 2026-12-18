@@ -51,6 +51,7 @@ import { normalizePhoneNumber } from '@/lib/utils';
 const checkoutSchema = z.object({
   fullName: z.string().trim().min(2, 'নাম আবশ্যক'),
   phone: z.string().trim().regex(/^(?:\+88|88|\+৮৮|৮৮|0088|০০৮৮)?(?:01|০১)[3-9৩-৯][\d০-৯]{8}$/, 'সঠিক মোবাইল নম্বর দিন'),
+  email: z.string().trim().email('সঠিক ইমেইল ঠিকানা দিন').or(z.literal('')).optional(),
   street: z.string().trim().min(5, 'ঠিকানা আবশ্যক'),
   deliveryArea: z.enum(['inside', 'outside'], {
     message: 'ডেলিভারি এলাকা নির্বাচন করুন',
@@ -58,6 +59,7 @@ const checkoutSchema = z.object({
   paymentMethod: z.enum(['COD', 'Online', 'Manual'], {
     message: 'Select a payment method'
   }),
+  notes: z.string().optional(),
 });
 
 type CheckoutValues = z.infer<typeof checkoutSchema>;
@@ -333,14 +335,17 @@ export default function OrderForm({ content, settings }: { content: any; setting
     defaultValues: {
       fullName: '',
       phone: '',
+      email: '',
       street: '',
       deliveryArea: 'inside',
       paymentMethod: 'COD',
+      notes: '',
     },
   });
 
   const watchedPhone = form.watch('phone');
   const watchedFullName = form.watch('fullName');
+  const watchedEmail = form.watch('email');
   const watchedStreet = form.watch('street');
   const watchedDeliveryArea = form.watch('deliveryArea');
 
@@ -423,7 +428,7 @@ export default function OrderForm({ content, settings }: { content: any; setting
           body: JSON.stringify({
             fullName: watchedFullName,
             phone: watchedPhone,
-            email: '',
+            email: watchedEmail?.trim() || '',
             street: watchedStreet,
             deliveryArea: watchedDeliveryArea,
             items: [{
@@ -533,7 +538,7 @@ export default function OrderForm({ content, settings }: { content: any; setting
         shippingAddress: {
           fullName: values.fullName,
           phone: cleanedPhone || values.phone,
-          email: `${cleanedPhone || values.phone}@store.com`,
+          email: values.email?.trim() || `${cleanedPhone || values.phone}@store.com`,
           street: values.street,
           city: values.deliveryArea === 'inside' ? 'Dhaka' : 'Outside Dhaka',
           state: values.deliveryArea === 'inside' ? 'Dhaka' : 'Outside Dhaka',
@@ -546,6 +551,7 @@ export default function OrderForm({ content, settings }: { content: any; setting
         paymentMethod: values.paymentMethod,
         deliveryCharge: deliveryCharge,
         couponCode: appliedCoupon || undefined,
+        internalNote: values.notes?.trim() || undefined,
         manualPaymentDetails: values.paymentMethod === 'Manual' ? {
           methodName: selectedMethod?.id,
           senderNumber: manualDetails.senderNumber,
@@ -729,6 +735,28 @@ export default function OrderForm({ content, settings }: { content: any; setting
 
                   <FormField
                     control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-bold flex flex-wrap items-center gap-1.5">
+                          <span>ইমেইল অ্যাড্রেস</span>
+                          <span className="text-xs font-normal text-muted-foreground">(ঐচ্ছিক - ইনভয়েস ও অর্ডারের আপডেট পেতে)</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="email"
+                            placeholder="যেমন: name@example.com"
+                            {...field}
+                            className="h-12 rounded-xl border-2 focus-visible:ring-primary/20"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="deliveryArea"
                     render={({ field }) => (
                       <FormItem className="space-y-2">
@@ -770,6 +798,20 @@ export default function OrderForm({ content, settings }: { content: any; setting
                         <FormLabel className="font-bold">সম্পূর্ণ ঠিকানা</FormLabel>
                         <FormControl>
                           <Textarea placeholder="গ্রাম/বাসা নং, রোড নং, এলাকা, থানা, জেলা" {...field} className="rounded-xl border-2 focus-visible:ring-primary/20" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-bold">বিশেষ নির্দেশনা (ঐচ্ছিক)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন" {...field} className="h-12 rounded-xl border-2 focus-visible:ring-primary/20" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

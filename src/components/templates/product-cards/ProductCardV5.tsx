@@ -16,6 +16,7 @@ import { toggleWishlist } from '@/store/slices/wishlistSlice';
 import { toast } from 'sonner';
 import { ttEvent } from '@/lib/tiktok';
 import { fbEvent } from '@/lib/fpixel';
+import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 import Swal from 'sweetalert2';
 import {
   DropdownMenu,
@@ -274,21 +275,11 @@ export default function ProductCardV5({ product: initialProduct, isFlashSale }: 
         </div>
 
         {/* Admin Quick Access */}
-        {isAdmin && (
-          <div className="absolute top-6 right-6">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full bg-white/10 backdrop-blur-md hover:bg-white/30">
-                  <MoreVertical className="h-4 w-4 text-white" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="rounded-2xl border-none shadow-2xl">
-                <DropdownMenuItem onClick={() => router.push(`/admin/products/${product.slug}`)}>Edit</DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDeleteProduct} className="text-destructive">Delete</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
+        <ProductAdminMenu
+          product={product}
+          variant="card"
+          className="absolute bottom-2.5 right-2.5 z-20"
+        />
       </div>
 
       {/* Minimalist Content Section */}

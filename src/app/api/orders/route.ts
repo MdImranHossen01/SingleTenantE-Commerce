@@ -71,6 +71,9 @@ const orderSchema = z.object({
   expectedPaymentDate: z.string().nullish(),
   eventSourceUrl: z.string().nullish(),
   comboId: z.string().regex(/^[0-9a-fA-F]{24}$/).nullish(),
+  customerNote: z.string().nullish(),
+  internalNote: z.string().nullish(),
+  notes: z.string().nullish(),
 });
 
 export async function POST(req: NextRequest) {
@@ -90,7 +93,8 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate, eventSourceUrl, comboId } = validation.data;
+    const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate, eventSourceUrl, comboId, customerNote, internalNote, notes } = validation.data;
+    const resolvedNote = (internalNote || customerNote || notes || '').trim() || undefined;
     const clientProvidedDeliveryCharge = validation.data.deliveryCharge;
 
     // Capture Meta attribution identifiers at checkout so server-side Purchase CAPI fires accurately when admin confirms
@@ -564,6 +568,7 @@ export async function POST(req: NextRequest) {
           transactionId: paymentMethod === 'Online' ? `ORDER-${crypto.randomUUID().replace(/-/g, '').toUpperCase().slice(0, 16)}` : undefined,
           shortId: crypto.randomBytes(4).toString('hex').toUpperCase(),
           manualPaymentDetails,
+          internalNote: resolvedNote,
           isCreditOrder: !!isCreditOrder,
           expectedPaymentDate: expectedPaymentDate ? new Date(expectedPaymentDate) : undefined,
           fbp: fbp || undefined,
