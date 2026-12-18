@@ -389,6 +389,7 @@ export default function OrderForm({ content, settings }: { content: any; setting
   const hasTrackedInitiate = useRef(false);
   useEffect(() => {
     if (!selectedProduct.productId || hasTrackedInitiate.current) return;
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) return;
     if (!watchedPhone || watchedPhone.trim().length < 11 || !watchedFullName || watchedFullName.trim().length < 2) return;
 
     hasTrackedInitiate.current = true;
@@ -407,11 +408,16 @@ export default function OrderForm({ content, settings }: { content: any; setting
       }]
     };
 
-    const initiateUserData = { em: '', ph: watchedPhone, country: 'bd' };
+    const initiateUserData = {
+      em: (watchedEmail || '').trim().toLowerCase() || undefined,
+      ph: watchedPhone.trim(),
+      fn: watchedFullName.trim(),
+      country: 'bd',
+    };
 
     fbEvent('InitiateCheckout', checkoutPayload, initiateUserData);
     ttEvent('InitiateCheckout', checkoutPayload, initiateUserData);
-  }, [watchedPhone, watchedFullName, selectedProduct.productId, selectedProduct.price, quantity]);
+  }, [watchedPhone, watchedFullName, watchedEmail, selectedProduct.productId, selectedProduct.price, quantity]);
 
   // Debounced sync of checkout info for abandoned carts tracking
   const submissionSucceededRef = useRef(false);

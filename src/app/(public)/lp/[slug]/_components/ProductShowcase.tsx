@@ -29,18 +29,24 @@ export default function ProductShowcase({ content, productShowcaseCount }: { con
     setDescOverflows(el.scrollHeight > el.clientHeight + 2);
   }, [renderedDescHtml, descExpanded]);
 
+  const hasTrackedViewRef = useRef<string | null>(null);
   useEffect(() => {
-    if (content.productId) {
-      const viewContentPayload = {
-        content_ids: [content.productId],
-        content_name: content.title,
-        content_type: 'product',
-        value: content.salePrice || content.price,
-        currency: 'BDT'
-      };
-      fbEvent('ViewContent', viewContentPayload, { em: '', ph: '' });
-      ttEvent('ViewContent', viewContentPayload, { em: '', ph: '' });
-    }
+    if (!content.productId) return;
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) return;
+    if (hasTrackedViewRef.current === content.productId) return;
+    hasTrackedViewRef.current = content.productId;
+
+    const unitPrice = Number(content.salePrice || content.price || 0);
+    const viewContentPayload = {
+      content_ids: [content.productId],
+      content_name: content.title,
+      content_type: 'product',
+      value: unitPrice,
+      currency: 'BDT',
+      contents: [{ id: content.productId, quantity: 1, item_price: unitPrice }],
+    };
+    fbEvent('ViewContent', viewContentPayload, { country: 'bd' });
+    ttEvent('ViewContent', viewContentPayload, { country: 'bd' });
   }, [content.productId, content.title, content.salePrice, content.price]);
 
   return (
@@ -140,6 +146,19 @@ export default function ProductShowcase({ content, productShowcaseCount }: { con
                href="#order" 
                onClick={(e) => {
                  e.preventDefault();
+                 const unitPrice = Number(content.salePrice || content.price || 0);
+                 if (content.productId && !(typeof window !== 'undefined' && window.location.pathname.startsWith('/admin'))) {
+                   const addToCartPayload = {
+                     content_ids: [content.productId],
+                     content_name: content.title,
+                     content_type: 'product',
+                     value: unitPrice,
+                     currency: 'BDT',
+                     contents: [{ id: content.productId, quantity: 1, item_price: unitPrice }],
+                   };
+                   fbEvent('AddToCart', addToCartPayload, { country: 'bd' });
+                   ttEvent('AddToCart', addToCartPayload, { country: 'bd' });
+                 }
                  window.dispatchEvent(new CustomEvent('select-lp-product', {
                    detail: {
                      productId: content.productId,
