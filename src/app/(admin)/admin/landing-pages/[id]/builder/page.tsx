@@ -292,15 +292,40 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
                       strategy={verticalListSortingStrategy}
                     >
                       <div className="w-full">
-                        {sections.map((section) => (
-                          <SortableSectionItem 
-                            key={section.id} 
-                            section={section} 
-                            isSelected={selectedSectionId === section.id}
-                            onSelect={() => setSelectedSectionId(section.id)}
-                            onDelete={() => deleteSection(section.id)}
-                          />
-                        ))}
+                        {(() => {
+                          const firstShowcase = sections.find((s) => s.type === 'product_showcase');
+                          return sections.map((section) => {
+                            const resolvedSection =
+                              section.type === 'order_form' && firstShowcase?.content
+                                ? {
+                                    ...section,
+                                    content: {
+                                      ...section.content,
+                                      productId: section.content?.productId || firstShowcase.content.productId || '',
+                                      productName: section.content?.productName || firstShowcase.content.title || '',
+                                      price:
+                                        section.content?.price && Number(section.content.price) > 0
+                                          ? section.content.price
+                                          : firstShowcase.content.salePrice || firstShowcase.content.price || 0,
+                                      productImage:
+                                        section.content?.productImage &&
+                                        !String(section.content.productImage).includes('product-placeholder')
+                                          ? section.content.productImage
+                                          : firstShowcase.content.image || '',
+                                    },
+                                  }
+                                : section;
+                            return (
+                              <SortableSectionItem
+                                key={section.id}
+                                section={resolvedSection}
+                                isSelected={selectedSectionId === section.id}
+                                onSelect={() => setSelectedSectionId(section.id)}
+                                onDelete={() => deleteSection(section.id)}
+                              />
+                            );
+                          });
+                        })()}
                       </div>
                     </SortableContext>
                   </DndContext>
