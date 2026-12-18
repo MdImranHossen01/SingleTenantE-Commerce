@@ -124,7 +124,7 @@ export default function FooterV2() {
   const footerNav = rawFooterNav.filter((link: any) => link.label !== 'Contact Support' && link.label !== t('store.footer.contact_support'));
 
   return (
-    <footer className="bg-background border-t border-muted text-foreground pt-16 pb-8 px-6 font-jost">
+    <footer className="bg-background border-t border-muted text-foreground pt-16 pb-8 px-4 font-jost">
       <div className="container mx-auto">
         <div className="flex flex-col items-center text-center lg:text-left lg:grid lg:grid-cols-12 lg:gap-16 mb-16 space-y-12 lg:space-y-0">
 

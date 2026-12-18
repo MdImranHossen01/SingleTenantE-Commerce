@@ -39,7 +39,7 @@ export default function FooterV5() {
   const hasSocialLinks = Object.values(socialLinks).some(v => v);
 
   return (
-    <footer className="bg-neutral-50 dark:bg-neutral-950 py-40 px-6 overflow-hidden">
+    <footer className="bg-neutral-50 dark:bg-neutral-950 py-40 px-4 overflow-hidden">
       <div className="container mx-auto">
         <div className="flex flex-col items-center text-center space-y-16 mb-40">
           <div className="space-y-6">
