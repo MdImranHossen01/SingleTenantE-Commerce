@@ -32,7 +32,9 @@ import {
   ChevronLeft,
   Smartphone,
   Monitor as MonitorIcon,
-  Laptop
+  Laptop,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -87,7 +89,7 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
   const handleDragEnd = (event: any) => {
     const { active, over } = event;
     
-    if (active.id !== over.id) {
+    if (over && active.id !== over.id) {
       setSections((items) => {
         const oldIndex = items.findIndex((i) => i.id === active.id);
         const newIndex = items.findIndex((i) => i.id === over.id);
@@ -159,6 +161,22 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
     setSections(sections.filter(s => s.id !== id));
     if (selectedSectionId === id) setSelectedSectionId(null);
     toast.info('Section removed');
+  };
+
+  const moveSection = (id: string, direction: 'up' | 'down') => {
+    setSections((prev) => {
+      const idx = prev.findIndex((s) => s.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      return arrayMove(prev, idx, targetIdx);
+    });
+  };
+
+  const getSectionLabel = (type: string) => {
+    const found = SECTION_TEMPLATES.find((t) => t.type === type);
+    if (found) return found.label;
+    return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   };
 
   const updateSectionContent = (id: string, newContent: any) => {
@@ -236,10 +254,88 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left Sidebar - Section Library */}
+        {/* Left Sidebar - Page Outline & Section Library */}
         <aside className="w-72 border-r bg-white overflow-y-auto p-4 space-y-6">
+          {sections.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                  Page Sections ({sections.length})
+                </h3>
+                <span className="text-[10px] text-muted-foreground">Reorder</span>
+              </div>
+              <div className="space-y-1.5">
+                {sections.map((s, idx) => {
+                  const isActive = selectedSectionId === s.id;
+                  const isOrderForm = s.type === 'order_form';
+                  return (
+                    <div
+                      key={s.id}
+                      onClick={() => {
+                        if (!isOrderForm) setSelectedSectionId(s.id);
+                      }}
+                      className={`flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border text-xs transition-all ${
+                        isOrderForm ? 'cursor-default' : 'cursor-pointer'
+                      } ${
+                        isActive
+                          ? 'border-primary bg-primary/5 text-primary font-semibold'
+                          : 'border-border bg-background hover:border-primary/40 text-foreground'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[10px] font-bold text-muted-foreground w-4 shrink-0">
+                          {idx + 1}.
+                        </span>
+                        <span className="truncate font-medium">{getSectionLabel(s.type)}</span>
+                      </div>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            moveSection(s.id, 'up');
+                          }}
+                          title="Move Up"
+                          className="p-1 rounded hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === sections.length - 1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            moveSection(s.id, 'down');
+                          }}
+                          title="Move Down"
+                          className="p-1 rounded hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        {!isOrderForm && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteSection(s.id);
+                            }}
+                            title="Delete Section"
+                            className="p-1 rounded hover:bg-destructive/10 text-destructive transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">Add Sections</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">Add Sections</h3>
             <div className="grid grid-cols-1 gap-3">
               {SECTION_TEMPLATES.filter((t) => t.type !== 'order_form').map((template) => (
                 <button
@@ -294,7 +390,7 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
                       <div className="w-full">
                         {(() => {
                           const firstShowcase = sections.find((s) => s.type === 'product_showcase');
-                          return sections.map((section) => {
+                          return sections.map((section, idx) => {
                             const resolvedSection =
                               section.type === 'order_form' && firstShowcase?.content
                                 ? {
@@ -322,6 +418,10 @@ export default function LandingPageBuilder({ params }: { params: Promise<{ id: s
                                 isSelected={selectedSectionId === section.id}
                                 onSelect={() => setSelectedSectionId(section.id)}
                                 onDelete={() => deleteSection(section.id)}
+                                canMoveUp={idx > 0}
+                                canMoveDown={idx < sections.length - 1}
+                                onMoveUp={() => moveSection(section.id, 'up')}
+                                onMoveDown={() => moveSection(section.id, 'down')}
                               />
                             );
                           });

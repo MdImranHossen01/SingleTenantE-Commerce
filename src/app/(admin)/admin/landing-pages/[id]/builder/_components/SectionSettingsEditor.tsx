@@ -271,9 +271,15 @@ export default function SectionSettingsEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase opacity-50">Background Image</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-[10px] font-bold uppercase opacity-50">Background Image</Label>
+                    <span className="text-[10px] font-medium text-muted-foreground">Ratio: 16:9 (1600×900px)</span>
+                  </div>
                   <ImageUpload 
+                    value={section.content?.backgroundImage ?? ''}
                     onUpload={(url) => handleContentChange('backgroundImage', url || '')}
+                    aspect="video"
+                    folder="banners"
                     className="rounded-2xl"
                   />
                 </div>
@@ -583,7 +589,10 @@ export default function SectionSettingsEditor({
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[9px] uppercase opacity-40 font-bold text-gray-500">Customer Photo</Label>
+                        <div className="flex items-center justify-between gap-2">
+                          <Label className="text-[9px] uppercase opacity-40 font-bold text-gray-500">Customer Photo</Label>
+                          <span className="text-[9px] text-muted-foreground">Ratio: 1:1 (400×400px)</span>
+                        </div>
                         <ImageUpload 
                           value={review.avatar ?? ''}
                           onUpload={(url) => {
@@ -707,9 +716,15 @@ export default function SectionSettingsEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase opacity-50">Custom Thumbnail (Optional)</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-[10px] font-bold uppercase opacity-50">Custom Thumbnail (Optional)</Label>
+                    <span className="text-[10px] font-medium text-muted-foreground">Ratio: 16:9 (1280×720px)</span>
+                  </div>
                   <ImageUpload 
+                    value={section.content?.thumbnail ?? ''}
                     onUpload={(url) => handleContentChange('thumbnail', url || '')}
+                    aspect="video"
+                    folder="banners"
                     className="rounded-2xl"
                   />
                 </div>
