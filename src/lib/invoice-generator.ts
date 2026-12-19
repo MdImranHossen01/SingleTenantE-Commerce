@@ -73,7 +73,14 @@ export async function generateInvoicePDF(orderOrOrders: any | any[], settings: a
             <h3>Bill To</h3>
             <p><strong>${order.shippingAddress?.fullName || "Customer"}</strong></p>
             ${order.shippingAddress?.street ? `<p>${order.shippingAddress.street}</p>` : ''}
-            <p>${order.shippingAddress?.city || ""}${order.shippingAddress?.zipCode ? `, ${order.shippingAddress.zipCode}` : ""}</p>
+            ${(() => {
+              const c = String(order.shippingAddress?.city || '').trim();
+              const cleanCity = c && c !== 'Inside Dhaka' && c !== 'Outside Dhaka' ? c : '';
+              const z = String(order.shippingAddress?.zipCode || '').trim();
+              const cleanZip = z && z !== '0000' ? z : '';
+              const line = [cleanCity, cleanZip].filter(Boolean).join(', ');
+              return line ? `<p>${line}</p>` : '';
+            })()}
             <p>Phone: ${order.shippingAddress?.phone || ""}</p>
           </div>
           <div class="order-info">
