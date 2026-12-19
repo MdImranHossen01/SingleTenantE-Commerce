@@ -36,6 +36,8 @@ on:
           - bismillah-electronics-26
           - saiful-banijjoloy-natore
           - riya-fashion-jiapixel
+          - egmc-jiapixel
+          - egmc-jiapixel
 
 jobs:
   prepare:
