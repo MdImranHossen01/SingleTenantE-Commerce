@@ -35,6 +35,7 @@ on:
           - rumasworld
           - bismillah-electronics-26
           - saiful-banijjoloy-natore
+          - riya-fashion-jiapixel
 
 jobs:
   prepare:
