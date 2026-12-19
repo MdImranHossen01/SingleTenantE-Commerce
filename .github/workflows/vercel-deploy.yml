@@ -38,6 +38,7 @@ on:
           - riya-fashion-jiapixel
           - egmc-jiapixel
           - blu-life-medicine
+          - in-ex-city-design
 
 jobs:
   prepare:
