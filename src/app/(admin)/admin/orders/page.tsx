@@ -86,70 +86,17 @@ import { printStickerInvoice } from '@/lib/sticker-generator';
 import ManualOrderDialog from '@/components/admin/ManualOrderDialog';
 
 
-const fraudCache: { [phone: string]: { success_ratio: number; total_parcel: number } | null } = {};
-const fraudPendingRequests: { [phone: string]: Promise<any> | null } = {};
-
 function FraudCheckBadge({ phone, initialData }: { phone?: string; initialData?: any }) {
-  const [loading, setLoading] = useState(false);
-  const [fetchVersion, setFetchVersion] = useState(0);
-
-  if (phone && initialData?.status === 'success' && initialData?.data?.summary && fraudCache[phone] === undefined) {
-    fraudCache[phone] = {
-      success_ratio: initialData.data.summary.success_ratio,
-      total_parcel: initialData.data.summary.total_parcel
-    };
+  if (!phone || initialData?.status !== 'success' || !initialData?.data?.summary) {
+    return null;
   }
 
-  const cachedData = phone ? fraudCache[phone] : undefined;
-
-  useEffect(() => {
-    if (!phone || cachedData !== undefined) return;
-
-    const fetchFraud = async () => {
-      setLoading(true);
-      try {
-        let promise = fraudPendingRequests[phone];
-        if (!promise) {
-          promise = fetch(`/api/admin/courier/fraud-check?phone=${phone}`).then(res => {
-            if (res.ok) return res.json();
-            throw new Error('Failed');
-          });
-          fraudPendingRequests[phone] = promise;
-        }
-
-        const json = await promise;
-        if (json?.status === 'success' && json?.data?.summary) {
-          const summary = json.data.summary;
-          fraudCache[phone] = {
-            success_ratio: summary.success_ratio,
-            total_parcel: summary.total_parcel
-          };
-        } else {
-          fraudCache[phone] = null;
-        }
-      } catch (e) {
-        fraudCache[phone] = null;
-      } finally {
-        setLoading(false);
-        setFetchVersion(v => v + 1);
-        delete fraudPendingRequests[phone];
-      }
-    };
-
-    fetchFraud();
-  }, [phone, cachedData]);
-
-  if (loading) {
-    return <span className="text-[10px] text-muted-foreground ml-1.5 animate-pulse">Checking...</span>;
-  }
-
-  if (!cachedData) return null;
-
-  const ratio = cachedData.success_ratio;
+  const ratio = initialData.data.summary.success_ratio;
+  const totalParcel = initialData.data.summary.total_parcel;
   const colorClass = ratio >= 80 ? 'text-green-600 font-extrabold' : ratio >= 60 ? 'text-yellow-600 font-extrabold' : 'text-red-600 font-extrabold';
 
   return (
-    <span className={`text-[10px] px-1 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 ${colorClass}`} title={`${cachedData.total_parcel} total parcels`}>
+    <span className={`text-[10px] px-1 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 ${colorClass}`} title={`${totalParcel} total parcels`}>
       {ratio}% Success
     </span>
   );
