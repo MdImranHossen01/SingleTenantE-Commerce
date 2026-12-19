@@ -136,8 +136,6 @@ export default function OrderDetailsDialog({
         setOrder(orderData);
         if (orderData?.fraudCheck) {
           setFraudData(orderData.fraudCheck);
-        } else if (orderData?.shippingAddress?.phone) {
-          fetchFraudData(orderData.shippingAddress.phone);
         }
         setSettings(settingsData);
         setEditForm({
