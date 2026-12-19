@@ -109,7 +109,7 @@ export async function PATCH(
         return NextResponse.json({ message: 'Order not found' }, { status: 404 });
       }
 
-      const allowedStatuses = ['Order Placed', 'Confirmed', 'Paid', 'Ready for Delivery', 'Released for Delivery', 'Cancelled', 'Delivered'];
+      const allowedStatuses = ['Order Placed', 'Confirmed', 'Paid', 'Hold', 'Ready for Delivery', 'Released for Delivery', 'Cancelled', 'Delivered'];
       const allowedPaymentStatuses = ['Pending', 'Paid', 'Failed'];
 
       const updateData: any = {};
@@ -120,6 +120,17 @@ export async function PATCH(
           return NextResponse.json({
             message: `Invalid status. Allowed values: ${allowedStatuses.join(', ')}`
           }, { status: 400 });
+        }
+        if (status === 'Hold' || status === 'Cancelled') {
+          const resolvedNote = internalNote !== undefined ? String(internalNote).trim() : String(order.internalNote || '').trim();
+          if (!resolvedNote) {
+            await dbSession.abortTransaction();
+            return NextResponse.json({
+              message: status === 'Hold'
+                ? 'Please provide an internal note explaining why this order is on hold'
+                : 'Please provide an internal note explaining why this order is cancelled'
+            }, { status: 400 });
+          }
         }
         updateData.status = status;
       }

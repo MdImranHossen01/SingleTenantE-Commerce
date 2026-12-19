@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, Printer, Trash2, PlusCircle, Edit, X, Copy } from 'lucide-react';
+import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, Printer, Trash2, PlusCircle, Edit, X, Copy, Lock } from 'lucide-react';
 import { format, isValid } from 'date-fns';
 import { toast } from 'sonner';
 import { generateInvoicePDF } from '@/lib/invoice-generator';
@@ -244,6 +244,11 @@ export default function OrderDetailsDialog({
     });
 
     if (!confirmRes.isConfirmed) return;
+
+    if ((editForm.status === 'Hold' || editForm.status === 'Cancelled') && !editForm.internalNote?.trim()) {
+      toast.error(`Please provide an internal note explaining why this order is ${editForm.status === 'Hold' ? 'on hold' : 'cancelled'}`);
+      return;
+    }
 
     setLoading(true);
     try {
@@ -491,7 +496,7 @@ export default function OrderDetailsDialog({
                       onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
                       className="w-full text-sm p-2 border rounded bg-white"
                     >
-                      {['Order Placed', 'Confirmed', 'Paid', 'Ready for Delivery', 'Released for Delivery', 'Cancelled', 'Delivered'].map(s => (
+                      {['Order Placed', 'Confirmed', 'Paid', 'Hold', 'Ready for Delivery', 'Released for Delivery', 'Cancelled', 'Delivered'].map(s => (
                         <option key={s} value={s}>{s}</option>
                       ))}
                     </select>
@@ -506,6 +511,23 @@ export default function OrderDetailsDialog({
                     />
                   </div>
                 </div>
+
+                {(editForm.status === 'Hold' || editForm.status === 'Cancelled') && (
+                  <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-lg space-y-1.5">
+                    <label className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-amber-600" /> {editForm.status === 'Hold' ? 'Hold Reason' : 'Cancellation Reason'} (Internal Note): <span className="text-destructive font-bold">*</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editForm.internalNote || ''}
+                      onChange={(e) => setEditForm({ ...editForm, internalNote: e.target.value })}
+                      placeholder={editForm.status === 'Hold'
+                        ? 'Enter hold reason (e.g. Customer requested delayed delivery, awaiting stock)...'
+                        : 'Enter cancellation reason (e.g. Customer unreachable, duplicate order)...'}
+                      className="w-full text-sm p-2 border rounded-md bg-background border-amber-300 dark:border-amber-700 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
 
               <Separator />

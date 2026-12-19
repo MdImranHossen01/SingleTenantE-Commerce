@@ -169,6 +169,7 @@ function OrdersContent() {
     placed: 0,
     confirmed: 0,
     paid: 0,
+    hold: 0,
     ready: 0,
     released: 0,
     delivered: 0,
@@ -748,19 +749,53 @@ function OrdersContent() {
     }
   };
 
-  const handleCancelOrder = async (orderId: string) => {
+  const handleHoldOrder = async (orderId: string, existingNote?: string) => {
     const result = await Swal.fire({
-      title: 'Cancel Order?',
-      text: "Are you sure you want to cancel this order?",
-      icon: 'question',
+      title: 'Hold Order?',
+      text: 'Please provide a reason for putting this order on hold:',
+      input: 'textarea',
+      inputValue: existingNote || '',
+      inputPlaceholder: 'e.g. Customer requested delayed delivery, awaiting stock...',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#aaa',
-      confirmButtonText: 'Yes, cancel it!',
+      confirmButtonColor: '#d97706',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, Hold Order',
+      inputValidator: (value) => {
+        if (!value || !value.trim()) {
+          return 'Please enter a reason for holding this order!';
+        }
+        return null;
+      },
     });
 
-    if (result.isConfirmed) {
-      await updateStatus(orderId, 'Cancelled');
+    if (result.isConfirmed && result.value) {
+      await updateStatus(orderId, 'Hold', { internalNote: result.value.trim() });
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string, existingNote?: string) => {
+    const result = await Swal.fire({
+      title: 'Cancel Order?',
+      text: 'Please provide an internal note explaining the reason for cancelling this order:',
+      input: 'textarea',
+      inputValue: existingNote || '',
+      inputPlaceholder: 'e.g. Customer unreachable, duplicate order, customer cancelled...',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, cancel it!',
+      inputValidator: (value) => {
+        if (!value || !value.trim()) {
+          return 'Please enter a reason for cancelling this order!';
+        }
+        return null;
+      },
+    });
+
+    if (result.isConfirmed && result.value) {
+      await updateStatus(orderId, 'Cancelled', { internalNote: result.value.trim() });
     }
   };
 
@@ -774,6 +809,7 @@ function OrdersContent() {
       case 'Order Placed': return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-none">Placed</Badge>;
       case 'Confirmed': return <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-none">Confirmed</Badge>;
       case 'Paid': return <Badge variant="secondary" className="bg-green-100 text-green-800 border-none text-[10px]">Paid</Badge>;
+      case 'Hold': return <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-none text-[10px]">Hold</Badge>;
       case 'Ready for Delivery': return <Badge variant="secondary" className="bg-purple-100 text-purple-800 border-none text-[10px]">Ready</Badge>;
       case 'Released for Delivery': return <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-none text-[10px]">Released</Badge>;
       case 'Delivered': return <Badge variant="default" className="bg-green-600 text-white border-none">Delivered</Badge>;
@@ -980,6 +1016,7 @@ function OrdersContent() {
                   { label: 'Placed', value: 'Order Placed', count: statusCounts.placed },
                   { label: 'Confirmed', value: 'Confirmed', count: statusCounts.confirmed },
                   { label: 'Paid', value: 'Paid', count: statusCounts.paid },
+                  { label: 'Hold', value: 'Hold', count: statusCounts.hold },
                   { label: 'Ready', value: 'Ready for Delivery', count: statusCounts.ready },
                   { label: 'Released', value: 'Released for Delivery', count: statusCounts.released },
                   { label: 'Delivered', value: 'Delivered', count: statusCounts.delivered },
@@ -996,7 +1033,7 @@ function OrdersContent() {
                     className={statusFilter === status.value ? "bg-accent font-bold" : ""}
                   >
                     <div className="flex items-center justify-between w-full text-xs">
-                      <span>{t(`orders.status_${status.label.toLowerCase()}`)}</span>
+                      <span>{status.value === 'Hold' ? 'Hold' : t(`orders.status_${status.label.toLowerCase()}`)}</span>
                       <Badge variant="secondary" className="ml-2 text-[9px] px-1.5 py-0">
                         {status.count ?? 0}
                       </Badge>
@@ -1071,12 +1108,13 @@ function OrdersContent() {
       </div>
 
       {/* Status Tabs Row (Desktop only - Full Width Grid) */}
-      <div className="hidden md:grid md:grid-cols-5 lg:grid-cols-10 gap-2 pb-2 border-b">
+      <div className="hidden md:grid md:grid-cols-6 lg:grid-cols-11 gap-2 pb-2 border-b">
         {[
           { label: 'All', value: 'All', count: statusCounts.all },
           { label: 'Placed', value: 'Order Placed', count: statusCounts.placed },
           { label: 'Confirmed', value: 'Confirmed', count: statusCounts.confirmed },
           { label: 'Paid', value: 'Paid', count: statusCounts.paid },
+          { label: 'Hold', value: 'Hold', count: statusCounts.hold },
           { label: 'Ready', value: 'Ready for Delivery', count: statusCounts.ready },
           { label: 'Released', value: 'Released for Delivery', count: statusCounts.released },
           { label: 'Delivered', value: 'Delivered', count: statusCounts.delivered },
@@ -1098,7 +1136,7 @@ function OrdersContent() {
                 }`}
               title={`${status.label} (${status.count ?? 0})`}
             >
-              <span>{t(`orders.status_${status.label.toLowerCase()}`)}</span>
+              <span>{status.value === 'Hold' ? 'Hold' : t(`orders.status_${status.label.toLowerCase()}`)}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${isActive
                 ? 'bg-white/20 text-white'
                 : 'bg-muted text-muted-foreground border'
@@ -1187,6 +1225,7 @@ function OrdersContent() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => handleBulkUpdate('Confirmed')}>{t("orders.status_confirmed")}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleBulkUpdate('Paid')}>{t("orders.status_paid")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleBulkUpdate('Hold')}>Hold</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleBulkUpdate('Ready for Delivery')}>{t("orders.status_ready")}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleBulkUpdate('Released for Delivery')}>{t("orders.status_released")}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleBulkUpdate('Delivered')}>{t("orders.status_delivered")}</DropdownMenuItem>
@@ -1600,6 +1639,7 @@ function OrdersContent() {
                               <DropdownMenuLabel>{t("orders.change_status")}</DropdownMenuLabel>
                               <DropdownMenuItem onClick={() => updateStatus(order._id, 'Confirmed')}>{t("orders.confirm")}</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => updateStatus(order._id, 'Paid', { paymentStatus: 'Paid' })}>{t("orders.mark_paid")}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleHoldOrder(order._id, order.internalNote)}>Hold Order</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => updateStatus(order._id, 'Ready for Delivery')}>{t("orders.ready_for_delivery")}</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => updateStatus(order._id, 'Released for Delivery')}>{t("orders.release_for_delivery")}</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => updateStatus(order._id, 'Delivered')}>{t("orders.mark_delivered")}</DropdownMenuItem>
@@ -2011,6 +2051,7 @@ function OrdersContent() {
                              <DropdownMenuLabel>{t("orders.change_status")}</DropdownMenuLabel>
                              <DropdownMenuItem onClick={() => updateStatus(order._id, 'Confirmed')}>{t("orders.confirm")}</DropdownMenuItem>
                              <DropdownMenuItem onClick={() => updateStatus(order._id, 'Paid', { paymentStatus: 'Paid' })}>{t("orders.mark_paid")}</DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => handleHoldOrder(order._id, order.internalNote)}>Hold Order</DropdownMenuItem>
                              <DropdownMenuItem onClick={() => updateStatus(order._id, 'Ready for Delivery')}>{t("orders.ready_for_delivery")}</DropdownMenuItem>
                              <DropdownMenuItem onClick={() => updateStatus(order._id, 'Released for Delivery')}>{t("orders.release_for_delivery")}</DropdownMenuItem>
                              <DropdownMenuItem onClick={() => updateStatus(order._id, 'Delivered')}>{t("orders.mark_delivered")}</DropdownMenuItem>
