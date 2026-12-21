@@ -11,6 +11,9 @@ import {
     CheckCircle2, 
     Clock, 
     AlertCircle,
+    XCircle,
+    PauseCircle,
+    MessageSquareText,
     Star,
     MessageSquare,
     Loader2,
@@ -26,7 +29,7 @@ import { generateInvoicePDF } from '@/lib/invoice-generator';
 
 export default function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const router = useRouter();
     const [order, setOrder] = useState<any>(null);
     const [settings, setSettings] = useState<any>(null);
@@ -63,6 +66,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     }, [id, session, status]);
 
     const getStatusStep = (status: string) => {
+        if (status === 'Paid') return 1;
         const statuses = ['Order Placed', 'Confirmed', 'Processing', 'Ready for Delivery', 'Released for Delivery', 'Delivered'];
         const idx = statuses.indexOf(status);
         return idx === -1 ? 0 : idx;
@@ -124,7 +128,16 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                             <FileText className="h-4 w-4" /> Invoice
                         </Button>
                     )}
-                    <Badge className="text-lg px-6 py-2 rounded-full font-black">
+                    <Badge
+                        variant={
+                            order.status === 'Cancelled'
+                                ? 'destructive'
+                                : order.status === 'Hold'
+                                ? 'secondary'
+                                : 'default'
+                        }
+                        className="text-lg px-6 py-2 rounded-full font-black"
+                    >
                         {order.status}
                     </Badge>
                 </div>
@@ -140,36 +153,95 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                                 <Truck className="h-5 w-5 text-primary" /> Tracking Progress
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="p-10">
-                            <div className="relative flex justify-between items-start">
-                                {/* Lines */}
-                                <div className="absolute top-6 left-6 right-6 h-1 bg-muted -z-10" />
-                                <div 
-                                    className="absolute top-6 left-6 h-1 bg-primary -z-10 transition-all duration-1000" 
-                                    style={{ width: `${(currentStep / 5) * 100}%` }}
-                                />
-
-                                {[
-                                    { label: 'Placed', icon: Clock },
-                                    { label: 'Confirmed', icon: CheckCircle2 },
-                                    { label: 'Processing', icon: Package },
-                                    { label: 'Ready', icon: Truck },
-                                    { label: 'Delivery', icon: MapPin },
-                                    { label: 'Delivered', icon: CheckCircle2 },
-                                ].map((step, idx) => (
-                                    <div key={idx} className="flex flex-col items-center gap-2">
-                                        <div className={`
-                                            h-12 w-12 rounded-full flex items-center justify-center border-4 transition-all duration-500
-                                            ${idx <= currentStep ? 'bg-primary border-primary text-white shadow-lg shadow-primary/30' : 'bg-background border-muted text-muted-foreground'}
-                                        `}>
-                                            <step.icon className="h-5 w-5" />
+                        <CardContent className="p-6 md:p-10">
+                            {order.status === 'Cancelled' ? (
+                                <div className="space-y-4">
+                                    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl border border-destructive/30 bg-destructive/5 text-center sm:text-left">
+                                        <div className="h-12 w-12 rounded-full bg-destructive/15 text-destructive flex items-center justify-center shrink-0">
+                                            <XCircle className="h-6 w-6" />
                                         </div>
-                                        <span className={`text-[10px] font-bold uppercase tracking-tighter ${idx <= currentStep ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                            {step.label}
-                                        </span>
+                                        <div className="space-y-1">
+                                            <h3 className="text-base font-bold text-destructive">Order Cancelled</h3>
+                                            <p className="text-xs sm:text-sm text-muted-foreground">
+                                                This order has been cancelled and will not be processed further.
+                                            </p>
+                                        </div>
                                     </div>
-                                ))}
-                            </div>
+                                    {order.internalNote && (
+                                        <div className="p-3.5 rounded-xl border border-destructive/25 bg-muted/40 flex items-start gap-2.5">
+                                            <MessageSquareText className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                                            <div className="text-xs sm:text-sm">
+                                                <span className="font-bold text-foreground">Admin Note / Reason: </span>
+                                                <span className="text-muted-foreground">{order.internalNote}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : order.status === 'Hold' ? (
+                                <div className="space-y-4">
+                                    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl border border-primary/30 bg-primary/5 text-center sm:text-left">
+                                        <div className="h-12 w-12 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                                            <PauseCircle className="h-6 w-6" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <h3 className="text-base font-bold text-foreground">Order On Hold</h3>
+                                            <p className="text-xs sm:text-sm text-muted-foreground">
+                                                Your order is currently on hold. Please check the admin note below or contact support.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {order.internalNote && (
+                                        <div className="p-3.5 rounded-xl border border-primary/25 bg-muted/40 flex items-start gap-2.5">
+                                            <MessageSquareText className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                                            <div className="text-xs sm:text-sm">
+                                                <span className="font-bold text-foreground">Admin Note / Reason: </span>
+                                                <span className="text-muted-foreground">{order.internalNote}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="relative flex justify-between items-start">
+                                        {/* Lines */}
+                                        <div className="absolute top-6 left-6 right-6 h-1 bg-muted -z-10" />
+                                        <div 
+                                            className="absolute top-6 left-6 h-1 bg-primary -z-10 transition-all duration-1000" 
+                                            style={{ width: `${(currentStep / 5) * 100}%` }}
+                                        />
+
+                                        {[
+                                            { label: 'Placed', icon: Clock },
+                                            { label: 'Confirmed', icon: CheckCircle2 },
+                                            { label: 'Processing', icon: Package },
+                                            { label: 'Ready', icon: Truck },
+                                            { label: 'Delivery', icon: MapPin },
+                                            { label: 'Delivered', icon: CheckCircle2 },
+                                        ].map((step, idx) => (
+                                            <div key={idx} className="flex flex-col items-center gap-2">
+                                                <div className={`
+                                                    h-12 w-12 rounded-full flex items-center justify-center border-4 transition-all duration-500
+                                                    ${idx <= currentStep ? 'bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/30' : 'bg-background border-muted text-muted-foreground'}
+                                                `}>
+                                                    <step.icon className="h-5 w-5" />
+                                                </div>
+                                                <span className={`text-[10px] font-bold uppercase tracking-tighter ${idx <= currentStep ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                                    {step.label}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {order.internalNote && (
+                                        <div className="p-3.5 rounded-xl border border-border bg-muted/40 flex items-start gap-2.5">
+                                            <MessageSquareText className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                                            <div className="text-xs sm:text-sm">
+                                                <span className="font-bold text-foreground">Admin Note: </span>
+                                                <span className="text-muted-foreground">{order.internalNote}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 

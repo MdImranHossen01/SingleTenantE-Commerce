@@ -75,12 +75,13 @@ export default function OrdersPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Order Placed': return 'secondary';
+      case 'Hold': return 'secondary';
       case 'Confirmed': return 'default';
       case 'Paid': return 'default';
       case 'Ready for Delivery': return 'default';
       case 'Released for Delivery': return 'default';
       case 'Delivered': return 'default';
-      case 'Cancelled': return 'outline';
+      case 'Cancelled': return 'destructive';
       default: return 'outline';
     }
   };
@@ -131,6 +132,11 @@ export default function OrdersPage() {
                       <Badge variant={getStatusColor(order.status) as any}>
                         {order.status}
                       </Badge>
+                      {order.internalNote && (
+                        <span className="text-[11px] text-muted-foreground max-w-[200px] truncate" title={order.internalNote}>
+                          Note: {order.internalNote}
+                        </span>
+                      )}
                       {order.shippingDetails?.trackingUrl && (
                         <a
                           href={order.shippingDetails.trackingUrl}
@@ -211,6 +217,12 @@ export default function OrdersPage() {
                     ৳{typeof order?.totalAmount === 'number' ? Math.round(order.totalAmount).toLocaleString('en-BD') : '0'}
                   </span>
                 </div>
+                {order.internalNote && (
+                  <div className="pt-1.5 mt-1.5 border-t border-border/50 text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">Admin Note: </span>
+                    {order.internalNote}
+                  </div>
+                )}
               </div>
 
               {order.shippingDetails?.trackingUrl && (
