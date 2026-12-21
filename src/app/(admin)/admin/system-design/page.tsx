@@ -36,6 +36,9 @@ import {
 import { ImageUpload } from '@/components/ui/image-upload';
 import { AdminSystemDesignSkeleton } from '@/components/admin/AdminSkeletons';
 import { R2MediaCleaner } from '@/components/admin/R2MediaCleaner';
+import { SPLASH_SCREEN_VERSIONS } from '@/components/templates/splash-screens/SplashScreenRegistry';
+import { AUTH_PAGE_VERSIONS } from '@/components/templates/auth/AuthRegistry';
+import LoadingSplash from '@/components/ui/LoadingSplash';
 import { UnifiedMessagingConfigCard } from '@/components/admin/UnifiedMessagingConfigCard';
 
 const TEMPLATE_OPTIONS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'aarong'];
@@ -86,6 +89,7 @@ export default function SuperConfigPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<any>(null);
+  const [previewSplash, setPreviewSplash] = useState(false);
 
   useEffect(() => {
     fetchSettings();
@@ -569,6 +573,55 @@ export default function SuperConfigPage() {
                  </div>
                ))}
                
+                                                                {/* Splash Screen Selector */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="font-bold text-[10px] uppercase tracking-wider opacity-60">Splash Screen</Label>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewSplash(true)}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer"
+                    >
+                      <Eye className="h-3 w-3" /> Preview
+                    </button>
+                  </div>
+                  <Select 
+                    value={ui.splashScreen ?? 'v1'} 
+                    onValueChange={(v) => updateTemplate('splashScreen', v || 'v1')}
+                  >
+                    <SelectTrigger className="h-12 rounded-xl bg-background border-2 border-muted hover:border-primary/50 transition-colors">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      {SPLASH_SCREEN_VERSIONS.map(s => (
+                        <SelectItem key={s.id} value={s.id} className="rounded-lg">
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Login & Register Page Selector */}
+                <div className="space-y-2">
+                  <Label className="font-bold text-[10px] uppercase tracking-wider opacity-60">Login &amp; Register Page</Label>
+                  <Select 
+                    value={ui.authPage ?? 'v1'} 
+                    onValueChange={(v) => updateTemplate('authPage', v || 'v1')}
+                  >
+                    <SelectTrigger className="h-12 rounded-xl bg-background border-2 border-muted hover:border-primary/50 transition-colors">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      {AUTH_PAGE_VERSIONS.map(a => (
+                        <SelectItem key={a.id} value={a.id} className="rounded-lg">
+                          {a.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {/* Theme Selector */}
                 <div className="space-y-2">
                   <Label className="font-bold text-[10px] uppercase tracking-wider opacity-60 text-primary">Active Brand Theme</Label>
@@ -633,7 +686,24 @@ export default function SuperConfigPage() {
         <div className="lg:col-span-3">
           <R2MediaCleaner />
         </div>
-      </div>
+            </div>
+
+      {previewSplash && (
+        <div className="fixed inset-0 z-[10000]">
+          <LoadingSplash
+            logoUrl={settings?.logoUrl}
+            brandName={settings?.brandName}
+            version={ui.splashScreen ?? 'v1'}
+          />
+          <button
+            type="button"
+            onClick={() => setPreviewSplash(false)}
+            className="fixed top-5 right-5 z-[10001] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card text-card-foreground border border-border shadow-2xl text-xs font-bold hover:opacity-90 cursor-pointer"
+          >
+            <X className="h-4 w-4" /> Close Preview
+          </button>
+        </div>
+      )}
     </div>
   );
 }

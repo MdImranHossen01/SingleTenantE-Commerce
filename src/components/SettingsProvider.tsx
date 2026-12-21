@@ -35,6 +35,8 @@ interface SettingsContextType {
     theme?: string;
     logoFont?: string;
     bodyFont?: string;
+    splashScreen?: string;
+    authPage?: string;
     logoShape?: 'square' | 'rounded';
   };
   aiConfig?: {

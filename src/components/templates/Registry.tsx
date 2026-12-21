@@ -30,6 +30,7 @@ const HeroV2 = dynamic(() => import('./heros/HeroV2'));
 const HeroV3 = dynamic(() => import('./heros/HeroV3'));
 const HeroV4 = dynamic(() => import('./heros/HeroV4'));
 const HeroV5 = dynamic(() => import('./heros/HeroV5'));
+const HeroV6 = dynamic(() => import('./heros/HeroV6'));
 const HeroAarong = dynamic(() => import('./heros/HeroAarong'));
 const HeroGhorerBazar = dynamic(() => import('./heros/HeroGhorerBazar'));
 const HeroFalak = dynamic(() => import('./heros/HeroFalak'));
@@ -41,6 +42,7 @@ export const HeroSelector = ({ style, banners, layout, onSlideChange }: { style:
     case 'v3': return <HeroV3 banners={banners} />;
     case 'v4': return <HeroV4 banners={banners} onSlideChange={onSlideChange} />;
     case 'v5': return <HeroV5 banners={banners} />;
+    case 'v6': return <HeroV6 banners={banners} onSlideChange={onSlideChange} />;
     case 'aarong': return <HeroAarong banners={banners} layout={layout} onSlideChange={onSlideChange} />;
     case 'ghorer-bazar': return <HeroGhorerBazar banners={banners} onSlideChange={onSlideChange} />;
     case 'falak': return <HeroFalak banners={banners} onSlideChange={onSlideChange} />;

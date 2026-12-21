@@ -8,7 +8,7 @@ export default async function Loading() {
     <LoadingSplash
       logoUrl={settings?.logoUrl}
       brandName={settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME}
+      version={settings?.uiTemplates?.splashScreen || "v1"}
     />
   );
 }
-
