@@ -221,7 +221,9 @@ function AbandonedCartsContent() {
           shippingAddress: {
             ...manualCustomer,
             phone: cleanedPhone || manualCustomer.phone,
-            email: manualCustomer.email || `${cleanedPhone || Date.now()}@guest.local`,
+            email:
+              manualCustomer.email ||
+              `${cleanedPhone || Date.now()}@${process.env.NEXT_PUBLIC_GUEST_EMAIL_DOMAIN || 'guest.local'}`,
           },
           items: manualItems.map((item) => ({
             product: item.product,

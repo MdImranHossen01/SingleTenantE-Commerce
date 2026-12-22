@@ -558,7 +558,9 @@ export default function SuperConfigPage() {
                      <SelectContent className="rounded-xl">
                        {(template.id === 'navbar' || template.id === 'hero'
                          ? [...TEMPLATE_OPTIONS, 'ghorer-bazar', 'falak']
-                         : TEMPLATE_OPTIONS
+                         : template.id === 'productCard'
+                           ? [...TEMPLATE_OPTIONS, 'v7']
+                           : TEMPLATE_OPTIONS
                        ).map(o => (
                          <SelectItem key={o} value={o} className="rounded-lg">
                            {o === 'ghorer-bazar'

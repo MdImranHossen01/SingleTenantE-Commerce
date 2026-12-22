@@ -43,6 +43,8 @@ export async function POST(req: NextRequest) {
         const guestDomain = process.env.NEXT_PUBLIC_GUEST_EMAIL_DOMAIN || 'guest.local';
         const isGuestAccount =
           existingUser.email?.endsWith(`@${guestDomain}`) ||
+          existingUser.email?.endsWith('@guest.rumasworld.com') ||
+          existingUser.email?.endsWith('@guest.local') ||
           !existingUser.email;
 
         const phoneMatches = cleanPhone && existingUser.phone === cleanPhone;

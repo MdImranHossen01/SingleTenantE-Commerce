@@ -15,14 +15,14 @@ export async function POST() {
       );
     }
 
-    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Ruma's World";
+    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'Store';
 
     const result = await sendWebPushNotification(
       {
         title: `🔔 টেস্ট নোটিফিকেশন (${storeName})`,
         body: 'অভিনন্দন! আপনার ডিভাইসে রিয়েল-টাইম পুশ নোটিফিকেশন সফলভাবে চালু হয়েছে।',
         url: '/admin/orders',
-        tag: 'rumasworld-test-push',
+        tag: 'store-test-push',
       },
       userId ? { targetUserId: userId } : { onlyAdmin: true }
     );

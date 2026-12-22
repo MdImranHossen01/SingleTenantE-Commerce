@@ -158,9 +158,18 @@ export async function POST(req: NextRequest) {
     if (sessionUser?.user?.id) {
       user = await User.findOne({ _id: sessionUser.user.id }).session(session);
     } else {
-      // Guest Checkout: Find or Create User by Email (or fallback to phone-based guest email)
+      // Guest Checkout: Find or Create User by Email (or fallback to dynamic client guest email domain)
       const providedEmail = shippingAddress.email?.trim().toLowerCase();
-      const guestEmail = providedEmail || `${shippingAddress.phone}@guest.rumasworld.com`;
+      const rawRootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || '')
+        .replace(/^https?:\/\//i, '')
+        .replace(/^www\./i, '')
+        .split('/')[0]
+        .trim();
+      const guestDomain = (
+        process.env.NEXT_PUBLIC_GUEST_EMAIL_DOMAIN ||
+        (rawRootDomain ? `guest.${rawRootDomain}` : 'guest.local')
+      ).trim();
+      const guestEmail = providedEmail || `${shippingAddress.phone}@${guestDomain}`;
       user = await User.findOne(
         providedEmail
           ? { email: providedEmail }

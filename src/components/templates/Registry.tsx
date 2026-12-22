@@ -57,6 +57,7 @@ const ProductCardV3 = dynamic(() => import('./product-cards/ProductCardV3'));
 const ProductCardV4 = dynamic(() => import('./product-cards/ProductCardV4'));
 const ProductCardV5 = dynamic(() => import('./product-cards/ProductCardV5'));
 const ProductCardV6 = dynamic(() => import('./product-cards/ProductCardV6'));
+const ProductCardV7 = dynamic(() => import('./product-cards/ProductCardV7'));
 const ProductCardAarong = dynamic(() => import('./product-cards/ProductCardAarong'));
 
 export const ProductCardSelector = ({ style, product, isFlashSale, priority, layout }: { style: string, product: any, isFlashSale?: boolean, priority?: boolean, layout?: string }) => {
@@ -67,6 +68,7 @@ export const ProductCardSelector = ({ style, product, isFlashSale, priority, lay
     case 'v4': return <ProductCardV4 product={product} isFlashSale={isFlashSale} />;
     case 'v5': return <ProductCardV5 product={product} isFlashSale={isFlashSale} />;
     case 'v6': return <ProductCardV6 product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
+    case 'v7': return <ProductCardV7 product={product} isFlashSale={isFlashSale} />;
     case 'aarong': return <ProductCardAarong product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
     default: return <ProductCardV1 product={product} isFlashSale={isFlashSale} />;
   }
