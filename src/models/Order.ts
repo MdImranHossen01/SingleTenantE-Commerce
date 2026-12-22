@@ -60,6 +60,7 @@ export interface IOrder extends Document {
     senderNumber?: string;
     transactionId?: string;
   };
+  customerNote?: string;
   internalNote?: string;
   lastContactedAt?: Date;
   contactedToday?: boolean;
@@ -146,6 +147,7 @@ const OrderSchema: Schema<IOrder> = new Schema(
       senderNumber: { type: String },
       transactionId: { type: String },
     },
+    customerNote: { type: String, default: '' },
     internalNote: { type: String, default: '' },
     lastContactedAt: { type: Date },
     contactedToday: { type: Boolean, default: false },

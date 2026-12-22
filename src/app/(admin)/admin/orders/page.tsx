@@ -37,7 +37,9 @@ import {
   Share2,
   Plus,
   ChevronDown,
-  RefreshCw
+  RefreshCw,
+  StickyNote,
+  User
 } from 'lucide-react';
 import { AdminTableSkeleton } from '@/components/admin/AdminSkeletons';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -748,6 +750,38 @@ function OrdersContent() {
     }
   };
 
+  const handleAddAdminNote = async (orderId: string, existingNote?: string) => {
+    const result = await Swal.fire({
+      title: existingNote ? 'Edit Admin Note' : 'Add Admin Note',
+      text: 'This note is saved separately as an Admin Note (will not overwrite Customer Note):',
+      input: 'textarea',
+      inputValue: existingNote || '',
+      inputPlaceholder: 'Write an internal admin note for this order...',
+      showCancelButton: true,
+      confirmButtonText: 'Save Note',
+      cancelButtonText: 'Cancel',
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ internalNote: String(result.value || '').trim() }),
+      });
+      if (res.ok) {
+        toast.success('Admin note saved!');
+        fetchOrders(currentPage);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || 'Failed to save admin note');
+      }
+    } catch {
+      toast.error('Network error saving admin note');
+    }
+  };
+
   const openDetails = (id: string) => {
     setSelectedOrderId(id);
     setIsDetailsOpen(true);
@@ -1411,9 +1445,16 @@ function OrdersContent() {
                             )}
                           </div>
                         )}
+                        {order.customerNote && (
+                          <div className="mt-1 text-[10px] bg-muted/70 text-foreground px-1.5 py-0.5 rounded border border-border font-medium whitespace-pre-line max-w-[300px] flex items-start gap-1" title={order.customerNote}>
+                            <User className="h-3 w-3 shrink-0 mt-0.5 text-muted-foreground" />
+                            <span><strong className="font-bold">Customer Note:</strong> {order.customerNote}</span>
+                          </div>
+                        )}
                         {order.internalNote && (
-                          <div className="mt-1 text-[10px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded border border-yellow-200/50 font-medium whitespace-pre-line max-w-[300px]" title={order.internalNote}>
-                            {t("orders.note")} {order.internalNote}
+                          <div className="mt-1 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/25 font-medium whitespace-pre-line max-w-[300px] flex items-start gap-1" title={order.internalNote}>
+                            <StickyNote className="h-3 w-3 shrink-0 mt-0.5" />
+                            <span><strong className="font-bold">Admin Note:</strong> {order.internalNote}</span>
                           </div>
                         )}
                       </div>
@@ -1573,8 +1614,14 @@ function OrdersContent() {
                               <DropdownMenuItem onClick={() => handlePrintStickers([order._id])}>
                                 <Printer className="mr-2 h-4 w-4 text-primary" /> {t("orders.print_sticker_invoice")}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleSendToSteadfast([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
+                              <DropdownMenuItem onClick={() => handleAddAdminNote(order._id, order.internalNote)}>
+                               <StickyNote className="mr-2 h-4 w-4 text-primary" /> {order.internalNote ? 'Edit Admin Note' : 'Add Admin Note'}
+                             </DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => handleSendToSteadfast([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
                                 <Truck className="mr-2 h-4 w-4 text-orange-500" /> {t("orders.send_to_steadfast")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleAddAdminNote(order._id, order.internalNote)}>
+                                <StickyNote className="mr-2 h-4 w-4 text-primary" /> {order.internalNote ? 'Edit Admin Note' : 'Add Admin Note'}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleSendToPathao([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
                                 <Truck className="mr-2 h-4 w-4 text-rose-600" /> Send to Pathao
@@ -1914,9 +1961,16 @@ function OrdersContent() {
                      );
                    })()}
 
+                   {order.customerNote && (
+                     <div className="text-[11px] bg-muted/70 text-foreground px-2.5 py-1.5 rounded-md border border-border font-medium whitespace-pre-line flex items-start gap-1.5">
+                       <User className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground" />
+                       <span><strong className="font-bold">Customer Note:</strong> {order.customerNote}</span>
+                     </div>
+                   )}
                    {order.internalNote && (
-                     <div className="text-[11px] bg-yellow-50 dark:bg-yellow-950/20 text-amber-800 dark:text-amber-300 px-2 py-1 rounded-md border border-yellow-200/50 font-medium whitespace-pre-line">
-                       {t("orders.note")} {order.internalNote}
+                     <div className="text-[11px] bg-primary/10 text-primary px-2.5 py-1.5 rounded-md border border-primary/25 font-medium whitespace-pre-line flex items-start gap-1.5">
+                       <StickyNote className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                       <span><strong className="font-bold">Admin Note:</strong> {order.internalNote}</span>
                      </div>
                    )}
                  </div>
@@ -1984,6 +2038,9 @@ function OrdersContent() {
                              </DropdownMenuItem>
                              <DropdownMenuItem onClick={() => handlePrintStickers([order._id])}>
                                <Printer className="mr-2 h-4 w-4 text-primary" /> {t("orders.print_sticker_invoice")}
+                             </DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => handleAddAdminNote(order._id, order.internalNote)}>
+                               <StickyNote className="mr-2 h-4 w-4 text-primary" /> {order.internalNote ? 'Edit Admin Note' : 'Add Admin Note'}
                              </DropdownMenuItem>
                              <DropdownMenuItem onClick={() => handleSendToSteadfast([order._id])} disabled={!!order.shippingDetails?.consignmentId}>
                                <Truck className="mr-2 h-4 w-4 text-orange-500" /> {t("orders.send_to_steadfast")}

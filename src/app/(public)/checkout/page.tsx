@@ -391,7 +391,7 @@ function CheckoutContent() {
         useWallet: useWallet,
         couponCode: appliedCoupon || undefined,
         comboId: isComboMode ? comboPayload!.comboId : undefined,
-        internalNote: values.notes?.trim() || undefined,
+        customerNote: values.notes?.trim() || undefined,
         manualPaymentDetails: values.paymentMethod === 'Manual' ? {
           methodName: selectedMethod?.id,
           senderNumber: manualDetails.senderNumber,

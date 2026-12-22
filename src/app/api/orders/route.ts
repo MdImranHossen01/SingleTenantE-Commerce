@@ -95,7 +95,8 @@ export async function POST(req: NextRequest) {
     }
 
     const { items, shippingAddress, paymentMethod, useWallet, couponCode, manualPaymentDetails, isCreditOrder, expectedPaymentDate, eventSourceUrl, comboId, customerNote, internalNote, notes } = validation.data;
-    const resolvedNote = (internalNote || customerNote || notes || '').trim() || undefined;
+    const resolvedCustomerNote = (customerNote || notes || '').trim() || undefined;
+    const resolvedInternalNote = (internalNote || '').trim() || undefined;
     const clientProvidedDeliveryCharge = validation.data.deliveryCharge;
 
     // Capture Meta attribution identifiers at checkout so server-side Purchase CAPI fires accurately when admin confirms
@@ -578,7 +579,8 @@ export async function POST(req: NextRequest) {
           transactionId: paymentMethod === 'Online' ? `ORDER-${crypto.randomUUID().replace(/-/g, '').toUpperCase().slice(0, 16)}` : undefined,
           shortId: crypto.randomBytes(4).toString('hex').toUpperCase(),
           manualPaymentDetails,
-          internalNote: resolvedNote,
+          customerNote: resolvedCustomerNote,
+          internalNote: resolvedInternalNote,
           isCreditOrder: !!isCreditOrder,
           expectedPaymentDate: expectedPaymentDate ? new Date(expectedPaymentDate) : undefined,
           fbp: fbp || undefined,
