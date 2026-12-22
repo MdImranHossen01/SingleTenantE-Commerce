@@ -16,6 +16,7 @@ import { fbEvent } from '@/lib/fpixel';
 import { ttEvent } from '@/lib/tiktok';
 import { ProductAdminMenu } from '@/components/admin/ProductAdminMenu';
 import { QuickViewModal } from './QuickViewModal';
+import ShareDialog from '@/components/storefront/ShareDialog';
 import {
   Tooltip,
   TooltipContent,
@@ -84,6 +85,7 @@ export default function ProductCardV7({ product: initialProduct, isFlashSale }: 
   };
 
   const [showQuickViewModal, setShowQuickViewModal] = useState(false);
+  const [showShareDialog, setShowShareDialog] = useState(false);
 
   const discount =
     hasDiscount && product.salePrice
@@ -190,21 +192,10 @@ export default function ProductCardV7({ product: initialProduct, isFlashSale }: 
     setShowQuickViewModal(true);
   };
 
-  const handleShare = async (e: React.MouseEvent) => {
+  const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const url =
-      typeof window !== 'undefined' ? `${window.location.origin}/product/${product.slug}` : '';
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: product.name, url });
-      } else if (navigator.clipboard && url) {
-        await navigator.clipboard.writeText(url);
-        toast.success('Product link copied!');
-      }
-    } catch {
-      // Ignore cancelled share
-    }
+    setShowShareDialog(true);
   };
 
   return (
@@ -358,6 +349,13 @@ export default function ProductCardV7({ product: initialProduct, isFlashSale }: 
         product={initialProduct}
         isOpen={showQuickViewModal}
         onClose={() => setShowQuickViewModal(false)}
+      />
+
+      <ShareDialog
+        isOpen={showShareDialog}
+        onOpenChange={setShowShareDialog}
+        title={product.name}
+        url={`/product/${product.slug}`}
       />
     </div>
   );
