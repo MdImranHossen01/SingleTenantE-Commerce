@@ -8,6 +8,7 @@ const FooterV2 = dynamic(() => import('./footers/FooterV2'));
 const FooterV3 = dynamic(() => import('./footers/FooterV3'));
 const FooterV4 = dynamic(() => import('./footers/FooterV4'));
 const FooterV5 = dynamic(() => import('./footers/FooterV5'));
+const FooterV6 = dynamic(() => import('./footers/FooterV6'));
 const FooterAarong = dynamic(() => import('./footers/FooterAarong'));
 
 export const FooterSelector = ({ style }: { style: string }) => {
@@ -17,6 +18,7 @@ export const FooterSelector = ({ style }: { style: string }) => {
     case 'v3': return <FooterV3 />;
     case 'v4': return <FooterV4 />;
     case 'v5': return <FooterV5 />;
+    case 'v6': return <FooterV6 />;
     case 'aarong': return <FooterAarong />;
     default: return <FooterV1 />;
   }
