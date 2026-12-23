@@ -239,6 +239,10 @@ CRON_SECRET=${cronSecret}
 AUTH_GOOGLE_ID=${base.get('AUTH_GOOGLE_ID') || ''}
 AUTH_GOOGLE_SECRET=${base.get('AUTH_GOOGLE_SECRET') || ''}
 
+SMTP_HOST=${base.get('SMTP_HOST') || 'smtp-relay.brevo.com'}
+SMTP_PORT=${base.get('SMTP_PORT') || '2525'}
+SMTP_USER=${base.get('SMTP_USER') || ''}
+SMTP_PASS=${base.get('SMTP_PASS') || ''}
 EMAIL_USER=${base.get('EMAIL_USER') || ''}
 EMAIL_PASS=${base.get('EMAIL_PASS') || ''}
 NEXT_PUBLIC_IMGBB_API_KEY=${base.get('NEXT_PUBLIC_IMGBB_API_KEY') || ''}
@@ -251,6 +255,11 @@ VERCEL_ORG_ID=${vercelOrgId}
 VERCEL_TOKEN=${vercelToken}
 CLOUDFLARE_API_TOKEN=${base.get('CLOUDFLARE_API_TOKEN') || ''}
 
+# Web Push VAPID Keys
+NEXT_PUBLIC_VAPID_PUBLIC_KEY="${base.get('NEXT_PUBLIC_VAPID_PUBLIC_KEY') || ''}"
+VAPID_PRIVATE_KEY="${base.get('VAPID_PRIVATE_KEY') || ''}"
+VAPID_SUBJECT="${base.get('VAPID_SUBJECT') || 'mailto:imranshuvo101@gmail.com'}"
+
 # 2. CLIENT-SPECIFIC SETTINGS
 MONGODB_URI=${mongoUri}
 
@@ -261,6 +270,7 @@ NEXT_PUBLIC_APP_URL=https://${slug}.vercel.app
 NEXTAUTH_URL=https://${slug}.vercel.app
 NEXT_PUBLIC_GUEST_EMAIL_DOMAIN=${compactSlug}-guest.com
 NEXT_PUBLIC_SUPPORT_EMAIL=support@${compactSlug}.com
+EMAIL_FROM="${storeName} <support@${compactSlug}.com>"
 NEXT_PUBLIC_SUPPORT_PHONE=${base.get('NEXT_PUBLIC_SUPPORT_PHONE') || '01919011101'}
 
 # Temporary R2 (Domain access পেলে ক্লায়েন্টের নিজস্ব R2 bucket ও cdn URL বসাবেন)
@@ -269,6 +279,10 @@ NEXT_PUBLIC_R2_PUBLIC_URL="${base.get('NEXT_PUBLIC_R2_PUBLIC_URL') || 'https://c
 
 CLOUDFLARE_ZONE_ID=PASTE_CLOUDFLARE_ZONE_ID_HERE
 VERCEL_PROJECT_ID=${vercelProjectId}
+
+# Telegram Bot Instant Order Notifications (Optional — per client)
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
 `;
 
   const envFilePath = path.join(ROOT_DIR, `.env.${slug}`);

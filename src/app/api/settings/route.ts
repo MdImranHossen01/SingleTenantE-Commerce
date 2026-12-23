@@ -93,13 +93,20 @@ export async function GET() {
     const maskedSettings = settings.toObject({ getters: true });
 
     const session = await auth();
-    const isAdmin = ['admin', 'super_admin', 'manager'].includes((session?.user as any)?.role);
+    const role = (session?.user as any)?.role;
+    const isAdmin = ['admin', 'super_admin', 'manager'].includes(role);
 
     if (!isAdmin) {
       return NextResponse.json(sanitizePublicSettings(rawSettings));
     }
 
-    return NextResponse.json(getMaskedSettings(rawSettings, maskedSettings));
+    const fullSettings = getMaskedSettings(rawSettings, maskedSettings);
+    if (role !== 'super_admin') {
+      const { googleAuthConfig: _omit, ...adminSafeSettings } = fullSettings;
+      return NextResponse.json(adminSafeSettings);
+    }
+
+    return NextResponse.json(fullSettings);
   } catch (error) {
     console.error('Error fetching settings:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
