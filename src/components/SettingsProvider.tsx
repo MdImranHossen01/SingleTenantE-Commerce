@@ -4,6 +4,7 @@ import React, { createContext, useContext } from 'react';
 
 interface SettingsContextType {
   brandName?: string;
+  googleAuthEnabled?: boolean;
   logoUrl?: string;
   marqueeText?: string;
   footerDescription?: string;

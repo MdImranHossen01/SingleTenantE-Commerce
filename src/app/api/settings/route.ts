@@ -6,6 +6,7 @@ import GlobalSettings from '@/models/GlobalSettings';
 import { auth } from '@/auth';
 import { encrypt } from '@/lib/encryption';
 import { sanitizePublicSettings } from '@/lib/data-fetching';
+import { clearGoogleAuthCache } from '@/lib/googleAuthConfig';
 
 // Helper to return settings without masking sensitive data or fallback to environment variables
 const getMaskedSettings = (raw: any, masked: any) => ({
@@ -35,7 +36,15 @@ const getMaskedSettings = (raw: any, masked: any) => ({
     pusherSecret: masked.messagingConfig.pusherSecret ? '********************' : '',
     metaPageAccessToken: masked.messagingConfig.metaPageAccessToken ? '********************' : '',
     whatsappAccessToken: masked.messagingConfig.whatsappAccessToken ? '********************' : '',
-  } : masked.messagingConfig
+  } : masked.messagingConfig,
+  googleAuthEnabled: Boolean(
+    raw?.googleAuthConfig?.clientId?.trim() &&
+    raw?.googleAuthConfig?.clientSecret?.trim()
+  ),
+  googleAuthConfig: {
+    clientId: raw?.googleAuthConfig?.clientId || '',
+    clientSecret: raw?.googleAuthConfig?.clientSecret || '',
+  },
 });
 
 // GET global settings
@@ -152,7 +161,8 @@ export async function POST(req: NextRequest) {
       'saasSubscription',
       'superAdminNote',
       'vercelUsageConfig',
-      'messagingConfig'
+      'messagingConfig',
+      'googleAuthConfig'
     ];
 
     const isSuperAdmin = (session.user as any).role === 'super_admin';
@@ -253,6 +263,7 @@ export async function POST(req: NextRequest) {
       await purgeHomeCache().catch(() => {});
     } else {
       revalidateTag('settings', 'max');
+      clearGoogleAuthCache();
       revalidateTag('banners', 'max');
       revalidateTag('products', 'max');
       revalidateTag('categories', 'max');

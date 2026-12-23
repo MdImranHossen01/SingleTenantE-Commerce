@@ -40,6 +40,7 @@ import { SPLASH_SCREEN_VERSIONS } from '@/components/templates/splash-screens/Sp
 import { AUTH_PAGE_VERSIONS } from '@/components/templates/auth/AuthRegistry';
 import LoadingSplash from '@/components/ui/LoadingSplash';
 import { UnifiedMessagingConfigCard } from '@/components/admin/UnifiedMessagingConfigCard';
+import { GoogleAuthConfigCard } from '@/components/admin/GoogleAuthConfigCard';
 
 const TEMPLATE_OPTIONS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'aarong'];
 const THEME_OPTIONS = ['default', 'alzamzam', 'taqwa', 'swapnobaz', 'emerald', 'black', 'caffeine', 'claude', 'elegant', 'marvel', 'material', 'midnight', 'nature', 'perplexity', 'slack', 'summer', 'sunset', 'valorant', 'supabase', 'amber', 'catppuccin', 'clay', 'cyberpunk', 'darkmatter', 'ocean', 'quantum', 't3', 'tangerine', 'vintage', 'green', 'red', 'rose', 'orange', 'blue', 'yellow', 'violet'];
@@ -681,6 +682,7 @@ export default function SuperConfigPage() {
 
               {/* Unified Inbox & AI Messaging Control */}
         <div className="lg:col-span-3">
+          <GoogleAuthConfigCard settings={settings} setSettings={setSettings} />
           <UnifiedMessagingConfigCard settings={settings} setSettings={setSettings} />
         </div>
 

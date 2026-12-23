@@ -57,4 +57,47 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
     - **Promo Banners:** When the 2 generated promo banners are ready, upload them to Cloudflare R2 (`<client-slug>/promo-banner-left.webp` and `<client-slug>/promo-banner-right.webp`) and save them in `GlobalSettings.promoBanners` (`left` & `right`) with `link: '/shop'` and `isActive: true`.
     - **Client Product Images:** Whenever the client provides real product photos from outside `public/assets/images`, upload them to Cloudflare R2 (`<client-slug>/<product-slug>.<ext>`) and seed those products with accurate Bengali/English titles, detailed descriptions, and realistic prices.
 - **No Pre-Set Password for Seeded Client Admins:** When seeding a client `admin` user in MongoDB, **NEVER set a default `password` field** unless explicitly requested — leave `password` unset so the admin can log in directly and set their own password.
+- **Custom Domain & Dedicated R2 Onboarding Rule (When Client Gives Domain Access):**
+  Whenever a client provides custom domain access (`<domain>`, e.g. `bddropship.com`), automatically perform all of the following steps in order:
+  1. **Update `.env` (`.env.<client>` / `.env.local`):**
+     - `NEXT_PUBLIC_STORE_NAME=<Store Name>`
+     - `NEXT_PUBLIC_ROOT_DOMAIN=<domain>`
+     - `NEXTAUTH_URL=https://www.<domain>`
+     - `NEXT_PUBLIC_API_URL=https://www.<domain>`
+     - `NEXT_PUBLIC_APP_URL=https://www.<domain>`
+     - `NEXT_PUBLIC_GUEST_EMAIL_DOMAIN=<slug>-guest.com`
+     - `R2_BUCKET_NAME="<slug>-media"`
+     - `NEXT_PUBLIC_R2_PUBLIC_URL="https://cdn.<domain>"`
+     - `CLOUDFLARE_ZONE_ID=<domain Cloudflare Zone ID>`
+  2. **Create Dedicated Cloudflare R2 Bucket, Custom Domain & CORS Policy (via API):**
+     - Create R2 bucket `<slug>-media`.
+     - Attach & enable custom domain `cdn.<domain>` on that bucket.
+     - Apply the standard CORS policy: `[{"AllowedOrigins":["*"],"AllowedMethods":["GET","HEAD","PUT","POST","DELETE"],"AllowedHeaders":["*"],"ExposeHeaders":[],"MaxAgeSeconds":3600}]`.
+  3. **Cloudflare Zone SSL/TLS & AI Crawl Control Configuration (via Cloudflare API or Dashboard):**
+     - **SSL/TLS Encryption Mode (`/ssl-tls/configuration`):** Verify encryption mode is `Full` (or Automatic SSL currently running `Full`). If not `Full`, switch it to `Full`.
+     - **Always Use HTTPS (`/ssl-tls/edge-certificates`):** Turn **ON** `Always Use HTTPS` (redirects all `http://` requests to `https://`).
+     - **AI Crawl Control → Overview (`/ai/overview`):** Check **Enable Bot Preference Sync** and ensure it is toggled **ON**.
+     - **AI Crawl Control → Security (`/ai/security`):** Block all AI/other crawlers and keep **ONLY `Googlebot` (Google — Search Engine Crawler)** **UNBLOCKED**.
+     - **WAF Custom Security Rule (`/security/security-rules`):** Create an **Active** custom rule with Action = **Block**:
+       - **Rule Name:** `Block Scanners and Junk Paths`
+       - **Expression:** `(http.request.uri.path contains ".php") or (http.request.uri.path contains "/wp-") or (http.request.uri.path contains "/.env") or (http.request.uri.path contains "/.git") or (http.request.uri.path contains "/xmlrpc")`
+       - **Action:** `Block` | **Status:** `Active`
+     - **Bot Fight Mode (`/security/settings`):** Turn **ON** `Bot fight mode` (detects and challenges bot traffic on the domain).
+     - **Speed → Content Optimization (`/speed/optimization`):** Turn **ON** `Speed Brain`, `Cloudflare Fonts`, `Early Hints`, `Smart Hints` (if available), and `Rocket Loader™`.
+     - **Speed → Protocol Optimization (`/speed/optimization`):** Ensure `Brotli`, `HTTP/3 (with QUIC)`, and `0-RTT Connection Resumption` are **ON**.
+     - **Caching → Configuration (`/caching/configuration`):** Set `Browser Cache TTL` to **`Respect Existing Headers`** (`value: 0` via API).
+     - **Caching → Tiered Cache (`/caching/tiered-cache`):** Turn **ON** `Tiered Cache Topology` (`Smart Tiered Cache`).
+     - **Caching → Cache Rules (`/caching/rules`):**
+       - **Rule 1 — `Storefront Cache` (Single-Tenant):**
+         - **Expression:** `not (starts_with(http.request.uri.path, "/api") or starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/dashboard") or starts_with(http.request.uri.path, "/checkout") or starts_with(http.request.uri.path, "/track-order") or starts_with(http.request.uri.path, "/orders/") or starts_with(http.request.uri.path, "/bills/") or starts_with(http.request.uri.path, "/login") or starts_with(http.request.uri.path, "/register") or starts_with(http.request.uri.path, "/employee") or starts_with(http.request.uri.path, "/showroom") or starts_with(http.request.uri.path, "/wholesaler") or starts_with(http.request.uri.path, "/reset-password") or starts_with(http.request.uri.path, "/forgot-password") or starts_with(http.request.uri.path, "/appointment-letter")) and not (http.request.uri.query contains "_rsc") and not any(http.request.headers["rsc"][*] ne "") and not any(http.request.headers["next-router-prefetch"][*] ne "")`
+         - **Cache Eligibility:** `Eligible for cache`
+         - **Edge TTL:** `Ignore cache-control header and use this TTL` → `1 year`
+         - **Browser TTL:** `Bypass cache` | **Status:** `Active`
+       - **Rule 2 — `Cache Static Assets` (All Projects):**
+         - **Expression:** `(starts_with(http.request.uri.path, "/_next/static/")) or (starts_with(http.request.uri.path, "/assets/")) or (starts_with(http.request.uri.path, "/icons/")) or (http.request.uri.path.extension in {"webp" "png" "jpg" "jpeg" "svg" "ico" "woff" "woff2" "ttf" "css" "js"} and not starts_with(http.request.uri.path, "/api/"))`
+         - **Cache Eligibility:** `Eligible for cache`
+         - **Edge TTL:** `Ignore cache-control header and use this TTL` → `1 year`
+         - **Browser TTL:** `Respect origin TTL` | **Status:** `Active`
+  4. **Replace `GlobalSettings.superAdminNote` on `/admin/system-design`:**
+     - Remove/overwrite any old note in `GlobalSettings.superAdminNote` in MongoDB and seed the **updated `.env` content** so the System Design admin note always matches the live configuration.
 <!-- END:nextjs-agent-rules -->

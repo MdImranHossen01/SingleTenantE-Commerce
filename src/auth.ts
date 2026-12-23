@@ -1,16 +1,30 @@
 import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
+import GoogleProvider from 'next-auth/providers/google';
 import connectToDatabase from './lib/db';
 import User from './models/User';
 import bcrypt from 'bcryptjs';
 import { normalizePhoneNumber } from './lib/utils';
+import { getGoogleAuthCredentials } from './lib/googleAuthConfig';
 
 import authConfig from './auth.config';
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
+  const googleCreds = await getGoogleAuthCredentials();
+
+  return {
   ...authConfig,
   providers: [
     ...authConfig.providers,
+    ...(googleCreds.enabled
+      ? [
+          GoogleProvider({
+            clientId: googleCreds.clientId,
+            clientSecret: googleCreds.clientSecret,
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : []),
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
@@ -117,8 +131,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (!user.email) return false;
         
         try {
+          await connectToDatabase();
           const savedUser = await User.findOneAndUpdate(
-            { email: user.email },
+            { email: user.email.toLowerCase() },
             { 
               $set: {
                 name: user.name || 'Unknown',
@@ -135,7 +150,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (savedUser) {
             user.id = savedUser._id.toString();
-            if (user.email === 'imranshuvo101@gmail.com') {
+            if (user.email.toLowerCase() === 'imranshuvo101@gmail.com') {
               (user as any).role = 'super_admin';
             }
           }
@@ -148,4 +163,5 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true;
     },
   },
+  };
 });
