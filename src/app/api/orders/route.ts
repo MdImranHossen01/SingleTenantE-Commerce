@@ -953,6 +953,32 @@ export async function GET(req: NextRequest) {
     }
 
     if (fetchAll && isAdmin) {
+      // Attach productSlug to each order item so admin order list can link to product pages
+      const productIdSet = new Set<string>();
+      for (const ord of processedOrders as any[]) {
+        for (const it of ord.items || []) {
+          const pid = String(it?.product?._id || it?.product || '');
+          if (mongoose.Types.ObjectId.isValid(pid)) productIdSet.add(pid);
+        }
+      }
+      if (productIdSet.size > 0) {
+        const products = await Product.find({ _id: { $in: Array.from(productIdSet) } })
+          .select('slug')
+          .lean();
+        const slugMap = new Map<string, string>();
+        for (const p of products as any[]) {
+          if (p?._id && p?.slug) slugMap.set(String(p._id), String(p.slug));
+        }
+        processedOrders = (processedOrders as any[]).map((ord: any) => ({
+          ...ord,
+          items: (ord.items || []).map((it: any) => {
+            const pid = String(it?.product?._id || it?.product || '');
+            const slug = slugMap.get(pid);
+            return slug ? { ...it, productSlug: slug } : it;
+          }),
+        }));
+      }
+
       processedOrders = await attachFraudCheckToOrders(processedOrders);
       return NextResponse.json({
         orders: processedOrders,

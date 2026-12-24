@@ -40,6 +40,8 @@ import { divisions, bdDivisions, bdLocations } from '@/lib/bd-locations';
 import { Logo } from '@/components/ui/logo';
 import { useSettings } from '@/components/SettingsProvider';
 import { AuthV2Shell } from '@/components/templates/auth/AuthV2Shell';
+import { AuthV3Shell } from '@/components/templates/auth/AuthV3Shell';
+import { AuthV4Shell } from '@/components/templates/auth/AuthV4Shell';
 
 const registerSchema = z.object({
   name: z
@@ -410,9 +412,14 @@ export default function RegisterPage() {  const { t } = useLanguage();
               </Form>
   );
 
-  if (authVersion === 'v2') {
+  if (authVersion === 'v2' || authVersion === 'v3') {
+    const AuthShell = authVersion === 'v3' ? AuthV3Shell : AuthV2Shell;
     return (
-      <AuthV2Shell title="Register" subtitle="Create your account to get started" wide>
+      <AuthShell
+        title={authVersion === 'v3' ? 'Create Account' : 'Register'}
+        subtitle="Create your account to get started"
+        wide
+      >
         {renderForm()}
         <div className="text-center text-xs text-white/70 mt-5">
           {t('auth.register.already_have') || 'Already have an account?'}{' '}
@@ -420,7 +427,21 @@ export default function RegisterPage() {  const { t } = useLanguage();
             Log in instead
           </Link>
         </div>
-      </AuthV2Shell>
+      </AuthShell>
+    );
+  }
+
+  if (authVersion === 'v4') {
+    return (
+      <AuthV4Shell mode="register" title={t('auth.register.create_account') || 'Create an account'} subtitle="Join us today and start your shopping journey" wide>
+        {renderForm()}
+        <div className="text-center text-sm text-muted-foreground">
+          {t('auth.register.already_have') || 'Already have an account?'}{' '}
+          <Link href="/login" className="font-semibold text-primary hover:underline underline-offset-4">
+            Log in instead
+          </Link>
+        </div>
+      </AuthV4Shell>
     );
   }
 

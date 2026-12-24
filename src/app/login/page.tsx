@@ -32,6 +32,8 @@ import {
 import { Logo } from '@/components/ui/logo';
 import { useSettings } from '@/components/SettingsProvider';
 import { AuthV2Shell } from '@/components/templates/auth/AuthV2Shell';
+import { AuthV3Shell } from '@/components/templates/auth/AuthV3Shell';
+import { AuthV4Shell } from '@/components/templates/auth/AuthV4Shell';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 const loginSchema = z.object({
@@ -105,9 +107,13 @@ export default function LoginPage() {
     }
   }
 
-  if (authVersion === 'v2') {
+  if (authVersion === 'v2' || authVersion === 'v3') {
+    const AuthShell = authVersion === 'v3' ? AuthV3Shell : AuthV2Shell;
     return (
-      <AuthV2Shell title="Login" subtitle={t('auth.login.welcome') || 'Welcome back'}>
+      <AuthShell
+        title={authVersion === 'v3' ? 'Login Here' : 'Login'}
+        subtitle={t('auth.login.welcome') || 'Welcome back'}
+      >
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -174,6 +180,8 @@ export default function LoginPage() {
             >
               {isLoading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : authVersion === 'v3' ? (
+                'Log In'
               ) : (
                 'Let me in.'
               )}
@@ -193,7 +201,101 @@ export default function LoginPage() {
             Create an account
           </Link>
         </div>
-      </AuthV2Shell>
+      </AuthShell>
+    );
+  }
+
+  if (authVersion === 'v4') {
+    return (
+      <AuthV4Shell mode="login" title={t('auth.login.welcome') || 'Welcome back'} subtitle="Enter your credentials to access your account">
+        <div className="grid gap-4">
+          <GoogleSignInButton
+            variant="default"
+            disabled={isLoading}
+            callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/'}
+          />
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('auth.login.email_phone') || 'Email or Phone Number'}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="email@example.com or 017xxxxxxxx"
+                        type="text"
+                        {...field}
+                        disabled={isLoading}
+                        className="h-11"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between">
+                      <FormLabel>{t('auth.login.password') || 'Password'}</FormLabel>
+                      <Link
+                        href="/forgot-password"
+                        className="text-xs text-muted-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          placeholder="••••••••"
+                          type={showPassword ? "text" : "password"}
+                          {...field}
+                          disabled={isLoading}
+                          className="h-11 pr-10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-0 top-0 h-11 w-11 text-muted-foreground hover:text-primary flex items-center justify-center"
+                          disabled={isLoading}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </button>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button
+                type="submit"
+                className="w-full h-11 mt-2 text-sm font-semibold"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  'Sign In'
+                )}
+              </Button>
+            </form>
+          </Form>
+        </div>
+
+        <div className="text-center text-sm text-muted-foreground">
+          Don&apos;t have an account?{' '}
+          <Link href="/register" className="font-semibold text-primary hover:underline underline-offset-4">
+            Create an account
+          </Link>
+        </div>
+      </AuthV4Shell>
     );
   }
 

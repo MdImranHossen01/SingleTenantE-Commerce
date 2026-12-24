@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Pagination } from '@/components/ui/pagination';
 import { getWhatsAppLink } from '@/lib/utils';
@@ -1345,32 +1346,59 @@ function OrdersContent() {
                         <div className="divide-y divide-border/50">
                           {order.items?.map((item: any, idx: number) => {
                             const variantText = [item.color, item.size].filter(Boolean).join(' / ');
+                            const productSlug = item.productSlug || item.product?.slug || item.slug;
+                            const productHref = productSlug ? `/product/${productSlug}` : null;
+                            const imageContent = item.image ? (
+                              <Image
+                                src={item.image}
+                                alt={item.name || 'Product'}
+                                width={48}
+                                height={48}
+                                unoptimized
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Package className="h-5 w-5 text-muted-foreground" />
+                            );
                             return (
                               <div
                                 key={idx}
                                 className={`flex items-start gap-2.5 ${idx > 0 ? 'pt-2 mt-2' : ''}`}
                               >
-                                <div className="h-12 w-12 rounded-md border border-border bg-muted/40 overflow-hidden shrink-0 flex items-center justify-center">
-                                  {item.image ? (
-                                    <Image
-                                      src={item.image}
-                                      alt={item.name || 'Product'}
-                                      width={48}
-                                      height={48}
-                                      unoptimized
-                                      className="h-full w-full object-cover"
-                                    />
-                                  ) : (
-                                    <Package className="h-5 w-5 text-muted-foreground" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                                  <span
-                                    className="text-xs font-semibold text-foreground leading-snug line-clamp-2"
+                                {productHref ? (
+                                  <Link
+                                    href={productHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="h-12 w-12 rounded-md border border-border bg-muted/40 overflow-hidden shrink-0 flex items-center justify-center hover:opacity-85 hover:border-primary/50 transition-all"
                                     title={item.name}
                                   >
-                                    {item.name}
-                                  </span>
+                                    {imageContent}
+                                  </Link>
+                                ) : (
+                                  <div className="h-12 w-12 rounded-md border border-border bg-muted/40 overflow-hidden shrink-0 flex items-center justify-center">
+                                    {imageContent}
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                                  {productHref ? (
+                                    <Link
+                                      href={productHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-xs font-semibold text-foreground hover:text-primary hover:underline leading-snug line-clamp-2 transition-colors"
+                                      title={item.name}
+                                    >
+                                      {item.name}
+                                    </Link>
+                                  ) : (
+                                    <span
+                                      className="text-xs font-semibold text-foreground leading-snug line-clamp-2"
+                                      title={item.name}
+                                    >
+                                      {item.name}
+                                    </span>
+                                  )}
                                   {variantText && (
                                     <span className="text-[11px] text-muted-foreground leading-tight">
                                       {variantText}
@@ -1446,8 +1474,8 @@ function OrdersContent() {
                           </div>
                         )}
                         {order.customerNote && (
-                          <div className="mt-1 text-[10px] bg-muted/70 text-foreground px-1.5 py-0.5 rounded border border-border font-medium whitespace-pre-line max-w-[300px] flex items-start gap-1" title={order.customerNote}>
-                            <User className="h-3 w-3 shrink-0 mt-0.5 text-muted-foreground" />
+                          <div className="mt-1 text-[10px] bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 px-1.5 py-0.5 rounded border border-amber-300/80 dark:border-amber-700/60 border-l-2 border-l-amber-500 font-medium whitespace-pre-line max-w-[300px] flex items-start gap-1" title={order.customerNote}>
+                            <User className="h-3 w-3 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                             <span><strong className="font-bold">Customer Note:</strong> {order.customerNote}</span>
                           </div>
                         )}
@@ -1812,29 +1840,56 @@ function OrdersContent() {
                    <div className="rounded-lg bg-muted/30 border border-border/60 p-2 divide-y divide-border/50">
                      {order.items?.map((item: any, idx: number) => {
                        const variantText = [item.color, item.size].filter(Boolean).join(' / ');
+                       const productSlug = item.productSlug || item.product?.slug || item.slug;
+                       const productHref = productSlug ? `/product/${productSlug}` : null;
+                       const mobileImageContent = item.image ? (
+                         <Image
+                           src={item.image}
+                           alt={item.name || 'Product'}
+                           width={48}
+                           height={48}
+                           unoptimized
+                           className="h-full w-full object-cover"
+                         />
+                       ) : (
+                         <Package className="h-5 w-5 text-muted-foreground" />
+                       );
                        return (
                          <div
                            key={idx}
                            className={`flex items-start gap-2.5 ${idx > 0 ? 'pt-2 mt-2' : ''}`}
                          >
-                           <div className="h-12 w-12 rounded-md border border-border bg-background overflow-hidden shrink-0 flex items-center justify-center">
-                             {item.image ? (
-                               <Image
-                                 src={item.image}
-                                 alt={item.name || 'Product'}
-                                 width={48}
-                                 height={48}
-                                 unoptimized
-                                 className="h-full w-full object-cover"
-                               />
-                             ) : (
-                               <Package className="h-5 w-5 text-muted-foreground" />
-                             )}
-                           </div>
+                           {productHref ? (
+                             <Link
+                               href={productHref}
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               className="h-12 w-12 rounded-md border border-border bg-background overflow-hidden shrink-0 flex items-center justify-center hover:opacity-85 hover:border-primary/50 transition-all"
+                               title={item.name}
+                             >
+                               {mobileImageContent}
+                             </Link>
+                           ) : (
+                             <div className="h-12 w-12 rounded-md border border-border bg-background overflow-hidden shrink-0 flex items-center justify-center">
+                               {mobileImageContent}
+                             </div>
+                           )}
                            <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                             <span className="text-xs font-semibold text-foreground leading-snug line-clamp-2">
-                               {item.name}
-                             </span>
+                             {productHref ? (
+                               <Link
+                                 href={productHref}
+                                 target="_blank"
+                                 rel="noopener noreferrer"
+                                 className="text-xs font-semibold text-foreground hover:text-primary hover:underline leading-snug line-clamp-2 transition-colors"
+                                 title={item.name}
+                               >
+                                 {item.name}
+                               </Link>
+                             ) : (
+                               <span className="text-xs font-semibold text-foreground leading-snug line-clamp-2">
+                                 {item.name}
+                               </span>
+                             )}
                              {variantText && (
                                <span className="text-[11px] text-muted-foreground leading-tight">
                                  {variantText}
@@ -1962,8 +2017,8 @@ function OrdersContent() {
                    })()}
 
                    {order.customerNote && (
-                     <div className="text-[11px] bg-muted/70 text-foreground px-2.5 py-1.5 rounded-md border border-border font-medium whitespace-pre-line flex items-start gap-1.5">
-                       <User className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground" />
+                     <div className="text-[11px] bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-md border border-amber-300/80 dark:border-amber-700/60 border-l-2 border-l-amber-500 font-medium whitespace-pre-line flex items-start gap-1.5">
+                       <User className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                        <span><strong className="font-bold">Customer Note:</strong> {order.customerNote}</span>
                      </div>
                    )}
