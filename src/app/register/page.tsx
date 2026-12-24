@@ -423,7 +423,7 @@ export default function RegisterPage() {  const { t } = useLanguage();
         {renderForm()}
         <div className="text-center text-xs text-white/70 mt-5">
           {t('auth.register.already_have') || 'Already have an account?'}{' '}
-          <Link href="/login" className="font-bold text-white hover:underline underline-offset-4">
+          <Link prefetch={false} href="/login" className="font-bold text-white hover:underline underline-offset-4">
             Log in instead
           </Link>
         </div>
@@ -437,7 +437,7 @@ export default function RegisterPage() {  const { t } = useLanguage();
         {renderForm()}
         <div className="text-center text-sm text-muted-foreground">
           {t('auth.register.already_have') || 'Already have an account?'}{' '}
-          <Link href="/login" className="font-semibold text-primary hover:underline underline-offset-4">
+          <Link prefetch={false} href="/login" className="font-semibold text-primary hover:underline underline-offset-4">
             Log in instead
           </Link>
         </div>
@@ -478,7 +478,7 @@ export default function RegisterPage() {  const { t } = useLanguage();
 
             <div className="text-center text-sm text-muted-foreground">
               {t('auth.register.already_have') || 'Already have an account?'}{' '}
-              <Link href="/login" className="font-semibold text-primary hover:underline underline-offset-4">
+              <Link prefetch={false} href="/login" className="font-semibold text-primary hover:underline underline-offset-4">
                 Log in instead
               </Link>
             </div>

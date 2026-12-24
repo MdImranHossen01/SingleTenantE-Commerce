@@ -143,7 +143,7 @@ export default function LoginPage() {
                   <div className="flex items-center justify-between">
                     <FormLabel>{t('auth.login.password') || 'Password'}</FormLabel>
                     <Link
-                      href="/forgot-password"
+                      prefetch={false} href="/forgot-password"
                       className="text-xs text-white/70 hover:text-white hover:underline underline-offset-4 transition-colors"
                     >
                       Forgot password?
@@ -197,7 +197,7 @@ export default function LoginPage() {
 
         <div className="text-center text-xs text-white/70 mt-5">
           Don&apos;t have an account?{' '}
-          <Link href="/register" className="font-bold text-white hover:underline underline-offset-4">
+          <Link prefetch={false} href="/register" className="font-bold text-white hover:underline underline-offset-4">
             Create an account
           </Link>
         </div>
@@ -244,7 +244,7 @@ export default function LoginPage() {
                     <div className="flex items-center justify-between">
                       <FormLabel>{t('auth.login.password') || 'Password'}</FormLabel>
                       <Link
-                        href="/forgot-password"
+                        prefetch={false} href="/forgot-password"
                         className="text-xs text-muted-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
                       >
                         Forgot password?
@@ -291,7 +291,7 @@ export default function LoginPage() {
 
         <div className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
-          <Link href="/register" className="font-semibold text-primary hover:underline underline-offset-4">
+          <Link prefetch={false} href="/register" className="font-semibold text-primary hover:underline underline-offset-4">
             Create an account
           </Link>
         </div>
@@ -356,7 +356,7 @@ export default function LoginPage() {
                         <div className="flex items-center justify-between">
                           <FormLabel>{t('auth.login.password') || 'Password'}</FormLabel>
                           <Link
-                            href="/forgot-password"
+                            prefetch={false} href="/forgot-password"
                             className="text-sm font-medium text-foreground/80 hover:text-primary hover:underline underline-offset-4 transition-colors"
                           >
                             Forgot password?
@@ -419,7 +419,7 @@ export default function LoginPage() {
 
             <div className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{' '}
-              <Link href="/register" className="font-bold text-foreground/90 hover:text-primary hover:underline underline-offset-4 transition-colors">
+              <Link prefetch={false} href="/register" className="font-bold text-foreground/90 hover:text-primary hover:underline underline-offset-4 transition-colors">
                 Create an account
               </Link>
             </div>

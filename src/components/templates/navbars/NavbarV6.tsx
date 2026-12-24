@@ -340,7 +340,7 @@ export default function NavbarV6() {
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link href="/track-order" className="cursor-pointer">
+                          <Link prefetch={false} href="/track-order" className="cursor-pointer">
                             <Truck className="mr-2 h-4 w-4" /> Track Order
                           </Link>
                         </DropdownMenuItem>
