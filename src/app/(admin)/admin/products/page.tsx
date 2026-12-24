@@ -475,25 +475,25 @@ function ProductsContent() {
 
   return (
     <div className="flex flex-col gap-4 px-0 pb-2 pt-[1px] md:mt-0 md:p-8 md:pt-6">
-      <div className="hidden md:flex items-center justify-between gap-4 px-2 md:px-0">
-        <h1 className="text-xl md:text-2xl font-bold tracking-tight">{t("products.title")}</h1>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" onClick={() => setBulkUploadOpen(true)} className="h-9 px-3 text-xs md:h-10 md:px-4 md:text-sm">
-            <Upload className="mr-2 h-4 w-4" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-2 md:px-0">
+        <h1 className="hidden md:block text-xl md:text-2xl font-bold tracking-tight">{t("products.title")}</h1>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button variant="outline" onClick={() => setBulkUploadOpen(true)} className="h-9 px-2.5 text-xs md:h-10 md:px-4 md:text-sm">
+            <Upload className="mr-1.5 h-3.5 w-3.5 md:h-4 md:w-4" />
             Bulk Upload
           </Button>
-          <Button variant="outline" onClick={exportToCSV} disabled={exportLoading} className="h-9 px-3 text-xs md:h-10 md:px-4 md:text-sm">
+          <Button variant="outline" onClick={exportToCSV} disabled={exportLoading} className="h-9 px-2.5 text-xs md:h-10 md:px-4 md:text-sm">
             {exportLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 md:h-4 md:w-4 animate-spin" />
             ) : (
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-1.5 h-3.5 w-3.5 md:h-4 md:w-4" />
             )}
             {selectedIds.length > 0 ? `${t("products.export")} (${selectedIds.length})` : t("products.export_all")}
           </Button>
           <Link href="/admin/products/new">
-            <Button className="h-9 px-3 text-xs md:h-10 md:px-4 md:text-sm">
-              <Plus className="h-4 w-4 md:mr-2" />
-              <span className="hidden md:inline">{t("products.add_product")}</span>
+            <Button className="h-9 px-2.5 text-xs md:h-10 md:px-4 md:text-sm">
+              <Plus className="mr-1.5 h-3.5 w-3.5 md:h-4 md:w-4" />
+              <span>{t("products.add_product")}</span>
             </Button>
           </Link>
         </div>
