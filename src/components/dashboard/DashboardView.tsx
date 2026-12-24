@@ -569,7 +569,7 @@ export function DashboardView({ activeTab: _activeTab }: { activeTab?: 'cards' |
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 w-full md:w-auto">
           <div className="hidden sm:flex items-center bg-muted/40 rounded-lg p-0.5 border h-8">
             <button
               onClick={() => setPresetRange(7)}
@@ -591,15 +591,15 @@ export function DashboardView({ activeTab: _activeTab }: { activeTab?: 'cards' |
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-muted/50 px-2 py-0.5 rounded-lg border h-8 w-full sm:w-auto">
+          <div className="flex items-center gap-1.5 bg-muted/50 px-2 py-0.5 rounded-lg border h-8 flex-1 min-w-0 sm:flex-initial sm:w-auto">
             <div className="flex items-center gap-1 shrink-0">
               <Filter className="h-3 w-3 text-muted-foreground" />
-              <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Range</span>
+              <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Range</span>
             </div>
-            <div className="flex items-center gap-1 flex-1 sm:flex-initial">
+            <div className="flex items-center gap-1 flex-1 min-w-0 sm:flex-initial">
               <Input
                 type="date"
-                className="h-6 w-full sm:w-28 border-none bg-transparent focus-visible:ring-0 cursor-pointer text-[11px] p-0"
+                className="h-6 w-full min-w-0 sm:w-28 border-none bg-transparent focus-visible:ring-0 cursor-pointer text-[11px] p-0"
                 value={dateRange.from}
                 onChange={(e) => handleDateChange('from', e.target.value)}
                 max={format(new Date(), 'yyyy-MM-dd')}
@@ -607,7 +607,7 @@ export function DashboardView({ activeTab: _activeTab }: { activeTab?: 'cards' |
               <span className="text-muted-foreground text-[9px] shrink-0 font-medium">to</span>
               <Input
                 type="date"
-                className="h-6 w-full sm:w-28 border-none bg-transparent focus-visible:ring-0 cursor-pointer text-[11px] p-0"
+                className="h-6 w-full min-w-0 sm:w-28 border-none bg-transparent focus-visible:ring-0 cursor-pointer text-[11px] p-0"
                 value={dateRange.to}
                 onChange={(e) => handleDateChange('to', e.target.value)}
                 max={format(new Date(), 'yyyy-MM-dd')}
