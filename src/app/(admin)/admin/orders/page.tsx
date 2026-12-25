@@ -261,7 +261,12 @@ function OrdersContent() {
     await printStickerInvoice(toPrint, settings);
   };
 
+  const fetchAbortRef = useRef<AbortController | null>(null);
+
   const fetchOrders = async (pageVal = currentPage) => {
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
     setLoading(true);
     try {
       const queryParams = new URLSearchParams({
@@ -274,7 +279,7 @@ function OrdersContent() {
         to: filterByDate ? dateFilter.to : '',
         filterLastContacted: filterLastContacted === 'all' ? '' : filterLastContacted,
       });
-      const res = await fetch(`/api/orders?${queryParams.toString()}`);
+      const res = await fetch(`/api/orders?${queryParams.toString()}`, { signal: controller.signal });
       if (!res.ok) {
         throw new Error(`Failed to load orders: ${res.status} ${res.statusText}`);
       }
@@ -288,15 +293,18 @@ function OrdersContent() {
 
       // Also fetch settings once for the invoice generator
       if (!settings) {
-        const settingsRes = await fetch('/api/settings');
+        const settingsRes = await fetch('/api/settings', { signal: controller.signal });
         if (settingsRes.ok) {
           setSettings(await settingsRes.json());
         }
       }
     } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       toast.error(error.message || 'Failed to load orders');
     } finally {
-      setLoading(false);
+      if (fetchAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
   };
 
@@ -306,7 +314,10 @@ function OrdersContent() {
     const timer = setTimeout(() => {
       fetchOrders(currentPage);
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      fetchAbortRef.current?.abort();
+    };
   }, [currentPage, debouncedSearchTerm, statusFilter, filterByDate, dateFilter.from, dateFilter.to, filterLastContacted]);
 
   // Synchronize state when search parameters change (to support browser back/forward navigation)
@@ -2137,10 +2148,6 @@ function OrdersContent() {
               totalPages={totalPages}
               onPageChange={(page) => {
                 setCurrentPage(page);
-                fetchOrders(page);
-                const params = new URLSearchParams(searchParams.toString());
-                params.set('page', page.toString());
-                router.push(`?${params.toString()}`);
               }}
             />
           </div>
@@ -2152,6 +2159,7 @@ function OrdersContent() {
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
         onUpdate={fetchOrders}
+        initialSettings={settings}
       />
 
       <ManualOrderDialog
