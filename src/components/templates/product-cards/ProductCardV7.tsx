@@ -200,7 +200,7 @@ export default function ProductCardV7({ product: initialProduct, isFlashSale }: 
 
   return (
     <div
-      className="group relative flex flex-col bg-background border border-border transition-all duration-300 hover:border-primary"
+      className="group relative h-full flex flex-col bg-background border border-border transition-all duration-300 hover:border-primary"
       data-aos="fade-up"
     >
       {/* Visual Container */}

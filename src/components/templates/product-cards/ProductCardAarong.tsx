@@ -101,7 +101,7 @@ export default function ProductCardAarong({ product: initialProduct, isFlashSale
   };
 
   return (
-    <div className="group relative flex flex-col font-jost animate-in fade-in duration-500 bg-background">
+    <div className="group relative h-full flex flex-col font-jost animate-in fade-in duration-500 bg-background">
 
       {/* Aspect 3/4 Image Container */}
       <div className="relative aspect-[3/4] overflow-hidden bg-muted w-full">
