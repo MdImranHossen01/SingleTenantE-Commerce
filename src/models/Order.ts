@@ -47,12 +47,22 @@ export interface IOrder extends Document {
   comboName?: string;
   comboDiscountAmount?: number;
   isRewarded?: boolean;
+  warehouseId?: string;
+  warehouseName?: string;
   shippingDetails?: {
     courierName?: string;
+    courierAccountId?: string;
+    courierAccountName?: string;
     trackingId?: string;
     consignmentId?: string;
     trackingUrl?: string;
     courierStatus?: string;
+    deliveryNote?: string;
+    trackingUpdates?: {
+      message: string;
+      status?: string;
+      timestamp: Date;
+    }[];
   };
   isSalesCounted?: boolean;
   manualPaymentDetails?: {
@@ -134,12 +144,24 @@ const OrderSchema: Schema<IOrder> = new Schema(
     comboName: { type: String, trim: true },
     comboDiscountAmount: { type: Number, default: 0, min: 0 },
     isRewarded: { type: Boolean, default: false },
+    warehouseId: { type: String, trim: true, index: true },
+    warehouseName: { type: String, trim: true },
     shippingDetails: {
       courierName: { type: String },
+      courierAccountId: { type: String },
+      courierAccountName: { type: String },
       trackingId: { type: String },
       consignmentId: { type: String },
       trackingUrl: { type: String },
       courierStatus: { type: String },
+      deliveryNote: { type: String },
+      trackingUpdates: [
+        {
+          message: { type: String },
+          status: { type: String },
+          timestamp: { type: Date, default: Date.now },
+        },
+      ],
     },
     isSalesCounted: { type: Boolean, default: false },
     manualPaymentDetails: {

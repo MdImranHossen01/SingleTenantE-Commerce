@@ -43,6 +43,18 @@ export async function GET(req: NextRequest) {
       query.categories = { $in: category.split(',') };
     }
 
+    const warehouseId = searchParams.get('warehouseId');
+    if (warehouseId && warehouseId !== 'all') {
+      if (warehouseId === 'unassigned') {
+        query.$and = [
+          ...(query.$and || []),
+          { $or: [{ courierAccountId: { $exists: false } }, { courierAccountId: null }, { courierAccountId: '' }] },
+        ];
+      } else {
+        query.courierAccountId = warehouseId;
+      }
+    }
+
     const [products, total] = await Promise.all([
       Product.find(query)
         .populate('categories')
@@ -84,7 +96,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, isFreeDelivery, discountRate, purchasePrice, brand, batches, weight } = body;
+    const { name, slug, metaTitle, metaDescription, videoUrl, description, sku, barcode, categories, tags, images, attributes, variants, isFeatured, isNewArrival, isFlashSale, isPublished, isFreeDelivery, discountRate, purchasePrice, brand, batches, weight, courierAccountId } = body;
     let { price, salePrice, stock } = body;
 
     // Numeric validation and coercion
@@ -183,6 +195,7 @@ export async function POST(req: NextRequest) {
           isFlashSale: isFlashSale !== undefined ? isFlashSale : false,
           isPublished: isPublished !== undefined ? isPublished : true,
           isFreeDelivery: Boolean(isFreeDelivery),
+          courierAccountId: courierAccountId ? String(courierAccountId).trim() : undefined,
         });
 
         revalidateTag('products', 'max');

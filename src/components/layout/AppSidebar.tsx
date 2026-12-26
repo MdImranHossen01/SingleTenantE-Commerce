@@ -146,6 +146,10 @@ const data = {
           url: "/admin/orders",
         },
         {
+          title: "Courier Hub",
+          url: "/admin/courier-hub",
+        },
+        {
           title: "Abandoned Carts",
           tKey: "sidebar.abandoned_carts",
           url: "/admin/abandoned-carts",
@@ -589,9 +593,15 @@ function NavMain({
   const { setOpenMobile, isMobile } = useSidebar()
 
   // Filter items based on role and super-admin feature toggles
+  const storeManagerAllowedPrefixes = ['/admin/orders', '/admin/courier-hub'];
   const filteredItems = items.map(item => ({
     ...item,
     items: item.items.filter((subItem: any) => {
+      if (role === 'store_manager') {
+        return storeManagerAllowedPrefixes.some(
+          (prefix) => subItem.url === prefix || subItem.url.startsWith(prefix + '/')
+        );
+      }
       if (subItem.superOnly && role !== 'super_admin') return false;
       if (subItem.requiresVercelUsage && !showVercelUsage) return false;
       if (subItem.requiresUnifiedInbox && !showUnifiedInbox) return false;

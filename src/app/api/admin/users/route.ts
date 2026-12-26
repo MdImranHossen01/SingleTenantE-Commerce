@@ -16,11 +16,25 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
+    const eligibleWarehouseManagers = searchParams.get('eligibleWarehouseManagers') === 'true';
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
     const limit = Math.max(1, parseInt(searchParams.get('limit') || '20'));
     const search = searchParams.get('search') || '';
 
     await connectToDatabase();
+
+    if (eligibleWarehouseManagers) {
+      const managers = await User.find({
+        $or: [
+          { role: { $in: ['super_admin', 'admin', 'manager', 'store_manager'] } },
+          { isWarehouseManager: true },
+        ],
+      })
+        .select('_id name email phone role isWarehouseManager')
+        .sort({ name: 1 })
+        .lean();
+      return NextResponse.json({ users: managers, totalCount: managers.length });
+    }
 
     // Only show customers with role 'user'
     const matchQuery: any = { role: 'user' };
@@ -53,6 +67,7 @@ export async function GET(req: NextRequest) {
           name: 1,
           email: 1,
           role: 1,
+          isWarehouseManager: 1,
           image: 1,
           createdAt: 1,
           phone: 1,
@@ -171,10 +186,16 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    const { userId, role } = await req.json();
+    const { userId, role, isWarehouseManager } = await req.json();
 
-    if (!userId || !['user', 'admin', 'manager'].includes(role)) {
+    if (!userId) {
       return NextResponse.json({ message: 'Invalid data' }, { status: 400 });
+    }
+    if (role !== undefined && !['user', 'admin', 'manager', 'store_manager'].includes(role)) {
+      return NextResponse.json({ message: 'Invalid role' }, { status: 400 });
+    }
+    if (role === undefined && typeof isWarehouseManager !== 'boolean') {
+      return NextResponse.json({ message: 'Nothing to update' }, { status: 400 });
     }
 
     await connectToDatabase();
@@ -187,14 +208,26 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Prevent changing role of super_admin
-    if (userToUpdate.role === 'super_admin') {
+    if (role !== undefined && userToUpdate.role === 'super_admin') {
       return NextResponse.json({ message: 'Cannot change role of super_admin' }, { status: 403 });
     }
 
-    userToUpdate.role = role;
+    if (role !== undefined) {
+      userToUpdate.role = role;
+      if (role === 'store_manager') {
+        userToUpdate.isWarehouseManager = true;
+      }
+    }
+    if (typeof isWarehouseManager === 'boolean') {
+      userToUpdate.isWarehouseManager = isWarehouseManager;
+    }
     await userToUpdate.save();
 
-    return NextResponse.json({ message: `User role updated to ${role} successfully` });
+    return NextResponse.json({
+      message: role !== undefined
+        ? `User role updated to ${role} successfully`
+        : 'Warehouse manager status updated successfully',
+    });
   } catch (error) {
     console.error('Update User Role Error:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

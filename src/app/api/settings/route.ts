@@ -16,6 +16,9 @@ const getMaskedSettings = (raw: any, masked: any) => ({
   courierConfig: masked.courierConfig ? {
     ...masked.courierConfig,
     steadfast: masked.courierConfig.steadfast || null,
+    steadfastAccounts: Array.isArray(masked.courierConfig.steadfastAccounts)
+      ? masked.courierConfig.steadfastAccounts
+      : [],
     pathao: masked.courierConfig.pathao || null,
     redx: masked.courierConfig.redx || null,
     bdCourier: masked.courierConfig.bdCourier || null,
@@ -97,7 +100,38 @@ export async function GET() {
     const isAdmin = ['admin', 'super_admin', 'manager'].includes(role);
 
     if (!isAdmin) {
-      return NextResponse.json(sanitizePublicSettings(rawSettings));
+      const publicData: any = sanitizePublicSettings(rawSettings);
+      if (role === 'store_manager') {
+        const { getWarehousesForManager } = await import('@/lib/steadfastAccounts');
+        const visibleAccounts = getWarehousesForManager(rawSettings?.courierConfig, session?.user?.id);
+        const hasAnySteadfast = visibleAccounts.some((a) => Boolean(a.apiKey && a.secretKey));
+        publicData.courierConfig = {
+          activeProvider: rawSettings?.courierConfig?.activeProvider || 'none',
+          steadfast: hasAnySteadfast ? { apiKey: 'configured', secretKey: 'configured' } : null,
+          steadfastAccounts: visibleAccounts.map((a) => ({
+            id: a.id,
+            name: a.name,
+            apiKey: a.apiKey ? 'configured' : '',
+            secretKey: a.secretKey ? 'configured' : '',
+            isDefault: a.isDefault,
+            managerUserId: a.managerUserId,
+            managerName: a.managerName,
+            pathaoStoreId: a.pathaoStoreId || '',
+            redxPickupStoreId: a.redxPickupStoreId || '',
+            redxApiKey: a.redxApiKey ? 'configured' : '',
+          })),
+          pathao: rawSettings?.courierConfig?.pathao?.apiToken
+            ? {
+                apiToken: 'configured',
+                storeId: rawSettings?.courierConfig?.pathao?.storeId || '',
+              }
+            : null,
+          redx: (rawSettings?.courierConfig?.redx?.apiKey || visibleAccounts.some((a) => Boolean(a.redxApiKey)))
+            ? { apiKey: 'configured' }
+            : null,
+        };
+      }
+      return NextResponse.json(publicData);
     }
 
     const fullSettings = getMaskedSettings(rawSettings, maskedSettings);
@@ -184,6 +218,49 @@ export async function POST(req: NextRequest) {
       }
     });
 
+    // Sync default steadfastAccount into legacy courierConfig.steadfast for backwards compatibility
+    if (allowedBody.courierConfig && Array.isArray(allowedBody.courierConfig.steadfastAccounts)) {
+      const cleanedAccounts = allowedBody.courierConfig.steadfastAccounts
+        .filter(
+          (a: any) =>
+            a &&
+            (a.name?.trim() ||
+              a.apiKey?.trim() ||
+              a.secretKey?.trim() ||
+              a.pathaoStoreId?.trim() ||
+              a.redxPickupStoreId?.trim() ||
+              a.redxApiKey?.trim())
+        )
+        .map((a: any, idx: number) => ({
+          id: String(a.id || `sf-${Date.now()}-${idx + 1}`).trim(),
+          name: String(a.name || `Warehouse ${idx + 1}`).trim(),
+          apiKey: String(a.apiKey || '').trim(),
+          secretKey: String(a.secretKey || '').trim(),
+          isDefault: Boolean(a.isDefault),
+          managerUserId: a.managerUserId ? String(a.managerUserId).trim() : '',
+          managerName: a.managerName ? String(a.managerName).trim() : '',
+          pathaoStoreId: a.pathaoStoreId ? String(a.pathaoStoreId).trim() : '',
+          redxPickupStoreId: a.redxPickupStoreId ? String(a.redxPickupStoreId).trim() : '',
+          redxApiKey: a.redxApiKey ? String(a.redxApiKey).trim() : '',
+        }));
+      if (cleanedAccounts.length > 0 && !cleanedAccounts.some((a: any) => a.isDefault)) {
+        cleanedAccounts[0].isDefault = true;
+      }
+      allowedBody.courierConfig = {
+        ...allowedBody.courierConfig,
+        steadfastAccounts: cleanedAccounts,
+      };
+      const defaultSteadfastAcc =
+        cleanedAccounts.find((a: any) => a.isDefault && a.apiKey && a.secretKey) ||
+        cleanedAccounts.find((a: any) => a.apiKey && a.secretKey);
+      if (defaultSteadfastAcc) {
+        allowedBody.courierConfig.steadfast = {
+          apiKey: defaultSteadfastAcc.apiKey,
+          secretKey: defaultSteadfastAcc.secretKey,
+        };
+      }
+    }
+
     // Encrypt sensitive messaging tokens before saving
     if (allowedBody.messagingConfig && typeof allowedBody.messagingConfig === 'object') {
       const mc = { ...allowedBody.messagingConfig };
@@ -257,6 +334,37 @@ export async function POST(req: NextRequest) {
     } else {
       // Create new settings record
       settings = await GlobalSettings.create({ ...allowedBody });
+    }
+
+    // Sync User.isWarehouseManager boolean without changing any user's existing role
+    if (allowedBody.courierConfig && Array.isArray(allowedBody.courierConfig.steadfastAccounts)) {
+      try {
+        const mongoose = (await import('mongoose')).default;
+        const User = (await import('@/models/User')).default;
+        const assignedIds: string[] = Array.from(
+          new Set<string>(
+            allowedBody.courierConfig.steadfastAccounts
+              .map((a: any) => String(a?.managerUserId || '').trim())
+              .filter((id: string) => mongoose.Types.ObjectId.isValid(id))
+          )
+        );
+        if (assignedIds.length > 0) {
+          await User.updateMany(
+            { _id: { $in: assignedIds } },
+            { $set: { isWarehouseManager: true } }
+          );
+        }
+        const clearFilter: Record<string, any> = {
+          role: { $ne: 'store_manager' },
+          isWarehouseManager: true,
+        };
+        if (assignedIds.length > 0) {
+          clearFilter._id = { $nin: assignedIds };
+        }
+        await User.updateMany(clearFilter, { $set: { isWarehouseManager: false } });
+      } catch (whSyncErr) {
+        console.error('[Settings] Failed to sync User.isWarehouseManager:', whSyncErr);
+      }
     }
 
     const updatedKeys = Object.keys(allowedBody);

@@ -5,6 +5,12 @@ import Order from '@/models/Order';
 import '@/models/Product';
 import GlobalSettings from '@/models/GlobalSettings';
 import { RedXProvider } from '@/lib/shipping/providers/redx';
+import {
+  resolveWarehouse,
+  resolveRedxApiKey,
+  hasAnyRedxConfig,
+  getWarehousesForManager,
+} from '@/lib/steadfastAccounts';
 
 function computeOrderWeight(
   items: Array<{
@@ -51,15 +57,18 @@ export async function GET(req: NextRequest) {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session || !role || !['admin', 'super_admin', 'manager'].includes(role)) {
+    if (!session || !role || !['admin', 'super_admin', 'manager', 'store_manager'].includes(role)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     await connectToDatabase();
-    const settings = await GlobalSettings.findOne();
+    const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 });
     const redxConfig = settings?.courierConfig?.redx;
+    const searchParams = req.nextUrl.searchParams;
+    const warehouseIdParam = searchParams.get('warehouseId') || searchParams.get('accountId') || undefined;
+    const resolvedApiKey = resolveRedxApiKey(settings?.courierConfig, warehouseIdParam);
 
-    if (!redxConfig?.apiKey) {
+    if (!resolvedApiKey) {
       return NextResponse.json(
         {
           message: 'RedX API key is not configured in Marketing & Courier Settings.',
@@ -69,11 +78,16 @@ export async function GET(req: NextRequest) {
     }
 
     const provider = new RedXProvider({
-      apiKey: redxConfig.apiKey,
-      isSandbox: redxConfig.isSandbox,
+      apiKey: resolvedApiKey,
+      isSandbox: redxConfig?.isSandbox,
     });
 
-    const searchParams = req.nextUrl.searchParams;
+    const type = searchParams.get('type') || searchParams.get('action') || 'areas';
+    if (type === 'stores' || type === 'pickup_stores') {
+      const stores = await provider.getPickupStores();
+      return NextResponse.json({ stores: stores || [] });
+    }
+
     const postCode =
       searchParams.get('post_code') || searchParams.get('postCode') || undefined;
     const district =
@@ -108,22 +122,22 @@ export async function POST(req: NextRequest) {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session || !role || !['admin', 'super_admin', 'manager'].includes(role)) {
+    if (!session || !role || !['admin', 'super_admin', 'manager', 'store_manager'].includes(role)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await req.json();
-    const { orderIds, area_id, note, weight } = body;
+    const { orderIds, area_id, note, weight, courierAccountId, pickup_store_id } = body;
 
     if (!orderIds || !Array.isArray(orderIds) || orderIds.length === 0) {
       return NextResponse.json({ message: 'Order IDs are required' }, { status: 400 });
     }
 
     await connectToDatabase();
-    const settings = await GlobalSettings.findOne();
+    const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 });
     const redxConfig = settings?.courierConfig?.redx;
 
-    if (!redxConfig?.apiKey) {
+    if (!hasAnyRedxConfig(settings?.courierConfig)) {
       return NextResponse.json(
         {
           message: 'RedX API Key is not configured in Marketing & Courier Settings.',
@@ -132,19 +146,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const provider = new RedXProvider({
-      apiKey: redxConfig.apiKey,
-      isSandbox: redxConfig.isSandbox,
-    });
+    const isWarehouseManager = role === 'store_manager';
+    const allowedWarehouseIds = isWarehouseManager
+      ? new Set(getWarehousesForManager(settings?.courierConfig, session.user?.id).map((w) => w.id))
+      : null;
 
     const results = [];
 
     for (const orderId of orderIds) {
       try {
-        const order = await Order.findById(orderId).populate('items.product', 'weight variants');
+        const order = await Order.findById(orderId).populate('items.product', 'weight variants courierAccountId');
         if (!order) {
           results.push({ id: orderId, success: false, message: 'Order not found' });
           continue;
+        }
+
+        if (isWarehouseManager) {
+          const orderWhId = order.warehouseId || order.shippingDetails?.courierAccountId;
+          if (!orderWhId || !allowedWarehouseIds?.has(orderWhId)) {
+            results.push({ id: orderId, success: false, message: 'Access denied: Order belongs to another warehouse' });
+            continue;
+          }
         }
 
         if (order.shippingDetails?.consignmentId) {
@@ -156,23 +178,47 @@ export async function POST(req: NextRequest) {
           continue;
         }
 
+        const firstProductWh = (order.items || []).find((i: any) => i?.product?.courierAccountId)?.product
+          ? ((order.items || []).find((i: any) => i?.product?.courierAccountId)?.product as any)?.courierAccountId
+          : undefined;
+        let targetWhId = courierAccountId || order.warehouseId || firstProductWh;
+        if (isWarehouseManager && allowedWarehouseIds && (!targetWhId || !allowedWarehouseIds.has(targetWhId))) {
+          targetWhId = order.warehouseId || Array.from(allowedWarehouseIds)[0];
+        }
+        const resolvedWarehouse = resolveWarehouse(settings?.courierConfig, targetWhId);
+        const resolvedPickupStoreId = pickup_store_id || resolvedWarehouse?.redxPickupStoreId || undefined;
+        const orderRedxApiKey = resolveRedxApiKey(settings?.courierConfig, resolvedWarehouse?.id || targetWhId);
+
+        if (!orderRedxApiKey) {
+          results.push({ id: orderId, success: false, message: 'RedX API Key not configured for this warehouse' });
+          continue;
+        }
+
+        const provider = new RedXProvider({
+          apiKey: orderRedxApiKey,
+          isSandbox: redxConfig?.isSandbox,
+        });
+
         const addr = order.shippingAddress || ({} as Record<string, string>);
         const addressParts = [addr.street, addr.city, addr.state, addr.zipCode].filter(Boolean);
         const itemsSummary = (order.items || [])
           .map((i: { name: string; quantity: number }) => `${i.name} (${i.quantity}x)`)
           .join(', ');
 
-        const shippingData = {
+        const finalNote = (
+          note ||
+          `Order #${order.shortId || order._id.toString().slice(-8).toUpperCase()} - ${itemsSummary.slice(0, 80)}`
+        ).slice(0, 160);
+
+        const shippingData: any = {
           invoice: order.shortId || order._id.toString().slice(-8).toUpperCase(),
           recipient_name: addr.fullName || 'Customer',
           recipient_phone: addr.phone ? addr.phone.replace(/\D/g, '').slice(-11) : '',
           recipient_address: addressParts.join(', ') || 'Address not provided',
           cod_amount: order.paymentStatus === 'Paid' ? 0 : order.totalAmount || 0,
-          note: (
-            note ||
-            `Order #${order.shortId || order._id.toString().slice(-8).toUpperCase()} - ${itemsSummary.slice(0, 80)}`
-          ).slice(0, 160),
+          note: finalNote,
           area_id: area_id || 1,
+          ...(resolvedPickupStoreId ? { store_id: resolvedPickupStoreId, pickup_store_id: resolvedPickupStoreId } : {}),
           item_weight: Number(weight) > 0 ? Number(weight) : computeOrderWeight(order.items),
           item_quantity:
             (order.items || []).reduce(
@@ -187,13 +233,20 @@ export async function POST(req: NextRequest) {
         if (response.success) {
           order.shippingDetails = {
             courierName: 'RedX',
+            ...(resolvedWarehouse ? { courierAccountId: resolvedWarehouse.id, courierAccountName: resolvedWarehouse.name } : {}),
             consignmentId: response.consignment_id?.toString(),
             trackingId: response.tracking_code?.toString(),
             trackingUrl:
               response.tracking_url ||
               `https://redx.com.bd/track-parcel/?trackingId=${response.tracking_code}`,
             courierStatus: response.status || 'Pending',
+            deliveryNote: finalNote,
           };
+
+          if (!order.warehouseId && resolvedWarehouse) {
+            order.warehouseId = resolvedWarehouse.id;
+            order.warehouseName = resolvedWarehouse.name;
+          }
 
           if (['Confirmed', 'Paid', 'Order Placed'].includes(order.status)) {
             order.status = 'Ready for Delivery';

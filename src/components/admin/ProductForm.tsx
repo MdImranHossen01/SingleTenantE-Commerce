@@ -103,6 +103,7 @@ const productSchema = z.object({
   isPublished: z.boolean(),
   isFreeDelivery: z.boolean().optional(),
   brand: z.string().optional(),
+  courierAccountId: z.string().optional(),
   batchNumber: z.string().optional(),
   expiryDate: z.string().optional(),
   attributes: z.array(z.object({
@@ -203,6 +204,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
   const router = useRouter();
   const [categories, setCategories] = useState<any[]>([]);
   const [brands, setBrands] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<{ id: string; name: string; isDefault?: boolean }[]>([]);
   const [loading, setLoading] = useState(false);
 
   const calculateDiscount = (price: number, salePrice?: number) => {
@@ -235,6 +237,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     isFlashSale: initialData?.isFlashSale ?? false,
     isFreeDelivery: initialData?.isFreeDelivery ?? false,
     brand: initialData?.brand?._id || initialData?.brand || '',
+    courierAccountId: initialData?.courierAccountId || '',
     batchNumber:
       initialData?.batches?.[0]?.batchNumber && initialData.batches[0].batchNumber !== 'DEFAULT'
         ? initialData.batches[0].batchNumber
@@ -561,8 +564,24 @@ export function ProductForm({ initialData }: ProductFormProps) {
         console.error('Error fetching brands:', error);
       }
     }
+    async function fetchWarehouses() {
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data?.courierConfig?.steadfastAccounts)
+          ? data.courierConfig.steadfastAccounts
+          : [];
+        setWarehouses(
+          list
+            .filter((w: any) => w?.id && w?.name)
+            .map((w: any) => ({ id: String(w.id), name: String(w.name), isDefault: Boolean(w.isDefault) }))
+        );
+      } catch {}
+    }
     fetchCategories();
     fetchBrands();
+    fetchWarehouses();
   }, []);
 
   const nameValue = form.watch('name');
@@ -670,6 +689,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
       barcode: values.barcode?.trim() || undefined,
       images: finalImages,
       brand: values.brand || null,
+      courierAccountId: values.courierAccountId && values.courierAccountId !== 'default' ? values.courierAccountId : '',
       batches,
       price: derivedPrice,
       purchasePrice: derivedPurchasePrice,
@@ -893,38 +913,72 @@ export function ProductForm({ initialData }: ProductFormProps) {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="brand"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("products.brand") || "Brand"}</FormLabel>
-                      <Select
-                        value={field.value || 'none'}
-                        onValueChange={(val) => field.onChange(val === 'none' ? '' : val)}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="h-10 w-full">
-                            <SelectValue placeholder="Select a brand (Optional)">
-                              {field.value && field.value !== 'none'
-                                ? brands.find((b) => b._id === field.value)?.name || 'Select a brand (Optional)'
-                                : 'Select a brand (Optional)'}
-                            </SelectValue>
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">None / No Brand</SelectItem>
-                          {brands.map((b) => (
-                            <SelectItem key={b._id} value={b._id}>
-                              {b.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    <FormField
+                      control={form.control}
+                      name="brand"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("products.brand") || "Brand"}</FormLabel>
+                          <Select
+                            value={field.value || 'none'}
+                            onValueChange={(val) => field.onChange(val === 'none' ? '' : val)}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="h-10 w-full">
+                                <SelectValue placeholder="Select a brand (Optional)">
+                                  {field.value && field.value !== 'none'
+                                    ? brands.find((b) => b._id === field.value)?.name || 'Select a brand (Optional)'
+                                    : 'Select a brand (Optional)'}
+                                </SelectValue>
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="none">None / No Brand</SelectItem>
+                              {brands.map((b) => (
+                                <SelectItem key={b._id} value={b._id}>
+                                  {b.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {warehouses.length > 0 && (
+                      <FormField
+                        control={form.control}
+                        name="courierAccountId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Warehouse / Store</FormLabel>
+                            <Select
+                              value={field.value || 'default'}
+                              onValueChange={(val) => field.onChange(val === 'default' ? '' : val)}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="h-10 w-full">
+                                  <SelectValue placeholder="Default Warehouse">
+                                    {field.value && field.value !== 'default'
+                                      ? warehouses.find((w) => w.id === field.value)?.name || 'Default Warehouse'
+                                      : 'Default Warehouse'}
+                                  </SelectValue>
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="default">Default Warehouse</SelectItem>
+                                {warehouses.map((w) => (
+                                  <SelectItem key={w.id} value={w.id}>
+                                    {w.name}{w.isDefault ? ' (Default)' : ''}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                 <FormField
                   control={form.control}
                   name="barcode"

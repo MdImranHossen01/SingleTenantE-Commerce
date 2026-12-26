@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
+import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Pagination } from '@/components/ui/pagination';
 import { getWhatsAppLink } from '@/lib/utils';
+import { getSteadfastAccounts, getWarehouses } from '@/lib/steadfastAccounts';
 import {
   Table,
   TableBody,
@@ -40,7 +42,8 @@ import {
   ChevronDown,
   RefreshCw,
   StickyNote,
-  User
+  User,
+  Warehouse
 } from 'lucide-react';
 import { AdminTableSkeleton } from '@/components/admin/AdminSkeletons';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -109,6 +112,8 @@ function OrdersContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useLanguage();
+  const { data: session } = useSession();
+  const isStoreManager = (session?.user as any)?.role === 'store_manager';
   const [currentPage, setCurrentPage] = useState(Math.max(1, parseInt(searchParams.get('page') || '1')));
 
   const [orders, setOrders] = useState<any[]>([]);
@@ -132,6 +137,7 @@ function OrdersContent() {
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchParams.get('search') || '');
   const prevSearchRef = useRef(searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'All');
+  const [warehouseFilter, setWarehouseFilter] = useState(searchParams.get('warehouseId') || 'all');
   const [filterLastContacted, setFilterLastContacted] = useState(searchParams.get('filterLastContacted') || 'all');
   const [dateFilter, setDateFilter] = useState(() => {
     const fromParam = searchParams.get('from');
@@ -169,9 +175,14 @@ function OrdersContent() {
   const [settings, setSettings] = useState<any>(null);
   const [isSyncingCouriers, setIsSyncingCouriers] = useState(false);
 
-  const isSteadfastConfigured = Boolean(settings?.courierConfig?.steadfast?.apiKey && settings?.courierConfig?.steadfast?.secretKey);
-  const isPathaoConfigured = Boolean(settings?.courierConfig?.pathao?.clientId && settings?.courierConfig?.pathao?.clientSecret);
-  const isRedxConfigured = Boolean(settings?.courierConfig?.redx?.apiKey);
+  const steadfastAccounts = getSteadfastAccounts(settings?.courierConfig);
+  const warehouses = getWarehouses(settings?.courierConfig);
+  const isSteadfastConfigured = steadfastAccounts.length > 0;
+  const isPathaoConfigured = Boolean(settings?.courierConfig?.pathao?.apiToken);
+  const isRedxConfigured = Boolean(
+    settings?.courierConfig?.redx?.apiKey ||
+    warehouses.some((w) => Boolean(w.redxApiKey))
+  );
 
   // Manual Order states
   const [isManualOrderOpen, setIsManualOrderOpen] = useState(false);
@@ -198,6 +209,9 @@ function OrdersContent() {
     if (statusFilter !== 'All') {
       params.set('status', statusFilter);
     }
+    if (warehouseFilter && warehouseFilter !== 'all') {
+      params.set('warehouseId', warehouseFilter);
+    }
     if (debouncedSearchTerm) {
       params.set('search', debouncedSearchTerm);
     }
@@ -220,7 +234,7 @@ function OrdersContent() {
     if (currentQuery !== newQuery) {
       router.replace(`/admin/orders?${newQuery}`);
     }
-  }, [currentPage, statusFilter, debouncedSearchTerm, filterByDate, dateFilter.from, dateFilter.to, filterLastContacted]);
+  }, [currentPage, statusFilter, warehouseFilter, debouncedSearchTerm, filterByDate, dateFilter.from, dateFilter.to, filterLastContacted]);
 
   const handleCopyLink = async (orderId: string) => {
     try {
@@ -275,6 +289,7 @@ function OrdersContent() {
         limit: '20',
         search: debouncedSearchTerm,
         status: statusFilter,
+        warehouseId: warehouseFilter === 'all' ? '' : warehouseFilter,
         from: filterByDate ? dateFilter.from : '',
         to: filterByDate ? dateFilter.to : '',
         filterLastContacted: filterLastContacted === 'all' ? '' : filterLastContacted,
@@ -578,23 +593,56 @@ function OrdersContent() {
   const handleSendToSteadfast = async (ids: string[]) => {
     if (ids.length === 0) return;
 
-    const result = await Swal.fire({
-      title: 'Send to Steadfast?',
-      text: `Are you sure you want to send ${ids.length} order(s) to Steadfast Courier?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: '#2563eb',
-      confirmButtonText: 'Yes, send now!'
-    });
+    const defaultAccount = steadfastAccounts.find((a) => a.isDefault) || steadfastAccounts[0];
+    let chosenAccountId = defaultAccount?.id;
 
-    if (!result.isConfirmed) return;
+    if (ids.length === 1) {
+      const targetOrder = orders.find((o) => o._id === ids[0]);
+      const preferredId = targetOrder?.warehouseId;
+      if (preferredId && steadfastAccounts.some((a) => a.id === preferredId)) {
+        chosenAccountId = preferredId;
+      }
+    }
+
+    if (steadfastAccounts.length > 1) {
+      const inputOptions: Record<string, string> = {};
+      steadfastAccounts.forEach((acc) => {
+        inputOptions[acc.id] = `${acc.name}${acc.isDefault ? ' (Default)' : ''}`;
+      });
+
+      const result = await Swal.fire({
+        title: 'Select Steadfast Warehouse / Merchant',
+        text: `Choose which Steadfast account to book ${ids.length} order(s) under:`,
+        icon: 'question',
+        input: 'select',
+        inputOptions,
+        inputValue: chosenAccountId,
+        showCancelButton: true,
+        confirmButtonColor: '#2563eb',
+        confirmButtonText: 'Yes, send now!',
+      });
+
+      if (!result.isConfirmed) return;
+      chosenAccountId = result.value || chosenAccountId;
+    } else {
+      const result = await Swal.fire({
+        title: 'Send to Steadfast?',
+        text: `Are you sure you want to send ${ids.length} order(s) to Steadfast Courier${defaultAccount?.name ? ` (${defaultAccount.name})` : ''}?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#2563eb',
+        confirmButtonText: 'Yes, send now!'
+      });
+
+      if (!result.isConfirmed) return;
+    }
 
     setBulkActionLoading(true);
     try {
       const res = await fetch('/api/admin/courier/steadfast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderIds: ids }),
+        body: JSON.stringify({ orderIds: ids, courierAccountId: chosenAccountId }),
       });
 
       const data = await res.json();
@@ -615,28 +663,77 @@ function OrdersContent() {
   const handleSendToPathao = async (ids: string[]) => {
     if (ids.length === 0) return;
 
-    const result = await Swal.fire({
-      title: 'Send to Pathao?',
-      text: `Are you sure you want to send ${ids.length} order(s) to Pathao Courier?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      confirmButtonText: 'Yes, send to Pathao!'
-    });
+    let chosenAccountId: string | undefined = warehouses.find((a) => a.isDefault)?.id || warehouses[0]?.id;
 
-    if (!result.isConfirmed) return;
+    if (ids.length === 1) {
+      const targetOrder = orders.find((o) => o._id === ids[0]);
+      const preferredId = targetOrder?.warehouseId;
+      if (preferredId && warehouses.some((a) => a.id === preferredId)) {
+        chosenAccountId = preferredId;
+      }
+    }
+
+    if (warehouses.length > 1) {
+      const optionsHtml = warehouses
+        .map(
+          (acc) =>
+            `<option value="${acc.id}" ${acc.id === chosenAccountId ? 'selected' : ''}>${acc.name}${acc.isDefault ? ' (Default)' : ''}${acc.pathaoStoreId ? ` — Store #${acc.pathaoStoreId}` : ''}</option>`
+        )
+        .join('');
+
+      const result = await Swal.fire({
+        title: 'Send to Pathao?',
+        html: `
+          <p class="text-sm mb-3">Send <strong>${ids.length}</strong> order(s) to Pathao Courier.</p>
+          <div style="text-align:left">
+            <label for="swal-pathao-warehouse" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Select Warehouse / Pathao Store</label>
+            <select id="swal-pathao-warehouse" class="swal2-select" style="width:100%;margin:0;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:13px;">
+              ${optionsHtml}
+            </select>
+          </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        confirmButtonText: 'Yes, send to Pathao!',
+        preConfirm: () => {
+          const el = document.getElementById('swal-pathao-warehouse') as HTMLSelectElement | null;
+          return el?.value || chosenAccountId;
+        },
+      });
+
+      if (!result.isConfirmed) return;
+      chosenAccountId = result.value || chosenAccountId;
+    } else {
+      const result = await Swal.fire({
+        title: 'Send to Pathao?',
+        text: `Are you sure you want to send ${ids.length} order(s) to Pathao Courier?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        confirmButtonText: 'Yes, send to Pathao!'
+      });
+
+      if (!result.isConfirmed) return;
+    }
 
     setBulkActionLoading(true);
     try {
       const res = await fetch('/api/admin/courier/pathao', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderIds: ids }),
+        body: JSON.stringify({ orderIds: ids, ...(chosenAccountId ? { courierAccountId: chosenAccountId } : {}) }),
       });
 
       const data = await res.json();
       if (res.ok) {
-        toast.success(data.message || 'Orders sent to Pathao successfully');
+        const hasFailures = data.results && data.results.some((r: any) => !r.success);
+        if (hasFailures) {
+          const firstFail = data.results.find((r: any) => !r.success);
+          toast.error(`${data.message || 'Partial booking'}. Reason: ${firstFail?.message || 'Unknown error'}`);
+        } else {
+          toast.success(data.message || 'Orders sent to Pathao successfully');
+        }
         if (ids.length > 1) setSelectedIds([]);
         fetchOrders();
       } else {
@@ -652,28 +749,77 @@ function OrdersContent() {
   const handleSendToRedx = async (ids: string[]) => {
     if (ids.length === 0) return;
 
-    const result = await Swal.fire({
-      title: 'Send to RedX?',
-      text: `Are you sure you want to send ${ids.length} order(s) to RedX Courier?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: '#dc2626',
-      confirmButtonText: 'Yes, send to RedX!'
-    });
+    let chosenAccountId: string | undefined = warehouses.find((a) => a.isDefault)?.id || warehouses[0]?.id;
 
-    if (!result.isConfirmed) return;
+    if (ids.length === 1) {
+      const targetOrder = orders.find((o) => o._id === ids[0]);
+      const preferredId = targetOrder?.warehouseId;
+      if (preferredId && warehouses.some((a) => a.id === preferredId)) {
+        chosenAccountId = preferredId;
+      }
+    }
+
+    if (warehouses.length > 1) {
+      const optionsHtml = warehouses
+        .map(
+          (acc) =>
+            `<option value="${acc.id}" ${acc.id === chosenAccountId ? 'selected' : ''}>${acc.name}${acc.isDefault ? ' (Default)' : ''}${acc.redxPickupStoreId ? ` — Store #${acc.redxPickupStoreId}` : ''}</option>`
+        )
+        .join('');
+
+      const result = await Swal.fire({
+        title: 'Send to RedX?',
+        html: `
+          <p class="text-sm mb-3">Send <strong>${ids.length}</strong> order(s) to RedX Courier.</p>
+          <div style="text-align:left">
+            <label for="swal-redx-warehouse" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Select Warehouse / RedX Pickup Store</label>
+            <select id="swal-redx-warehouse" class="swal2-select" style="width:100%;margin:0;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:13px;">
+              ${optionsHtml}
+            </select>
+          </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Yes, send to RedX!',
+        preConfirm: () => {
+          const el = document.getElementById('swal-redx-warehouse') as HTMLSelectElement | null;
+          return el?.value || chosenAccountId;
+        },
+      });
+
+      if (!result.isConfirmed) return;
+      chosenAccountId = result.value || chosenAccountId;
+    } else {
+      const result = await Swal.fire({
+        title: 'Send to RedX?',
+        text: `Are you sure you want to send ${ids.length} order(s) to RedX Courier?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Yes, send to RedX!'
+      });
+
+      if (!result.isConfirmed) return;
+    }
 
     setBulkActionLoading(true);
     try {
       const res = await fetch('/api/admin/courier/redx', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderIds: ids }),
+        body: JSON.stringify({ orderIds: ids, ...(chosenAccountId ? { courierAccountId: chosenAccountId } : {}) }),
       });
 
       const data = await res.json();
       if (res.ok) {
-        toast.success(data.message || 'Orders sent to RedX successfully');
+        const hasFailures = data.results && data.results.some((r: any) => !r.success);
+        if (hasFailures) {
+          const firstFail = data.results.find((r: any) => !r.success);
+          toast.error(`${data.message || 'Partial booking'}. Reason: ${firstFail?.message || 'Unknown error'}`);
+        } else {
+          toast.success(data.message || 'Orders sent to RedX successfully');
+        }
         if (ids.length > 1) setSelectedIds([]);
         fetchOrders();
       } else {
@@ -947,6 +1093,25 @@ function OrdersContent() {
               </SelectContent>
             </Select>
           </div>
+          {warehouses.length > 0 && (
+            <select
+              value={warehouseFilter}
+              onChange={(e) => {
+                setWarehouseFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-10 rounded-md border border-input bg-background px-2.5 text-xs font-semibold text-foreground outline-none focus:border-primary shrink-0"
+              title="Filter by Warehouse / Store"
+            >
+              <option value="all">{isStoreManager ? 'My Warehouses' : 'All Warehouses'}</option>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+              {!isStoreManager && <option value="unassigned">Unassigned</option>}
+            </select>
+          )}
         </div>
 
         {((filterByDate && (dateFilter.from || dateFilter.to)) || statusFilter !== 'All' || searchTerm || filterLastContacted !== 'all') && (
@@ -1038,6 +1203,26 @@ function OrdersContent() {
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Mobile Warehouse Filter */}
+          {warehouses.length > 0 && (
+            <select
+              value={warehouseFilter}
+              onChange={(e) => {
+                setWarehouseFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs font-semibold text-foreground outline-none focus:border-primary"
+            >
+              <option value="all">{isStoreManager ? 'My Warehouses' : 'All Warehouses'}</option>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+              {!isStoreManager && <option value="unassigned">Unassigned</option>}
+            </select>
+          )}
 
           {/* Mobile Date Filter */}
           <div className="flex flex-col gap-1.5 text-xs bg-background p-2 rounded-md border">
@@ -1429,6 +1614,11 @@ function OrdersContent() {
                               <span className="font-bold text-foreground flex items-center gap-1.5">
                                 <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
                                 {order.shippingDetails.courierName || 'Courier'}
+                                {(order.shippingDetails.courierAccountName || order.warehouseName) && (
+                                  <span className="text-[10px] font-semibold text-muted-foreground">
+                                    ({order.shippingDetails.courierAccountName || order.warehouseName})
+                                  </span>
+                                )}
                               </span>
                               {order.shippingDetails.courierStatus && (
                                 <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 bg-background">
@@ -1482,6 +1672,14 @@ function OrdersContent() {
                                 </div>
                               </div>
                             )}
+                          </div>
+                        )}
+                        {(order.warehouseName || order.shippingDetails?.courierAccountName) && (
+                          <div className="mt-0.5 flex items-center">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-primary/10 border border-primary/20 text-[10px] font-bold text-primary">
+                              <Warehouse className="h-3 w-3 shrink-0" />
+                              {order.warehouseName || order.shippingDetails?.courierAccountName}
+                            </span>
                           </div>
                         )}
                         {order.customerNote && (
@@ -1820,6 +2018,12 @@ function OrdersContent() {
                            FB Sent
                          </span>
                        )}
+                       {(order.warehouseName || order.shippingDetails?.courierAccountName) && (
+                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded mt-0.5">
+                           <Warehouse className="h-2.5 w-2.5 shrink-0" />
+                           {order.shippingDetails?.courierAccountName || order.warehouseName}
+                         </span>
+                       )}
                      </div>
                    </div>
 
@@ -1926,9 +2130,16 @@ function OrdersContent() {
                    {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) && (
                      <div className="rounded-lg bg-primary/5 border border-primary/15 px-2.5 py-2 space-y-1 text-[11px]">
                        <div className="flex items-center justify-between gap-2">
-                         <span className="font-bold text-foreground flex items-center gap-1.5">
+                         <span className="font-bold text-foreground flex items-center gap-1.5 min-w-0">
                            <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
-                           {order.shippingDetails.courierName || 'Courier'}
+                           <span className="truncate">
+                             {order.shippingDetails.courierName || 'Courier'}
+                             {(order.shippingDetails.courierAccountName || order.warehouseName) && (
+                               <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
+                                 ({order.shippingDetails.courierAccountName || order.warehouseName})
+                               </span>
+                             )}
+                           </span>
                          </span>
                          {order.shippingDetails.courierStatus && (
                            <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 bg-background">

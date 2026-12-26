@@ -3,21 +3,18 @@ import connectToDatabase from '@/lib/db';
 import Order from '@/models/Order';
 import GlobalSettings from '@/models/GlobalSettings';
 import { getSteadfastStatus } from '@/lib/steadfast';
-import { getPathaoStatus, PathaoProvider } from '@/lib/pathao';
-import { getRedXStatus, RedXProvider } from '@/lib/redx';
+import { PathaoProvider } from '@/lib/pathao';
+import { getRedXStatus } from '@/lib/redx';
 import { auth } from '@/auth';
+import {
+  getSteadfastAccounts,
+  resolveSteadfastAccount,
+  hasAnyRedxConfig,
+  resolveRedxApiKey,
+} from '@/lib/steadfastAccounts';
 
 /**
  * Cron Job & Manual API: Sync Courier Delivery Status (Steadfast, Pathao & RedX)
- * 
- * Checks Steadfast, Pathao and RedX for delivery updates on all active courier shipments.
- * If courier shows "Delivered" or "Partial Delivered":
- *   1. Order status is updated to "Delivered"
- *   2. If unpaid (COD), paymentStatus is updated to "Paid"
- * 
- * Can be triggered via:
- *   - External Cron with Bearer CRON_SECRET or ?key=CRON_SECRET
- *   - Admin Panel with authenticated session
  */
 async function handleSyncCourierStatus(req: NextRequest) {
   const authHeader = req.headers.get('authorization');
@@ -38,7 +35,7 @@ async function handleSyncCourierStatus(req: NextRequest) {
         role === 'admin' ||
         role === 'super_admin' ||
         role === 'manager' ||
-        role === 'moderator' ||
+        role === 'store_manager' ||
         email === 'imranshuvo101@gmail.com';
     } catch {
       isAdminAuthorized = false;
@@ -57,34 +54,25 @@ async function handleSyncCourierStatus(req: NextRequest) {
       return NextResponse.json({ message: 'Global settings not found' }, { status: 404 });
     }
 
-    // 1. Steadfast credentials
-    const steadfastApiKey = settingsDoc.courierConfig?.steadfast?.apiKey;
-    const steadfastSecretKey = settingsDoc.courierConfig?.steadfast?.secretKey;
-    const isSteadfastConfigured = Boolean(steadfastApiKey && steadfastSecretKey);
-    const steadfastConfig = isSteadfastConfigured
-      ? { apiKey: steadfastApiKey!, secretKey: steadfastSecretKey! }
-      : null;
+    const courierCfg = settingsDoc.courierConfig;
 
-    // 2. Pathao credentials
-    const pathaoConfigData = settingsDoc.courierConfig?.pathao as any;
-    const isPathaoConfigured = Boolean(pathaoConfigData?.clientId && pathaoConfigData?.clientSecret);
+    // 1. Steadfast multi-account credentials
+    const steadfastAccounts = getSteadfastAccounts(courierCfg);
+    const isSteadfastConfigured = steadfastAccounts.length > 0;
+
+    // 2. Pathao V2.0 credentials
+    const pathaoConfigData = courierCfg?.pathao as any;
+    const isPathaoConfigured = Boolean(pathaoConfigData?.apiToken);
     const pathaoProvider = isPathaoConfigured
       ? new PathaoProvider({
-          clientId: pathaoConfigData!.clientId!,
-          clientSecret: pathaoConfigData!.clientSecret!,
+          apiToken: pathaoConfigData.apiToken,
           storeId: pathaoConfigData?.storeId,
-          username: pathaoConfigData?.username,
-          password: pathaoConfigData?.password,
           isSandbox: pathaoConfigData?.isSandbox,
         })
       : null;
 
-    // 3. RedX credentials
-    const redxApiKey = settingsDoc.courierConfig?.redx?.apiKey;
-    const isRedxConfigured = Boolean(redxApiKey);
-    const redxConfig = isRedxConfigured
-      ? { apiKey: redxApiKey!, isSandbox: (settingsDoc.courierConfig?.redx as any)?.isSandbox }
-      : null;
+    // 3. RedX per-warehouse / global credentials
+    const isRedxConfigured = hasAnyRedxConfig(courierCfg);
 
     if (!isSteadfastConfigured && !isPathaoConfigured && !isRedxConfigured) {
       return NextResponse.json(
@@ -93,12 +81,11 @@ async function handleSyncCourierStatus(req: NextRequest) {
       );
     }
 
-    // Find all active orders shipped with a courier that are not yet Delivered or Cancelled
     const pendingOrders = await Order.find({
       'shippingDetails.consignmentId': { $exists: true, $ne: null },
       status: { $nin: ['Delivered', 'Cancelled'] },
       deletedAt: null,
-    }).select('_id shortId status shippingDetails paymentStatus internalNote');
+    }).select('_id shortId status warehouseId shippingDetails paymentStatus internalNote');
 
     if (pendingOrders.length === 0) {
       return NextResponse.json({
@@ -132,9 +119,13 @@ async function handleSyncCourierStatus(req: NextRequest) {
         let isDelivered = false;
         let isCancelled = false;
 
-        // ── 1. STEADFAST SYNC ──
+        // ── 1. STEADFAST SYNC (Multi-Account) ──
         if (courierName.includes('steadfast')) {
-          if (!steadfastConfig) {
+          const sfAcc = resolveSteadfastAccount(
+            courierCfg,
+            order.shippingDetails?.courierAccountId || order.warehouseId
+          );
+          if (!sfAcc?.apiKey || !sfAcc?.secretKey) {
             results.push({
               orderId: order._id,
               shortId: order.shortId,
@@ -146,14 +137,17 @@ async function handleSyncCourierStatus(req: NextRequest) {
           }
 
           steadfastCount++;
-          const statusData = await getSteadfastStatus(consignmentId, steadfastConfig);
+          const statusData = await getSteadfastStatus(consignmentId, {
+            apiKey: sfAcc.apiKey,
+            secretKey: sfAcc.secretKey,
+          });
           if (statusData?.status === 401 || String(statusData?.message || '').toLowerCase().includes('unauthorized')) {
             results.push({
               orderId: order._id,
               shortId: order.shortId,
               courier: 'Steadfast',
               action: 'error',
-              error: 'Steadfast API key/secret is unauthorized or expired. Please check Admin Settings > Courier.',
+              error: `Steadfast API key/secret (${sfAcc.name}) is unauthorized or expired.`,
             });
             errorCount++;
             continue;
@@ -167,7 +161,7 @@ async function handleSyncCourierStatus(req: NextRequest) {
             isCancelled = true;
           }
 
-        // ── 2. PATHAO SYNC ──
+        // ── 2. PATHAO V2.0 SYNC ──
         } else if (courierName.includes('pathao')) {
           if (!pathaoProvider) {
             results.push({
@@ -199,9 +193,13 @@ async function handleSyncCourierStatus(req: NextRequest) {
             isCancelled = true;
           }
 
-        // ── 3. REDX SYNC ──
+        // ── 3. REDX SYNC (Per-Warehouse) ──
         } else if (courierName.includes('redx')) {
-          if (!redxConfig) {
+          const orderRedxKey = resolveRedxApiKey(
+            courierCfg,
+            order.shippingDetails?.courierAccountId || order.warehouseId
+          );
+          if (!orderRedxKey) {
             results.push({
               orderId: order._id,
               shortId: order.shortId,
@@ -213,7 +211,10 @@ async function handleSyncCourierStatus(req: NextRequest) {
           }
 
           redxCount++;
-          const statusData = await getRedXStatus(consignmentId, redxConfig);
+          const statusData = await getRedXStatus(consignmentId, {
+            apiKey: orderRedxKey,
+            isSandbox: (courierCfg?.redx as any)?.isSandbox,
+          });
           const trackingList = statusData?.tracking || [];
           const latestMsg = trackingList.length > 0 ? trackingList[trackingList.length - 1]?.message_en : '';
           courierStatus = statusData?.status || statusData?.parcel?.status || latestMsg || '';
@@ -224,9 +225,7 @@ async function handleSyncCourierStatus(req: NextRequest) {
           } else if (normalized.includes('cancel') || normalized.includes('return') || normalized.includes('failed')) {
             isCancelled = true;
           }
-
         } else {
-          // Unknown or unsupported courier
           continue;
         }
 
@@ -273,7 +272,6 @@ async function handleSyncCourierStatus(req: NextRequest) {
         }
 
         await Order.updateOne({ _id: order._id }, { $set: updateFields });
-
       } catch (err: any) {
         errorCount++;
         results.push({

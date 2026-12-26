@@ -665,6 +665,15 @@ function UsersContent() {
                             </DropdownMenuItem>
                           )}
 
+                          {user.role !== 'store_manager' && (
+                            <DropdownMenuItem
+                              onClick={() => handleUpdateRole(user._id, 'store_manager')}
+                              className="cursor-pointer text-primary font-bold"
+                            >
+                              <UserCog className="mr-2 h-4 w-4" /> Make Store Manager
+                            </DropdownMenuItem>
+                          )}
+
                           {user.role !== 'user' && (
                             <DropdownMenuItem
                               onClick={() => handleUpdateRole(user._id, 'user')}
@@ -823,6 +832,15 @@ function UsersContent() {
                             className="cursor-pointer text-primary font-bold"
                           >
                             <UserCog className="mr-2 h-4 w-4" /> {t("users.make_manager")}
+                          </DropdownMenuItem>
+                        )}
+
+                        {user.role !== 'store_manager' && (
+                          <DropdownMenuItem
+                            onClick={() => handleUpdateRole(user._id, 'store_manager')}
+                            className="cursor-pointer text-primary font-bold"
+                          >
+                            <UserCog className="mr-2 h-4 w-4" /> Make Store Manager
                           </DropdownMenuItem>
                         )}
 

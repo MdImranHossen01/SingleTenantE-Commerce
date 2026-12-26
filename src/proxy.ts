@@ -14,6 +14,9 @@ export const proxy = auth(async (req) => {
 
   // 1. Redirection for logged-in users on Auth routes (Login/Register)
   if (isAuthRoute && isLoggedIn) {
+    if (role === "store_manager") {
+      return NextResponse.redirect(new URL("/admin/orders", nextUrl));
+    }
     if (role === "admin" || role === "super_admin" || role === "manager") {
       return NextResponse.redirect(new URL("/admin/dashboard", nextUrl));
     }
@@ -25,9 +28,22 @@ export const proxy = auth(async (req) => {
     if (!isLoggedIn) {
       return NextResponse.redirect(new URL("/login", nextUrl));
     }
-    // Only allow admin/super_admin/manager on admin routes
-    if (role !== "admin" && role !== "super_admin" && role !== "manager") {
+    // Only allow admin/super_admin/manager/store_manager on admin routes
+    if (role !== "admin" && role !== "super_admin" && role !== "manager" && role !== "store_manager") {
       return NextResponse.redirect(new URL("/", nextUrl));
+    }
+    // Strict isolation for store_manager (warehouse manager): only /admin/orders and /admin/courier-hub
+    if (role === "store_manager") {
+      const allowedStoreManagerPaths = [
+        "/admin/orders",
+        "/admin/courier-hub",
+      ];
+      const isAllowed = allowedStoreManagerPaths.some(path =>
+        nextUrl.pathname === path || nextUrl.pathname.startsWith(path + "/")
+      );
+      if (!isAllowed) {
+        return NextResponse.redirect(new URL("/admin/orders", nextUrl));
+      }
     }
     // Restriction for managers on non-authorized routes
     if (role === "manager") {
@@ -38,6 +54,7 @@ export const proxy = auth(async (req) => {
         "/admin/categories",
         "/admin/brands",
         "/admin/orders",
+        "/admin/courier-hub",
         "/admin/offers",
         "/admin/chalans",
         "/admin/bills",
@@ -65,6 +82,9 @@ export const proxy = auth(async (req) => {
 
   // 3. Redirect /dashboard route based on role
   if (nextUrl.pathname === "/dashboard" || nextUrl.pathname.startsWith("/dashboard/")) {
+    if (role === "store_manager") {
+      return NextResponse.redirect(new URL("/admin/orders", nextUrl));
+    }
     if (role === "admin" || role === "super_admin" || role === "manager") {
       return NextResponse.redirect(new URL("/admin/dashboard", nextUrl));
     }

@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Order from '@/models/Order';
+import '@/models/Product';
 import GlobalSettings from '@/models/GlobalSettings';
 import { SteadfastProvider } from '@/lib/shipping/providers/steadfast';
 import { PathaoProvider } from '@/lib/shipping/providers/pathao';
 import { RedXProvider } from '@/lib/shipping/providers/redx';
 import { auth } from '@/auth';
 import connectToDatabase from '@/lib/db';
+import {
+  getSteadfastAccounts,
+  resolveSteadfastAccount,
+  resolveWarehouse,
+  resolveRedxApiKey,
+  hasAnyRedxConfig,
+  getWarehousesForManager,
+} from '@/lib/steadfastAccounts';
 
 async function releaseBookingLock(id: string) {
   await Order.updateOne(
@@ -23,7 +32,7 @@ export async function POST(
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session || !role || !['admin', 'super_admin', 'manager'].includes(role)) {
+    if (!session || !role || !['admin', 'super_admin', 'manager', 'store_manager'].includes(role)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
@@ -31,9 +40,32 @@ export async function POST(
 
     await connectToDatabase();
 
-    const exists = await Order.findById(id);
+    const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 });
+    if (!settings || !settings.courierConfig) {
+      return NextResponse.json(
+        { message: 'Courier service not configured in Settings.' },
+        { status: 400 }
+      );
+    }
+
+    const exists = await Order.findById(id).populate('items.product', 'courierAccountId');
     if (!exists) {
       return NextResponse.json({ message: 'Order not found' }, { status: 404 });
+    }
+
+    const isWarehouseManager = role === 'store_manager';
+    const allowedWarehouseIds = isWarehouseManager
+      ? new Set(getWarehousesForManager(settings.courierConfig, session.user?.id).map((w) => w.id))
+      : null;
+
+    if (isWarehouseManager) {
+      const orderWhId = exists.warehouseId || exists.shippingDetails?.courierAccountId;
+      if (!orderWhId || !allowedWarehouseIds?.has(orderWhId)) {
+        return NextResponse.json(
+          { message: 'Forbidden: Order belongs to another warehouse' },
+          { status: 403 }
+        );
+      }
     }
 
     // Atomically claim the order to prevent concurrent booking requests
@@ -79,28 +111,28 @@ export async function POST(
       );
     }
 
-    const settings = await GlobalSettings.findOne();
-    if (!settings || !settings.courierConfig) {
-      await releaseBookingLock(id);
-      return NextResponse.json(
-        { message: 'Courier service not configured in Settings.' },
-        { status: 400 }
-      );
-    }
-
-    const { activeProvider, steadfast, pathao, redx } = settings.courierConfig;
+    const { activeProvider, pathao, redx } = settings.courierConfig;
+    const hasSteadfast = getSteadfastAccounts(settings.courierConfig).length > 0;
     const requestedProvider =
       body.provider ||
       body.courier ||
       (activeProvider && activeProvider !== 'none'
         ? activeProvider
-        : steadfast?.apiKey
+        : hasSteadfast
           ? 'steadfast'
-          : pathao?.clientId
+          : pathao?.apiToken
             ? 'pathao'
-            : redx?.apiKey
+            : hasAnyRedxConfig(settings.courierConfig)
               ? 'redx'
               : 'none');
+
+    const firstProductWh = (exists.items || []).find((i: any) => i?.product?.courierAccountId)?.product
+      ? ((exists.items || []).find((i: any) => i?.product?.courierAccountId)?.product as any)?.courierAccountId
+      : undefined;
+    let targetWhId = body.courierAccountId || exists.warehouseId || firstProductWh;
+    if (isWarehouseManager && allowedWarehouseIds && (!targetWhId || !allowedWarehouseIds.has(targetWhId))) {
+      targetWhId = exists.warehouseId || Array.from(allowedWarehouseIds)[0];
+    }
 
     const addr = order.shippingAddress || ({} as Record<string, string>);
     if (!addr.phone || addr.phone.trim() === '') {
@@ -124,21 +156,25 @@ export async function POST(
       .map((i: { name: string; quantity: number }) => `${i.name} (${i.quantity}x)`)
       .join(', ');
 
-    const shippingData = {
+    const finalNote = (
+      body.note ||
+      `Order #${order.shortId || order._id.toString().slice(-8).toUpperCase()} - ${order.paymentMethod || 'N/A'}`
+    ).slice(0, 160);
+
+    let resolvedWarehouse = resolveWarehouse(settings.courierConfig, targetWhId);
+
+    const shippingData: any = {
       invoice: order.shortId || order._id.toString().slice(-8).toUpperCase(),
       recipient_name: addr.fullName || 'Customer',
       recipient_phone: addr.phone.replace(/\D/g, '').slice(-11),
       recipient_address: addressParts.join(', '),
       cod_amount: order.paymentStatus === 'Paid' ? 0 : order.totalAmount || 0,
-      note: (
-        body.note ||
-        `Order #${order.shortId || order._id.toString().slice(-8).toUpperCase()} - ${order.paymentMethod || 'N/A'}`
-      ).slice(0, 160),
-      store_id: body.store_id || pathao?.storeId,
-      city_id: body.city_id || 1,
-      zone_id: body.zone_id || 1,
-      area_id: body.area_id,
-      item_weight: body.weight || 0.5,
+      note: finalNote,
+      store_id: body.store_id || resolvedWarehouse?.pathaoStoreId || pathao?.storeId,
+      ...(body.city_id ? { city_id: body.city_id } : {}),
+      ...(body.zone_id ? { zone_id: body.zone_id } : {}),
+      ...(body.area_id ? { area_id: body.area_id } : {}),
+      item_weight: Number(body.weight) || 0.5,
       item_quantity:
         (order.items || []).reduce(
           (acc: number, i: { quantity?: number }) => acc + (i.quantity || 1),
@@ -151,43 +187,50 @@ export async function POST(
     let courierName = '';
 
     if (requestedProvider === 'steadfast') {
-      if (!steadfast?.apiKey || !steadfast?.secretKey) {
+      const sfAccount = resolveSteadfastAccount(settings.courierConfig, targetWhId);
+      if (!sfAccount?.apiKey || !sfAccount?.secretKey) {
         await releaseBookingLock(id);
         return NextResponse.json(
           { message: 'Steadfast API credentials are missing in Marketing & Courier Settings.' },
           { status: 400 }
         );
       }
-      provider = new SteadfastProvider(steadfast.apiKey, steadfast.secretKey);
+      resolvedWarehouse = sfAccount;
+      provider = new SteadfastProvider(sfAccount.apiKey, sfAccount.secretKey);
       courierName = 'Steadfast';
     } else if (requestedProvider === 'pathao') {
-      if (!pathao?.clientId || !pathao?.clientSecret) {
+      if (!pathao?.apiToken) {
         await releaseBookingLock(id);
         return NextResponse.json(
-          { message: 'Pathao API credentials are missing in Marketing & Courier Settings.' },
+          { message: 'Pathao API V2.0 Token is missing in Marketing & Courier Settings.' },
           { status: 400 }
         );
       }
+      const pathaoStoreId = body.store_id || resolvedWarehouse?.pathaoStoreId || pathao.storeId;
+      shippingData.store_id = pathaoStoreId;
       provider = new PathaoProvider({
-        clientId: pathao.clientId,
-        clientSecret: pathao.clientSecret,
-        storeId: body.store_id || pathao.storeId,
-        username: pathao.username,
-        password: pathao.password,
+        apiToken: pathao.apiToken,
+        storeId: pathaoStoreId,
         isSandbox: pathao.isSandbox,
       });
       courierName = 'Pathao';
     } else if (requestedProvider === 'redx') {
-      if (!redx?.apiKey) {
+      const orderRedxKey = resolveRedxApiKey(settings.courierConfig, resolvedWarehouse?.id || targetWhId);
+      if (!orderRedxKey) {
         await releaseBookingLock(id);
         return NextResponse.json(
           { message: 'RedX API Key is missing in Marketing & Courier Settings.' },
           { status: 400 }
         );
       }
+      const redxPickupStoreId = body.pickup_store_id || resolvedWarehouse?.redxPickupStoreId || undefined;
+      if (redxPickupStoreId) {
+        shippingData.store_id = redxPickupStoreId;
+        shippingData.pickup_store_id = redxPickupStoreId;
+      }
       provider = new RedXProvider({
-        apiKey: redx.apiKey,
-        isSandbox: redx.isSandbox,
+        apiKey: orderRedxKey,
+        isSandbox: redx?.isSandbox,
       });
       courierName = 'RedX';
     } else {
@@ -203,11 +246,19 @@ export async function POST(
     if (result.success) {
       order.shippingDetails = {
         courierName,
+        ...(resolvedWarehouse
+          ? { courierAccountId: resolvedWarehouse.id, courierAccountName: resolvedWarehouse.name }
+          : {}),
         trackingId: result.tracking_code,
         consignmentId: result.consignment_id,
         trackingUrl: result.tracking_url,
         courierStatus: result.status,
+        deliveryNote: finalNote,
       };
+      if (!order.warehouseId && resolvedWarehouse) {
+        order.warehouseId = resolvedWarehouse.id;
+        order.warehouseName = resolvedWarehouse.name;
+      }
       order.status = 'Ready for Delivery';
       await order.save();
 

@@ -22,7 +22,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.push('/login');
     } else if (status === 'authenticated' && session?.user) {
       const role = (session.user as any)?.role;
-      if (role !== 'admin' && role !== 'super_admin' && role !== 'manager') {
+      if (role !== 'admin' && role !== 'super_admin' && role !== 'manager' && role !== 'store_manager') {
         router.push('/dashboard');
       }
     }
@@ -40,10 +40,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (status === 'authenticated') {
     const role = (session?.user as any)?.role;
-    if (role !== 'admin' && role !== 'super_admin' && role !== 'manager') {
+    if (role !== 'admin' && role !== 'super_admin' && role !== 'manager' && role !== 'store_manager') {
       return null;
     }
   }
+
+  const isStoreManager = (session?.user as any)?.role === 'store_manager';
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -55,6 +57,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </main>
         
         {/* Floating Action Buttons */}
+        {!isStoreManager && (
         <div className="fixed bottom-4 right-[1px] z-50 hidden md:flex flex-col gap-2">
           {/* Create Invoice Button */}
           <Link
@@ -80,6 +83,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </span>
           </button>
         </div>
+        )}
 
         <MobileBottomNav />
       </SidebarInset>

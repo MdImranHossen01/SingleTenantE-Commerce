@@ -63,6 +63,8 @@ function ProductsContent() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [warehouseFilter, setWarehouseFilter] = useState('all');
+  const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>([]);
   const router = useRouter();
   const searchParams = useSearchParams();
   const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get('page') || '1'));
@@ -139,10 +141,12 @@ function ProductsContent() {
   
   const limit = 10;
 
-  const fetchProducts = async (signal?: AbortSignal, page = currentPage) => {
+  const fetchProducts = async (signal?: AbortSignal, page = currentPage, whFilter = warehouseFilter) => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/products?page=${page}&limit=${limit}`, { signal });
+      const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (whFilter && whFilter !== 'all') qs.set('warehouseId', whFilter);
+      const response = await fetch(`/api/products?${qs.toString()}`, { signal });
       if (!response.ok) {
         toast.error(`Failed to fetch products: ${response.status} ${response.statusText}`);
         return;
@@ -159,15 +163,31 @@ function ProductsContent() {
   };
 
   useEffect(() => {
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = Array.isArray(d?.courierConfig?.steadfastAccounts)
+          ? d.courierConfig.steadfastAccounts
+          : [];
+        setWarehouses(
+          list
+            .filter((w: any) => w?.id && w?.name)
+            .map((w: any) => ({ id: String(w.id), name: String(w.name) }))
+        );
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetchProducts(controller.signal);
+      fetchProducts(controller.signal, currentPage, warehouseFilter);
     }, 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [currentPage]);
+  }, [currentPage, warehouseFilter]);
 
   // Helper: get effective stock
   const getDisplayStock = (product: AdminProduct): number => {
@@ -510,6 +530,24 @@ function ProductsContent() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        {warehouses.length > 0 && (
+          <select
+            value={warehouseFilter}
+            onChange={(e) => {
+              setWarehouseFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="h-9 rounded-md border border-input bg-background px-3 text-xs font-semibold text-foreground outline-none focus:border-primary w-full md:w-auto"
+          >
+            <option value="all">All Warehouses</option>
+            {warehouses.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+            <option value="unassigned">Unassigned</option>
+          </select>
+        )}
       </div>
 
       <div className="rounded-md border-none md:border bg-transparent md:bg-background overflow-hidden relative">

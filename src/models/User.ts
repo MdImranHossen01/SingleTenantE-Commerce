@@ -5,7 +5,8 @@ export interface IUser extends Document {
   name: string;
   email?: string;
   password?: string;
-  role: 'super_admin' | 'admin' | 'manager' | 'user';
+  role: 'super_admin' | 'admin' | 'manager' | 'store_manager' | 'user';
+  isWarehouseManager?: boolean;
   image?: string;
   phone?: string;
   lastActive?: Date;
@@ -56,7 +57,8 @@ const UserSchema: Schema<IUser> = new Schema(
       match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.[A-Za-z]{2,})+$/, 'Please provide a valid email address']
     },
     password: { type: String, select: false },
-    role: { type: String, enum: ['super_admin', 'admin', 'manager', 'user'], default: 'user' },
+    role: { type: String, enum: ['super_admin', 'admin', 'manager', 'store_manager', 'user'], default: 'user' },
+    isWarehouseManager: { type: Boolean, default: false },
     image: { type: String },
     phone: { type: String, unique: true, sparse: true },
     googleId: { type: String },

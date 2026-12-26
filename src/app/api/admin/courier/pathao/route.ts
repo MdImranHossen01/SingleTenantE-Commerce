@@ -5,6 +5,7 @@ import Order from '@/models/Order';
 import '@/models/Product';
 import GlobalSettings from '@/models/GlobalSettings';
 import { PathaoProvider } from '@/lib/shipping/providers/pathao';
+import { resolveWarehouse, getWarehousesForManager } from '@/lib/steadfastAccounts';
 
 function computeOrderWeight(
   items: Array<{
@@ -51,30 +52,27 @@ export async function GET(req: NextRequest) {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session || !role || !['admin', 'super_admin', 'manager'].includes(role)) {
+    if (!session || !role || !['admin', 'super_admin', 'manager', 'store_manager'].includes(role)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     await connectToDatabase();
-    const settings = await GlobalSettings.findOne();
+    const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 });
     const pathaoConfig = settings?.courierConfig?.pathao;
 
-    if (!pathaoConfig?.clientId || !pathaoConfig?.clientSecret) {
+    if (!pathaoConfig?.apiToken) {
       return NextResponse.json(
         {
           message:
-            'Pathao API credentials are not configured in Marketing & Courier Settings.',
+            'Pathao API V2.0 Token is not configured in Marketing & Courier Settings.',
         },
         { status: 400 }
       );
     }
 
     const provider = new PathaoProvider({
-      clientId: pathaoConfig.clientId,
-      clientSecret: pathaoConfig.clientSecret,
+      apiToken: pathaoConfig.apiToken,
       storeId: pathaoConfig.storeId,
-      username: pathaoConfig.username,
-      password: pathaoConfig.password,
       isSandbox: pathaoConfig.isSandbox,
     });
 
@@ -108,48 +106,52 @@ export async function POST(req: NextRequest) {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session || !role || !['admin', 'super_admin', 'manager'].includes(role)) {
+    if (!session || !role || !['admin', 'super_admin', 'manager', 'store_manager'].includes(role)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await req.json();
-    const { orderIds, city_id, zone_id, area_id, store_id, note, weight } = body;
+    const { orderIds, city_id, zone_id, area_id, store_id, note, weight, courierAccountId } = body;
 
     if (!orderIds || !Array.isArray(orderIds) || orderIds.length === 0) {
       return NextResponse.json({ message: 'Order IDs are required' }, { status: 400 });
     }
 
     await connectToDatabase();
-    const settings = await GlobalSettings.findOne();
+    const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 });
     const pathaoConfig = settings?.courierConfig?.pathao;
 
-    if (!pathaoConfig?.clientId || !pathaoConfig?.clientSecret) {
+    if (!pathaoConfig?.apiToken) {
       return NextResponse.json(
         {
           message:
-            'Pathao API credentials (Client ID & Client Secret) are not configured in Marketing & Courier Settings.',
+            'Pathao API V2.0 Token is not configured in Marketing & Courier Settings.',
         },
         { status: 400 }
       );
     }
 
-    const provider = new PathaoProvider({
-      clientId: pathaoConfig.clientId,
-      clientSecret: pathaoConfig.clientSecret,
-      storeId: store_id || pathaoConfig.storeId,
-      username: pathaoConfig.username,
-      password: pathaoConfig.password,
-      isSandbox: pathaoConfig.isSandbox,
-    });
+    const isWarehouseManager = role === 'store_manager';
+    const allowedWarehouseIds = isWarehouseManager
+      ? new Set(getWarehousesForManager(settings?.courierConfig, session.user?.id).map((w) => w.id))
+      : null;
 
     const results = [];
 
     for (const orderId of orderIds) {
       try {
-        const order = await Order.findById(orderId).populate('items.product', 'weight variants');
+        const order = await Order.findById(orderId).populate('items.product', 'weight variants courierAccountId');
         if (!order) {
           results.push({ id: orderId, success: false, message: 'Order not found' });
           continue;
+        }
+
+        if (isWarehouseManager) {
+          const orderWhId = order.warehouseId || order.shippingDetails?.courierAccountId;
+          if (!orderWhId || !allowedWarehouseIds?.has(orderWhId)) {
+            results.push({ id: orderId, success: false, message: 'Access denied: Order belongs to another warehouse' });
+            continue;
+          }
         }
 
         if (order.shippingDetails?.consignmentId) {
@@ -161,11 +163,31 @@ export async function POST(req: NextRequest) {
           continue;
         }
 
+        const firstProductWh = (order.items || []).find((i: any) => i?.product?.courierAccountId)?.product
+          ? ((order.items || []).find((i: any) => i?.product?.courierAccountId)?.product as any)?.courierAccountId
+          : undefined;
+        let targetWhId = courierAccountId || order.warehouseId || firstProductWh;
+        if (isWarehouseManager && allowedWarehouseIds && (!targetWhId || !allowedWarehouseIds.has(targetWhId))) {
+          targetWhId = order.warehouseId || Array.from(allowedWarehouseIds)[0];
+        }
+        const resolvedWarehouse = resolveWarehouse(settings?.courierConfig, targetWhId);
+        const resolvedStoreId = store_id || resolvedWarehouse?.pathaoStoreId || pathaoConfig.storeId;
+
+        const provider = new PathaoProvider({
+          apiToken: pathaoConfig.apiToken,
+          storeId: resolvedStoreId,
+          isSandbox: pathaoConfig.isSandbox,
+        });
+
         const addr = order.shippingAddress || ({} as Record<string, string>);
         const addressParts = [addr.street, addr.city, addr.state, addr.zipCode].filter(Boolean);
         const itemsSummary = (order.items || [])
           .map((i: { name: string; quantity: number }) => `${i.name} (${i.quantity}x)`)
           .join(', ');
+
+        const finalNote =
+          note ||
+          `Order #${order.shortId || order._id.toString().slice(-8).toUpperCase()} - ${itemsSummary.slice(0, 100)}`;
 
         const shippingData = {
           invoice: order.shortId || order._id.toString().slice(-8).toUpperCase(),
@@ -173,13 +195,11 @@ export async function POST(req: NextRequest) {
           recipient_phone: addr.phone ? addr.phone.replace(/\D/g, '').slice(-11) : '',
           recipient_address: addressParts.join(', ') || 'Address not provided',
           cod_amount: order.paymentStatus === 'Paid' ? 0 : order.totalAmount || 0,
-          note:
-            note ||
-            `Order #${order.shortId || order._id.toString().slice(-8).toUpperCase()} - ${itemsSummary.slice(0, 100)}`,
-          store_id: store_id || pathaoConfig.storeId,
-          city_id: city_id || 1,
-          zone_id: zone_id || 1,
-          area_id: area_id,
+          note: finalNote,
+          store_id: resolvedStoreId,
+          ...(city_id ? { city_id } : {}),
+          ...(zone_id ? { zone_id } : {}),
+          ...(area_id ? { area_id } : {}),
           item_weight: Number(weight) > 0 ? Number(weight) : computeOrderWeight(order.items),
           item_quantity:
             (order.items || []).reduce(
@@ -194,11 +214,18 @@ export async function POST(req: NextRequest) {
         if (response.success) {
           order.shippingDetails = {
             courierName: 'Pathao',
+            ...(resolvedWarehouse ? { courierAccountId: resolvedWarehouse.id, courierAccountName: resolvedWarehouse.name } : {}),
             consignmentId: response.consignment_id?.toString(),
             trackingId: response.tracking_code?.toString(),
             trackingUrl: response.tracking_url,
             courierStatus: response.status || 'Pending',
+            deliveryNote: finalNote,
           };
+
+          if (!order.warehouseId && resolvedWarehouse) {
+            order.warehouseId = resolvedWarehouse.id;
+            order.warehouseName = resolvedWarehouse.name;
+          }
 
           if (['Confirmed', 'Paid', 'Order Placed'].includes(order.status)) {
             order.status = 'Ready for Delivery';

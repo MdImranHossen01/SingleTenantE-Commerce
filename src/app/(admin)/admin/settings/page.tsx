@@ -150,11 +150,8 @@ const settingsSchema = z.object({
       secretKey: z.string().nullish().transform(val => val ?? ''),
     }).nullable().optional(),
     pathao: z.object({
-      clientId: z.string().nullish().transform(val => val ?? ''),
-      clientSecret: z.string().nullish().transform(val => val ?? ''),
+      apiToken: z.string().nullish().transform(val => val ?? ''),
       storeId: z.string().nullish().transform(val => val ?? ''),
-      username: z.string().nullish().transform(val => val ?? ''),
-      password: z.string().nullish().transform(val => val ?? ''),
       isSandbox: z.boolean().nullish().transform(val => Boolean(val)),
     }).nullable().optional(),
     redx: z.object({
@@ -241,7 +238,7 @@ export default function SettingsPage() {
       courierConfig: {
         activeProvider: 'none',
         steadfast: { apiKey: '', secretKey: '' },
-        pathao: { clientId: '', clientSecret: '', storeId: '', username: '', password: '', isSandbox: false },
+        pathao: { apiToken: '', storeId: '', isSandbox: false },
         redx: { apiKey: '', isSandbox: false },
         bdCourier: { apiKey: '' },
       },
@@ -352,11 +349,8 @@ export default function SettingsPage() {
                     secretKey: result.data.courierConfig?.steadfast?.secretKey || '',
                   },
                   pathao: {
-                    clientId: result.data.courierConfig?.pathao?.clientId || '',
-                    clientSecret: result.data.courierConfig?.pathao?.clientSecret || '',
+                    apiToken: result.data.courierConfig?.pathao?.apiToken || '',
                     storeId: result.data.courierConfig?.pathao?.storeId || '',
-                    username: result.data.courierConfig?.pathao?.username || '',
-                    password: result.data.courierConfig?.pathao?.password || '',
                     isSandbox: Boolean(result.data.courierConfig?.pathao?.isSandbox),
                   },
                   redx: {

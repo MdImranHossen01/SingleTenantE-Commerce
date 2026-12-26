@@ -55,7 +55,7 @@ export async function PUT(
       'name', 'slug', 'metaTitle', 'metaDescription', 'videoUrl', 'description', 'price', 'salePrice', 'discountRate',
       'sku', 'barcode', 'stock', 'weight', 'categories', 'tags', 'images',
       'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'isFreeDelivery', 'deliveryCharge',
-      'purchasePrice', 'brand', 'batches'
+      'purchasePrice', 'brand', 'batches', 'courierAccountId'
     ];
     const safeUpdate: any = {};
 
@@ -108,6 +108,9 @@ export async function PUT(
         // Handle empty brand (clearing brand)
         if (key === 'brand' && (!value || value === 'none')) {
           value = null;
+        }
+        if (key === 'courierAccountId') {
+          value = value && value !== 'default' ? String(value).trim() : '';
         }
 
         safeUpdate[key] = value;

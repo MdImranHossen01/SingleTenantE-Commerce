@@ -11,6 +11,7 @@ export interface ShippingOrderData {
   area_id?: string;
   item_quantity?: number;
   item_weight?: number;
+  item_description?: string;
   delivery_type?: number;
   item_type?: number;
 }

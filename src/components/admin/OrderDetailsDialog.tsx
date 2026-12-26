@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, Printer, Trash2, PlusCircle, Edit, X, Copy, Lock } from 'lucide-react';
+import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, Printer, Trash2, PlusCircle, Edit, X, Copy, Lock, Warehouse, RotateCcw, Clock } from 'lucide-react';
 import { format, isValid } from 'date-fns';
 import { toast } from 'sonner';
 import { generateInvoicePDF } from '@/lib/invoice-generator';
@@ -79,13 +79,38 @@ export default function OrderDetailsDialog({
     }
   };
 
-  // Selected Courier Tab
+  // Selected Courier Tab & Multi-Warehouse
   const [selectedCourier, setSelectedCourier] = useState<'steadfast' | 'pathao' | 'redx'>('steadfast');
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
+  const [deliveryNoteInput, setDeliveryNoteInput] = useState<string>('');
+  const [returningOrder, setReturningOrder] = useState(false);
 
-  const isSteadfastConfigured = Boolean(settings?.courierConfig?.steadfast?.apiKey && settings?.courierConfig?.steadfast?.secretKey);
-  const isPathaoConfigured = Boolean(settings?.courierConfig?.pathao?.clientId && settings?.courierConfig?.pathao?.clientSecret);
-  const isRedxConfigured = Boolean(settings?.courierConfig?.redx?.apiKey);
+  const warehouses: { id: string; name: string; isDefault?: boolean; apiKey?: string; secretKey?: string; redxApiKey?: string }[] = Array.isArray(settings?.courierConfig?.steadfastAccounts)
+    ? settings.courierConfig.steadfastAccounts.filter((w: any) => w?.id && w?.name)
+    : [];
+
+  const isSteadfastConfigured = Boolean(
+    (settings?.courierConfig?.steadfast?.apiKey && settings?.courierConfig?.steadfast?.secretKey) ||
+    warehouses.some((w) => Boolean(w.apiKey && w.secretKey))
+  );
+  const isPathaoConfigured = Boolean(settings?.courierConfig?.pathao?.apiToken);
+  const isRedxConfigured = Boolean(
+    settings?.courierConfig?.redx?.apiKey ||
+    warehouses.some((w) => Boolean(w.redxApiKey))
+  );
   const hasAnyCourier = isSteadfastConfigured || isPathaoConfigured || isRedxConfigured;
+
+  useEffect(() => {
+    if (warehouses.length > 0) {
+      const preferred =
+        order?.shippingDetails?.courierAccountId ||
+        order?.warehouseId ||
+        (warehouses.find((w) => w.isDefault) || warehouses[0]).id;
+      setSelectedWarehouseId(preferred);
+    } else {
+      setSelectedWarehouseId('');
+    }
+  }, [order?._id, order?.warehouseId, order?.shippingDetails?.courierAccountId, settings]);
 
   // Auto-select first configured courier
   useEffect(() => {
@@ -967,7 +992,15 @@ export default function OrderDetailsDialog({
                     <div className="flex justify-between items-start gap-2">
                       <div>
                         <p className="text-xs text-muted-foreground">Courier Service</p>
-                        <p className="font-bold text-sm">{order.shippingDetails.courierName || 'Courier'}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <p className="font-bold text-sm">{order.shippingDetails.courierName || 'Courier'}</p>
+                          {(order.shippingDetails.courierAccountName || order.warehouseName) && (
+                            <Badge variant="secondary" className="text-[10px] gap-1 h-5">
+                              <Warehouse className="h-3 w-3" />
+                              {order.shippingDetails.courierAccountName || order.warehouseName}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                       <Badge variant="outline" className="bg-background shrink-0">
                         {order.shippingDetails.courierStatus || 'Processing'}
@@ -1026,6 +1059,89 @@ export default function OrderDetailsDialog({
                               <Copy className="h-3.5 w-3.5" />
                             </button>
                           </div>
+                        </div>
+                        {String(order.shippingDetails.courierName || '').toLowerCase().includes('steadfast') &&
+                          order.status !== 'Delivered' &&
+                          order.status !== 'Cancelled' && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={returningOrder}
+                              onClick={async () => {
+                                const promptRes = await Swal.fire({
+                                  title: 'Request Steadfast Return?',
+                                  text: `Submit return request for Consignment #${order.shippingDetails.consignmentId}`,
+                                  input: 'text',
+                                  inputPlaceholder: 'Optional return reason...',
+                                  icon: 'warning',
+                                  showCancelButton: true,
+                                  confirmButtonText: 'Submit Return',
+                                });
+                                if (!promptRes.isConfirmed) return;
+                                setReturningOrder(true);
+                                try {
+                                  const res = await fetch('/api/admin/courier/steadfast/hub', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                      action: 'create_return',
+                                      orderId: order._id,
+                                      accountId: order.shippingDetails?.courierAccountId || order.warehouseId || undefined,
+                                      consignment_id: order.shippingDetails.consignmentId,
+                                      reason: promptRes.value || undefined,
+                                    }),
+                                  });
+                                  const data = await res.json();
+                                  if (res.ok && data.success) {
+                                    toast.success(data.message || 'Return request submitted!');
+                                    onUpdate();
+                                    const updateRes = await fetch(`/api/orders/${orderId}`);
+                                    if (updateRes.ok) setOrder(await updateRes.json());
+                                  } else {
+                                    toast.error(data.message || 'Return request failed');
+                                  }
+                                } catch {
+                                  toast.error('Network error submitting return');
+                                } finally {
+                                  setReturningOrder(false);
+                                }
+                              }}
+                              className="h-7 px-2.5 text-[11px] gap-1 shrink-0"
+                            >
+                              {returningOrder ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />}
+                              Return Parcel
+                            </Button>
+                          )}
+                      </div>
+                    )}
+                    {order.shippingDetails.deliveryNote && (
+                      <div className="pt-2 border-t border-primary/10 text-xs">
+                        <p className="text-[11px] text-muted-foreground font-semibold">Delivery Note</p>
+                        <p className="text-foreground break-words mt-0.5">{order.shippingDetails.deliveryNote}</p>
+                      </div>
+                    )}
+                    {Array.isArray(order.shippingDetails.trackingUpdates) && order.shippingDetails.trackingUpdates.length > 0 && (
+                      <div className="pt-2 border-t border-primary/10 space-y-1.5">
+                        <p className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1">
+                          <Clock className="h-3 w-3 text-primary" /> Courier Tracking Timeline
+                        </p>
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                          {[...order.shippingDetails.trackingUpdates].reverse().map((upd: any, uIdx: number) => (
+                            <div key={uIdx} className="text-[11px] rounded-md bg-background border border-border/70 px-2.5 py-1.5 flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-foreground font-medium break-words">{upd.message}</p>
+                                {upd.status && (
+                                  <span className="text-[10px] text-primary font-semibold capitalize">{upd.status}</span>
+                                )}
+                              </div>
+                              {upd.timestamp && (
+                                <span className="text-[10px] text-muted-foreground shrink-0">
+                                  {isValid(new Date(upd.timestamp)) ? format(new Date(upd.timestamp), 'MMM dd, p') : ''}
+                                </span>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -1095,6 +1211,37 @@ export default function OrderDetailsDialog({
                           </button>
                         </div>
 
+                        {warehouses.length > 0 && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                <Warehouse className="h-3 w-3 text-primary" /> Dispatch Warehouse / Store
+                              </label>
+                              <select
+                                value={selectedWarehouseId}
+                                onChange={(e) => setSelectedWarehouseId(e.target.value)}
+                                className="w-full h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold text-foreground outline-none focus:border-primary"
+                              >
+                                {warehouses.map((w) => (
+                                  <option key={w.id} value={w.id}>
+                                    {w.name}{w.isDefault ? ' (Default)' : ''}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-muted-foreground">Delivery Note (Optional)</label>
+                              <input
+                                type="text"
+                                placeholder="e.g. Call before delivery, fragile..."
+                                value={deliveryNoteInput}
+                                onChange={(e) => setDeliveryNoteInput(e.target.value)}
+                                className="w-full h-9 rounded-lg border border-input bg-background px-2.5 text-xs text-foreground outline-none focus:border-primary"
+                              />
+                            </div>
+                          </div>
+                        )}
+
                         <button
                           disabled={
                             bookingLoading ||
@@ -1128,7 +1275,11 @@ export default function OrderDetailsDialog({
                               const res = await fetch(endpoint, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ orderIds: [order._id] })
+                                body: JSON.stringify({
+                                  orderIds: [order._id],
+                                  ...(selectedWarehouseId ? { courierAccountId: selectedWarehouseId } : {}),
+                                  ...(deliveryNoteInput.trim() ? { note: deliveryNoteInput.trim() } : {}),
+                                })
                               });
 
                               const data = await res.json();

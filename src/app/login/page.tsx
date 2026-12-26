@@ -64,7 +64,9 @@ export default function LoginPage() {
   useEffect(() => {
     if (status === 'authenticated' && session?.user) {
       const role = (session.user as any)?.role;
-      if (role === 'admin' || role === 'super_admin' || role === 'manager') {
+      if (role === 'store_manager') {
+        router.replace('/admin/orders');
+      } else if (role === 'admin' || role === 'super_admin' || role === 'manager') {
         router.replace('/admin/dashboard');
       } else {
         router.replace('/dashboard');

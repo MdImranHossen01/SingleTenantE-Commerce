@@ -8,6 +8,7 @@ import User from '@/models/User';
 import GlobalSettings from '@/models/GlobalSettings';
 import WalletTransaction from '@/models/WalletTransaction';
 import { auth } from '@/auth';
+import { getWarehousesForManager, resolveWarehouse } from '@/lib/steadfastAccounts';
 // GET single order details
 export async function GET(
   req: NextRequest,
@@ -35,12 +36,21 @@ export async function GET(
     // Authorization: Must be an admin OR the owner of the order OR it is a guest order
     const userRole = (session?.user as any)?.role;
     const userId = (session?.user as any)?.id;
-    const isAdmin = session?.user && ['admin', 'super_admin', 'manager'].includes(userRole);
+    const isAdmin = session?.user && ['admin', 'super_admin', 'manager', 'store_manager'].includes(userRole);
     const isOwner = session?.user && order.user?._id?.toString() === userId;
     const isGuestOrder = !order.user;
 
     if (!isAdmin && !isOwner && !isGuestOrder) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    }
+
+    if (userRole === 'store_manager') {
+      const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 }).select('courierConfig').lean() as any;
+      const myWhIds = new Set(getWarehousesForManager(settingsDoc?.courierConfig, userId).map((w) => w.id));
+      const orderWhId = order.warehouseId || order.shippingDetails?.courierAccountId;
+      if (!orderWhId || !myWhIds.has(orderWhId)) {
+        return NextResponse.json({ message: 'Forbidden: Order belongs to another warehouse' }, { status: 403 });
+      }
     }
 
     const orderObj: any = order.toObject ? order.toObject() : order;
@@ -68,7 +78,7 @@ export async function PATCH(
     const session = await auth();
     const userRole = (session?.user as any)?.role;
 
-    if (!session || !session.user || !(['admin', 'super_admin', 'manager'].includes(userRole))) {
+    if (!session || !session.user || !(['admin', 'super_admin', 'manager', 'store_manager'].includes(userRole))) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
@@ -88,7 +98,9 @@ export async function PATCH(
       couponDiscountAmount,
       walletAmountUsed,
       items,
-      internalNote
+      internalNote,
+      warehouseId,
+      warehouseName
     } = body;
 
     const conn = await connectToDatabase();
@@ -109,10 +121,26 @@ export async function PATCH(
         return NextResponse.json({ message: 'Order not found' }, { status: 404 });
       }
 
+      if (userRole === 'store_manager') {
+        const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 }).select('courierConfig').lean() as any;
+        const myWhIds = new Set(getWarehousesForManager(settingsDoc?.courierConfig, (session.user as any)?.id).map((w) => w.id));
+        const orderWhId = order.warehouseId || order.shippingDetails?.courierAccountId;
+        if (!orderWhId || !myWhIds.has(orderWhId)) {
+          await dbSession.abortTransaction();
+          return NextResponse.json({ message: 'Forbidden: Order belongs to another warehouse' }, { status: 403 });
+        }
+      }
+
       const allowedStatuses = ['Order Placed', 'Confirmed', 'Paid', 'Hold', 'Ready for Delivery', 'Released for Delivery', 'Cancelled', 'Delivered'];
       const allowedPaymentStatuses = ['Pending', 'Paid', 'Failed'];
 
       const updateData: any = {};
+      if (warehouseId !== undefined && userRole !== 'store_manager') {
+        const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 }).select('courierConfig').lean() as any;
+        const resolvedWh = warehouseId ? resolveWarehouse(settingsDoc?.courierConfig, String(warehouseId)) : null;
+        updateData.warehouseId = resolvedWh ? resolvedWh.id : (warehouseId ? String(warehouseId).trim() : '');
+        updateData.warehouseName = warehouseName !== undefined ? String(warehouseName).trim() : (resolvedWh?.name || '');
+      }
       if (internalNote !== undefined) updateData.internalNote = internalNote;
       if (status) {
         if (!allowedStatuses.includes(status)) {

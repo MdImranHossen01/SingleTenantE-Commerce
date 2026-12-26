@@ -19,6 +19,7 @@ import crypto from 'crypto';
 
 import { CACHE_TAGS } from '@/lib/data-fetching';
 import { sanitizeFbc, buildValidFbcFromUrl } from '@/lib/facebook-capi';
+import { resolveWarehouse, getWarehousesForManager } from '@/lib/steadfastAccounts';
 
 class StockError extends Error {
   constructor(message: string) {
@@ -247,6 +248,7 @@ export async function POST(req: NextRequest) {
     let serverComputedTotal = 0;
     let comboDiscountAmount = 0;
     let allItemsFreeDelivery = false;
+    let detectedWarehouseId: string | undefined;
     const validatedItems: IOrderItem[] = [];
 
     try {
@@ -383,6 +385,10 @@ export async function POST(req: NextRequest) {
       for (const item of items) {
         const product = await Product.findOne({ _id: item.product }).session(session);
         if (!product) throw new Error('Product not found during price verification');
+
+        if (!detectedWarehouseId && (product as any).courierAccountId) {
+          detectedWarehouseId = String((product as any).courierAccountId).trim();
+        }
 
         const hasVariant = !!(item.color || item.size);
         let itemPrice = product.salePrice ?? product.price;
@@ -557,11 +563,14 @@ export async function POST(req: NextRequest) {
     }
 
     // 6. Create the order
+    const assignedWarehouse = resolveWarehouse(settings?.courierConfig, detectedWarehouseId);
     const [newOrder] = (await Order.create(
       [
         {
           user: user?._id,
           items: validatedItems,
+          warehouseId: assignedWarehouse?.id || undefined,
+          warehouseName: assignedWarehouse?.name || undefined,
           deliveryCharge: serverComputedDeliveryCharge,
           totalAmount: baseTotal,
           walletAmountUsed,
@@ -741,7 +750,9 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const fetchAll = searchParams.get('all') === 'true';
-    const isAdmin = ['admin', 'super_admin', 'manager'].includes((session.user as any)?.role);
+    const userRole = (session.user as any)?.role;
+    const isAdmin = ['admin', 'super_admin', 'manager', 'store_manager'].includes(userRole);
+    const isStoreManager = userRole === 'store_manager';
 
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
     const limit = Math.max(1, parseInt(searchParams.get('limit') || '20'));
@@ -750,11 +761,54 @@ export async function GET(req: NextRequest) {
     const fromDate = searchParams.get('from') || '';
     const toDate = searchParams.get('to') || '';
     const filterLastContacted = searchParams.get('filterLastContacted') || '';
+    const warehouseIdParam = searchParams.get('warehouseId') || '';
 
     await connectToDatabase();
 
     let query: any = { deletedAt: null };
     if (fetchAll && isAdmin) {
+      if (isStoreManager) {
+        const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 }).select('courierConfig').lean() as any;
+        const myWarehouses = getWarehousesForManager(settingsDoc?.courierConfig, (session.user as any)?.id);
+        const myWhIds = myWarehouses.map((w) => w.id);
+        if (myWhIds.length === 0) {
+          return NextResponse.json({
+            orders: [],
+            totalCount: 0,
+            page,
+            totalPages: 0,
+            counts: { all: 0, placed: 0, confirmed: 0, paid: 0, hold: 0, ready: 0, released: 0, delivered: 0, cancelled: 0, credit: 0, due: 0 },
+          });
+        }
+        const allowedFilterIds =
+          warehouseIdParam && warehouseIdParam !== 'all' && myWhIds.includes(warehouseIdParam)
+            ? [warehouseIdParam]
+            : myWhIds;
+        query.$and = query.$and || [];
+        query.$and.push({
+          $or: [
+            { warehouseId: { $in: allowedFilterIds } },
+            { 'shippingDetails.courierAccountId': { $in: allowedFilterIds } },
+          ],
+        });
+      } else if (warehouseIdParam && warehouseIdParam !== 'all') {
+        query.$and = query.$and || [];
+        if (warehouseIdParam === 'unassigned') {
+          query.$and.push({
+            $and: [
+              { $or: [{ warehouseId: { $exists: false } }, { warehouseId: null }, { warehouseId: '' }] },
+              { $or: [{ 'shippingDetails.courierAccountId': { $exists: false } }, { 'shippingDetails.courierAccountId': null }, { 'shippingDetails.courierAccountId': '' }] },
+            ],
+          });
+        } else {
+          query.$and.push({
+            $or: [
+              { warehouseId: warehouseIdParam },
+              { 'shippingDetails.courierAccountId': warehouseIdParam },
+            ],
+          });
+        }
+      }
       if (status && status !== 'All') {
         if (status === 'Credit') {
           query.$and = query.$and || [];
