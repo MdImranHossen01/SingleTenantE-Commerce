@@ -560,7 +560,7 @@ export default function SuperConfigPage() {
                        {(template.id === 'navbar' || template.id === 'hero'
                          ? [...TEMPLATE_OPTIONS, 'ghorer-bazar', 'falak']
                          : template.id === 'productCard'
-                           ? [...TEMPLATE_OPTIONS, 'v7']
+                           ? [...TEMPLATE_OPTIONS, 'v8']
                            : TEMPLATE_OPTIONS
                        ).map(o => (
                          <SelectItem key={o} value={o} className="rounded-lg">
