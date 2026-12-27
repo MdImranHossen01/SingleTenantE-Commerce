@@ -85,6 +85,7 @@ interface SettingsContextType {
     welcomeMessage?: string;
     pusherKey?: string;
     pusherCluster?: string;
+    supportOnline?: boolean;
   };
 }
 

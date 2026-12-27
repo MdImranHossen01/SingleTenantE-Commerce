@@ -5,6 +5,7 @@ import { ChevronUp, Phone, PhoneCall, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { AIChatbot } from "./AIChatbot";
+import { StorefrontLiveChatWidget } from "@/components/chat/StorefrontLiveChatWidget";
 import { useSettings } from "@/components/SettingsProvider";
 
 type ContactChannel = {
@@ -169,6 +170,18 @@ export function ScrollToTop() {
           <AIChatbot key="ai-chatbot-floating" />
         )}
       </AnimatePresence>
+
+      {isLiveChatActive && (
+        <StorefrontLiveChatWidget
+          brandName={settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || "Store"}
+          welcomeMessage={settings?.messagingConfig?.welcomeMessage}
+          pusherKey={settings?.messagingConfig?.pusherKey}
+          pusherCluster={settings?.messagingConfig?.pusherCluster}
+          supportOnline={settings?.messagingConfig?.supportOnline}
+          side="right"
+          inline
+        />
+      )}
 
       {/* Case 1: Exactly 1 active contact option -> show ONLY that channel's icon directly */}
       <AnimatePresence mode="wait">
