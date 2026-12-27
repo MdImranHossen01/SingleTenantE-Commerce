@@ -1,32 +1,41 @@
-# Shwastir Bazar — AI Banner Prompts
+# Ma Pharmacy — AI Logo & Banner Prompts
+
+## Store Logo (`1:1` Square Aspect Ratio — Rounded-Ready)
+
+### Logo Prompt — Ma Pharmacy (Medicine & Wellness Brand)
+```text
+Minimalist modern luxury pharmacy and healthcare emblem logo for "Ma Pharmacy" on a clean pure white background, centered inside a balanced circular-friendly composition. Features a sleek emerald-green medical cross seamlessly integrated with a warm crimson-red caring heart and subtle botanical wellness leaf motif (reflecting motherly care and authentic pharmacy trust). Below the icon is crisp, bold, modern sans-serif typography reading "MA PHARMACY" in deep emerald green with a clean thin subtitle "MEDICINE & WELLNESS" in muted charcoal. Flat vector brand identity design, ultra-clean edges, high legibility at small sizes, no gradients clutter, no mockup shadows, professional corporate healthcare logo.
+```
+
+---
 
 ## Hero Banners (`21:9` Ultra-Wide Aspect Ratio)
 
-### Hero Banner 1 — Festive Fashion & Ethnic Clothing
+### Hero Banner 1 — Authentic Medicines & Trusted Pharmacy Care
 ```text
-Ultra-wide 21:9 full-bleed continuous edge-to-edge real-world luxury editorial fashion photography for "Shwastir Bazar". On the right side in crisp focus, an elegant Bangladeshi model wearing a richly draped emerald green Dhakai Jamdani saree and delicate pearl jewellery stands inside a warm sunlit heritage courtyard with soft architectural arches and golden-hour sunlight. The left side of the exact same continuous scene melts naturally into a creamy, softly blurred bokeh depth-of-field background — strictly NO split-screen, NO solid color blocks, NO flat panels, NO borders. Floating cleanly over the softly blurred left side is refined editorial typography: bold crisp serif headline "Timeless Elegance, Crafted for You", clean subtitle "Explore Handpicked Jamdani Sarees, Festive Clothing & Designer Wear", and a sleek emerald-green pill CTA button "Shop Fashion". Photorealistic 8K commercial campaign lighting, natural skin tones, high contrast readable text.
+Ultra-wide 21:9 full-bleed continuous edge-to-edge real-world modern pharmacy editorial photography for "Ma Pharmacy". On the right side in crisp sharp focus, a neatly arranged bright contemporary pharmacy counter displays authentic medicine boxes, glass prescription bottles, a stethoscope, and a friendly pharmacist's hands preparing a neat healthcare package in warm morning daylight. The left side of the exact same continuous bright clinic-and-pharmacy scene melts naturally into a creamy, softly blurred shallow depth-of-field bokeh background — strictly NO split-screen, NO solid color side blocks, NO flat panels, NO borders. Floating cleanly over the softly blurred left side is refined typography: bold crisp headline "Trusted Medicine, Delivered with Care", clean subtitle "100% Authentic Prescription & OTC Healthcare from Ma Pharmacy", and a sleek emerald-green pill CTA button "Order Medicines". Photorealistic 8K commercial healthcare photography, clean clinical warmth, ultra-readable high-contrast text.
 ```
 
-### Hero Banner 2 — Handcrafted Jewellery & Beauty Care
+### Hero Banner 2 — Daily Wellness, Vitamins & Family Immunity
 ```text
-Ultra-wide 21:9 full-bleed continuous edge-to-edge real-world luxury beauty and jewellery editorial photography for "Shwastir Bazar". On the right half in razor-sharp macro focus, an artful arrangement of lustrous baroque pearl necklaces, oxidized ethnic chokers, a saffron glass face serum dropper bottle, and fresh rose petals rests on a warm travertine marble vanity bathed in soft morning window light. The left half of the exact same continuous marble-and-sunlight scene falls smoothly into a dreamy shallow depth-of-field bokeh — strictly NO split-screen, NO solid color side panels, NO flat overlays. Floating cleanly over the softly blurred left area is refined typography: bold headline "Glow Naturally, Shine Effortlessly", crisp subtitle "Artisan Jewellery & 100% Authentic Botanical Beauty Essentials", and a sleek pill CTA button "Explore Beauty & Jewellery". 8K luxury editorial still life, warm golden shadows, ultra-sharp focal details.
+Ultra-wide 21:9 full-bleed continuous edge-to-edge real-world luxury wellness editorial photography for "Ma Pharmacy". On the right half in razor-sharp focus, golden omega-3 softgel bottles, effervescent Vitamin C tubes, herbal immunity capsules, fresh citrus slices, and green botanical leaves are styled on a sunlit white marble kitchen counter bathed in soft golden morning rays. The left half of the exact same continuous sunlit scene falls smoothly into a dreamy soft depth-of-field bokeh — strictly NO split-screen, NO solid color panels, NO flat overlays. Floating cleanly over the softly blurred left area is crisp typography: bold headline "Daily Wellness for Every Generation", readable subtitle "Authentic Vitamins, Immunity Boosters & Herbal Care Essentials", and a refined emerald pill CTA button "Shop Wellness". 8K editorial lifestyle photography, crisp natural daylight.
 ```
 
-### Hero Banner 3 — Curated Gift Combos & Pure Essentials
+### Hero Banner 3 — Mother & Baby Care + Home Diagnostic Devices
 ```text
-Ultra-wide 21:9 full-bleed continuous edge-to-edge real-world lifestyle editorial photography for "Shwastir Bazar". On the right side in crisp focus, a luxury festive gift hamper open on a polished teakwood table showcasing silk fabric, a velvet ring box, gold-wrapped artisanal chocolates, bangles, and a glass bottle of golden wood-pressed pure mustard oil surrounded by warm fairy-light bokeh. The left side of the exact same continuous warm interior scene dissolves smoothly into soft creamy depth-of-field bokeh — strictly NO split-screen, NO solid color blocks, NO flat side panels. Floating cleanly over the softly blurred left side is crisp typography: bold headline "Thoughtful Gift Combos & Pure Living", readable subtitle "Curated Festive Gift Boxes & Authentic Essentials — Nationwide Delivery", and a refined pill CTA button "Order Gift Combos". Photorealistic 8K studio lifestyle photography, warm inviting glow.
+Ultra-wide 21:9 full-bleed continuous edge-to-edge real-world healthcare lifestyle editorial photography for "Ma Pharmacy". On the right side in sharp focus, a clean sunlit bedside wooden table holds a digital automatic blood pressure monitor, a touchless infrared forehead thermometer, a fingertip pulse oximeter, alongside gentle organic baby lotion and soft cotton baby essentials with warm indoor daylight streaming through sheer curtains. The left side of the exact same continuous warm room scene dissolves smoothly into creamy bokeh — strictly NO split-screen, NO solid color side blocks, NO flat panels. Floating cleanly over the softly blurred left side is refined typography: bold headline "Mother, Baby & Home Health Care", crisp subtitle "Clinical Diagnostic Devices & Gentle Baby Essentials Nationwide", and a sleek pill CTA button "Explore Care". Photorealistic 8K commercial editorial photography, soft comforting tones.
 ```
 
 ---
 
 ## Promo Banners (`16:10` Aspect Ratio — Left & Right)
 
-### Promo Banner Left — Women's Ethnic & Festive Clothing
+### Promo Banner Left — Mother & Baby Care Essentials
 ```text
-16:10 full-bleed continuous edge-to-edge real-world luxury editorial photography for "Shwastir Bazar". On the right side in sharp focus, folded stacks of vibrant emerald, teal, and crimson handloom silk sarees and embroidered cotton kameez sets sit neatly on a warm sunlit wooden boutique counter with soft linen curtains behind. The left side of the same continuous boutique scene falls naturally into soft dreamy bokeh — strictly NO split-screen, NO solid color blocks, NO flat panels. Floating cleanly over the softly blurred left area: bold headline "Festive Clothing", short subtitle "Jamdani, Katan & Embroidered Sets", and a sleek CTA button "Shop Now". 8K editorial retail photography, warm natural daylight.
+16:10 full-bleed continuous edge-to-edge real-world editorial still-life photography for "Ma Pharmacy". On the right side in crisp focus, an arrangement of gentle baby shampoo, soothing zinc diaper rash cream, organic baby wipes, and soft folded white cotton towels rests on a warm sunlit wooden nursery table. The left side of the exact same continuous nursery scene melts smoothly into dreamy shallow depth-of-field bokeh — strictly NO split-screen, NO solid color blocks, NO flat panels. Floating cleanly over the softly blurred left area: bold headline "Mother & Baby Care", short subtitle "Safe, Gentle & Pediatrician-Trusted", and a sleek emerald CTA button "Shop Baby Care". 8K commercial photography, warm soft daylight.
 ```
 
-### Promo Banner Right — Artisan Jewellery, Handbags & Beauty
+### Promo Banner Right — Home Diagnostic & Medical Devices
 ```text
-16:10 full-bleed continuous edge-to-edge real-world luxury still-life editorial photography for "Shwastir Bazar". On the right side in crisp focus, a red velvet embroidered party clutch, pearl-and-emerald beaded necklace, and botanical rose-water skincare mist are styled on a sunlit cream stone surface with soft botanical leaf shadows. The left side of the same continuous stone-and-light scene dissolves smoothly into shallow depth-of-field bokeh — strictly NO split-screen, NO solid color blocks, NO flat panels. Floating cleanly over the softly blurred left area: bold headline "Jewellery & Beauty", short subtitle "Handcrafted Accessories & Natural Glow", and a sleek CTA button "Explore Now". 8K luxury commercial photography, crisp readable typography.
+16:10 full-bleed continuous edge-to-edge real-world modern healthcare editorial photography for "Ma Pharmacy". On the right side in razor-sharp focus, a sleek white digital blood pressure monitor, a compact blood glucose meter kit, and an infrared forehead thermometer sit neatly on a bright travertine stone desk with soft green eucalyptus shadows in clean daylight. The left side of the exact same continuous bright surface dissolves smoothly into soft bokeh — strictly NO split-screen, NO solid color side blocks, NO flat panels. Floating cleanly over the softly blurred left area: bold headline "Home Diagnostics", short subtitle "Accurate BP, Sugar & Fever Monitors", and a sleek emerald CTA button "Explore Devices". 8K commercial editorial photography, crisp readable typography.
 ```
