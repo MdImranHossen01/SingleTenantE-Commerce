@@ -39,6 +39,7 @@ on:
           - egmc-jiapixel
           - blu-life-medicine
           - in-ex-city-design
+          - shwastir-bazar-jiapixel
 
 jobs:
   prepare:
