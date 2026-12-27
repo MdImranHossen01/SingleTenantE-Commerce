@@ -60,8 +60,12 @@ export function ScrollToTop() {
   const phoneRaw = settings?.contact?.phone?.trim() || "";
   const messengerRaw = settings?.socialLinks?.messenger?.trim() || "";
 
-  // Default: WhatsApp true for backwards compatibility; Phone & Messenger opt-in from Admin Contact tab
-  const showWhatsapp = settings?.floatingContact?.showWhatsapp ?? true;
+  const isLiveChatActive = Boolean(
+    settings?.messagingConfig?.enabled && settings?.messagingConfig?.websiteLiveChat
+  );
+
+  // Default: WhatsApp true for backwards compatibility (auto-hidden when Live Chat is active); Phone & Messenger opt-in from Admin Contact tab
+  const showWhatsapp = !isLiveChatActive && (settings?.floatingContact?.showWhatsapp ?? true);
   const showPhone = settings?.floatingContact?.showPhone ?? false;
   const showMessenger = settings?.floatingContact?.showMessenger ?? false;
 
