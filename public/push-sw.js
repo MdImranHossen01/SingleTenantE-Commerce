@@ -11,8 +11,9 @@ self.addEventListener('push', function (event) {
       icon: data.icon || '/favicon.ico',
       badge: data.badge || '/favicon.ico',
       vibrate: [300, 100, 300, 100, 300],
-      tag: data.tag || 'order-notification',
+      tag: data.tag || 'order-notification-' + Date.now(),
       renotify: true,
+      silent: false,
       requireInteraction: true,
       data: {
         url: data.url || '/admin/orders',

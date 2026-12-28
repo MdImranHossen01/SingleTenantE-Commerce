@@ -48,6 +48,8 @@ import {
   Pencil,
   Receipt,
   AlertTriangle,
+  Check,
+  CheckCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,6 +73,7 @@ interface ConversationItem {
   customerEmail?: string;
   businessName?: string;
   customerAddress?: string;
+  customerProfileUrl?: string;
   status: 'open' | 'pending' | 'resolved';
   tags: string[];
   notes?: string;
@@ -91,6 +94,7 @@ interface MessageItem {
   mediaUrl?: string;
   mediaType?: 'image' | 'file' | 'audio' | 'video';
   externalMessageId?: string;
+  deliveryStatus?: 'sent' | 'delivered' | 'read' | 'failed';
   createdAt: string;
 }
 
@@ -216,7 +220,51 @@ export default function UnifiedInboxPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const recordChunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    const el = replyTextareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [replyText, activeConv?._id]);
+
+  const getCustomerProfileHref = (conv: ConversationItem | null) => {
+    if (!conv) return '';
+    if (conv.channel === 'instagram') {
+      if (conv.customerProfileUrl) return conv.customerProfileUrl;
+      const handle = (conv.customerName || '').trim();
+      if (handle.startsWith('@') && handle.length > 1) {
+        return `https://www.instagram.com/${encodeURIComponent(handle.slice(1))}/`;
+      }
+      return '';
+    }
+    if (conv.channel === 'fb_comment') {
+      if (conv.postUrl) return conv.postUrl;
+      const name = (conv.customerName || '').trim();
+      if (name && !isGenericCustomerName(name)) {
+        return `https://www.facebook.com/search/people/?q=${encodeURIComponent(name)}`;
+      }
+      return '';
+    }
+    if (conv.channel === 'messenger') {
+      const name = (conv.customerName || '').trim();
+      if (name && !isGenericCustomerName(name)) {
+        return `https://www.facebook.com/search/people/?q=${encodeURIComponent(name)}`;
+      }
+      return '';
+    }
+    if (conv.channel === 'whatsapp') {
+      const digits = String(conv.customerPhone || conv.externalId || '').replace(/\D/g, '');
+      if (digits.length >= 7) {
+        if (digits.startsWith('01') && digits.length === 11) return `https://wa.me/88${digits}`;
+        return `https://wa.me/${digits}`;
+      }
+    }
+    if (conv.customerProfileUrl) return conv.customerProfileUrl;
+    return '';
+  };
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [sending, setSending] = useState(false);
   const [pusherConnected, setPusherConnected] = useState(false);
@@ -504,6 +552,28 @@ export default function UnifiedInboxPage() {
                 data: { channel: 'unified-inbox' },
               })
             );
+          } else if (parsed.event === 'message-status' && parsed.data) {
+            const payload = typeof parsed.data === 'string' ? JSON.parse(parsed.data) : parsed.data;
+            const convId = payload?.conversationId;
+            const nextStatus = payload?.deliveryStatus as MessageItem['deliveryStatus'] | undefined;
+            if (convId && nextStatus && activeConvIdRef.current === convId) {
+              const upToTime = payload?.upToCreatedAt ? new Date(payload.upToCreatedAt).getTime() : 0;
+              setMessages((prev) =>
+                prev.map((m) => {
+                  if (m.sender === 'customer') return m;
+                  const exactMatch =
+                    (payload.messageId && m._id === payload.messageId) ||
+                    (payload.externalMessageId && m.externalMessageId === payload.externalMessageId);
+                  if (exactMatch) {
+                    return { ...m, deliveryStatus: nextStatus };
+                  }
+                  if (nextStatus === 'read' && upToTime && new Date(m.createdAt).getTime() <= upToTime) {
+                    return { ...m, deliveryStatus: 'read' };
+                  }
+                  return m;
+                })
+              );
+            }
           } else if (parsed.event === 'new-message' && parsed.data) {
             const payload = typeof parsed.data === 'string' ? JSON.parse(parsed.data) : parsed.data;
             const incomingMsg: MessageItem | undefined = payload?.message;
@@ -1317,9 +1387,9 @@ export default function UnifiedInboxPage() {
   };
 
   return (
-    <div className="flex flex-col gap-1.5 h-[calc(100dvh-3.75rem)] lg:h-[calc(100vh-4.25rem)] min-h-[460px]">
+    <div className="flex flex-col gap-1.5 -mx-[2px] md:-mx-4 lg:mx-0 h-[calc(100dvh-3.75rem)] lg:h-[calc(100vh-4.25rem)] min-h-[460px]">
       {/* Top Bar (hidden on mobile when a chat is open for full-screen native chat feel) */}
-      <div className={`${activeConv ? 'hidden lg:flex' : 'flex'} flex-wrap items-center justify-between gap-1.5`}>
+      <div className={`${activeConv ? 'hidden lg:flex' : 'flex'} flex-wrap items-center justify-between gap-1.5 px-2 lg:px-0`}>
         <h1 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-1.5 min-w-0">
           <MessageSquare className="h-4 w-4 text-primary shrink-0" />
           Unified Inbox
@@ -1373,7 +1443,13 @@ export default function UnifiedInboxPage() {
       </div>
 
       {/* Main 3-Column Inbox Shell */}
-      <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card overflow-hidden">
+      <div
+        className={`${
+          activeConv
+            ? 'fixed inset-x-0 top-14 bottom-0 z-20 rounded-none border-0 lg:static lg:inset-auto lg:flex-1 lg:min-h-0 lg:rounded-xl lg:border'
+            : 'flex-1 min-h-0 rounded-none border-x-0 border-y lg:rounded-xl lg:border'
+        } flex flex-col border-border bg-card overflow-hidden`}
+      >
         {/* Meta Business Suite Style Top Channel Tabs */}
         <div className={`${activeConv ? 'hidden lg:flex' : 'flex'} items-center gap-1 px-2 py-1 border-b border-border bg-muted/20 overflow-x-auto shrink-0`}>
           {(
@@ -1554,7 +1630,7 @@ export default function UnifiedInboxPage() {
         </div>
 
         {/* Center: Active Chat Thread */}
-        <div className={`lg:col-span-6 flex flex-col min-h-0 ${activeConv && !showMobileDetails ? 'flex' : 'hidden lg:flex'}`}>
+        <div className={`lg:col-span-6 flex flex-col min-h-0 overflow-hidden ${activeConv && !showMobileDetails ? 'flex' : 'hidden lg:flex'}`}>
           {!activeConv ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
               <MessageSquare className="h-10 w-10 mb-2 opacity-30" />
@@ -1566,8 +1642,8 @@ export default function UnifiedInboxPage() {
           ) : (
             <>
               {/* Thread Header */}
-              <div className="p-2.5 sm:p-3 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-muted/20">
-                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+              <div className="sticky top-0 z-20 shrink-0 px-2 py-1.5 sm:p-3 border-b border-border flex items-center justify-between gap-1.5 sm:gap-2 bg-card/95 backdrop-blur-sm">
+                <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1580,28 +1656,38 @@ export default function UnifiedInboxPage() {
                     ←
                   </Button>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-xs sm:text-sm truncate">{getConversationDisplayName(activeConv)}</span>
-                      <ChannelBadge channel={activeConv.channel} />
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {(() => {
+                        const profileHref = getCustomerProfileHref(activeConv);
+                        const displayName = getConversationDisplayName(activeConv);
+                        return profileHref ? (
+                          <a
+                            href={profileHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold text-xs sm:text-sm truncate hover:text-primary hover:underline cursor-pointer"
+                            title="Visit customer profile"
+                          >
+                            {displayName}
+                          </a>
+                        ) : (
+                          <span className="font-bold text-xs sm:text-sm truncate">{displayName}</span>
+                        );
+                      })()}
+                      <span className="hidden lg:inline-flex">
+                        <ChannelBadge channel={activeConv.channel} />
+                      </span>
                     </div>
-                    <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
+                    <p className="hidden lg:block text-[10px] sm:text-[11px] text-muted-foreground truncate">
                       {[activeConv.customerPhone, activeConv.customerEmail].filter(Boolean).join(' • ') || activeConv.externalId}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowMobileDetails(true)}
-                    className="lg:hidden h-7 px-2 text-[11px] gap-1 shrink-0"
-                  >
-                    <User className="h-3 w-3" /> Details
-                  </Button>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                   <select
                     value={(activeConv.tags || []).find((t) => CUSTOMER_LABELS.includes(t)) || ''}
                     onChange={(e) => setPrimaryLabel(e.target.value)}
-                    className="h-7 rounded-md border border-input bg-background px-2 text-[11px] font-semibold text-foreground outline-none focus:border-primary cursor-pointer"
+                    className="h-7 max-w-[96px] sm:max-w-none rounded-md border border-input bg-background px-1.5 sm:px-2 text-[11px] font-semibold text-foreground outline-none focus:border-primary cursor-pointer"
                     title="Set Customer Label"
                   >
                     <option value="">No Label</option>
@@ -1616,7 +1702,7 @@ export default function UnifiedInboxPage() {
                       variant={activeConv.aiPaused ? 'outline' : 'default'}
                       size="sm"
                       onClick={() => patchConversation({ aiPaused: !activeConv.aiPaused })}
-                      className="h-7 text-[11px] gap-1"
+                      className="hidden lg:inline-flex h-7 text-[11px] gap-1"
                     >
                       {activeConv.aiPaused ? (
                         <>
@@ -1637,7 +1723,7 @@ export default function UnifiedInboxPage() {
                         status: activeConv.status === 'resolved' ? 'open' : 'resolved',
                       })
                     }
-                    className="h-7 text-[11px] gap-1"
+                    className="hidden lg:inline-flex h-7 text-[11px] gap-1"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {activeConv.status === 'resolved' ? 'Reopen' : 'Resolve'}
@@ -1655,7 +1741,51 @@ export default function UnifiedInboxPage() {
                     {showChatMenu && (
                       <>
                         <div className="fixed inset-0 z-30" onClick={() => setShowChatMenu(false)} />
-                        <div className="absolute right-0 top-8 z-40 w-40 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg py-1">
+                        <div className="absolute right-0 top-8 z-40 w-44 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg py-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowChatMenu(false);
+                              setShowMobileDetails(true);
+                            }}
+                            className="lg:hidden w-full px-3 py-1.5 text-left text-xs font-medium hover:bg-muted flex items-center gap-2 cursor-pointer"
+                          >
+                            <User className="h-3.5 w-3.5 text-primary" /> Client Details
+                          </button>
+                          {config?.aiAutoReply && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowChatMenu(false);
+                                patchConversation({ aiPaused: !activeConv.aiPaused });
+                              }}
+                              className="lg:hidden w-full px-3 py-1.5 text-left text-xs font-medium hover:bg-muted flex items-center gap-2 cursor-pointer"
+                            >
+                              {activeConv.aiPaused ? (
+                                <>
+                                  <PlayCircle className="h-3.5 w-3.5 text-primary" /> Resume AI
+                                </>
+                              ) : (
+                                <>
+                                  <PauseCircle className="h-3.5 w-3.5 text-muted-foreground" /> Pause AI
+                                </>
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowChatMenu(false);
+                              patchConversation({
+                                status: activeConv.status === 'resolved' ? 'open' : 'resolved',
+                              });
+                            }}
+                            className="lg:hidden w-full px-3 py-1.5 text-left text-xs font-medium hover:bg-muted flex items-center gap-2 cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                            {activeConv.status === 'resolved' ? 'Reopen Chat' : 'Resolve Chat'}
+                          </button>
+                          <div className="lg:hidden my-1 border-t border-border" />
                           <button
                             type="button"
                             onClick={handleToggleArchive}
@@ -1758,35 +1888,46 @@ export default function UnifiedInboxPage() {
                     const cState = commentActionId ? commentStates[commentActionId] : undefined;
                     const isCommentDeleted =
                       cState?.deleted || (typeof m.text === 'string' && m.text.includes('[Deleted from Facebook]'));
+                    const isImageMsg = Boolean(m.mediaUrl && (!m.mediaType || m.mediaType === 'image'));
+                    const trimmedMsgText = (m.text || '').trim();
+                    const isAutoImageFilename =
+                      isImageMsg &&
+                      (!trimmedMsgText ||
+                        trimmedMsgText === '[Image]' ||
+                        trimmedMsgText === '[Attachment]' ||
+                        /^📎\s+.+\.(jpe?g|png|webp|gif|bmp|avif|heic)$/i.test(trimmedMsgText));
+                    const displayMsgText = isAutoImageFilename ? '' : m.text;
                     return (
                       <div key={m._id} className={`flex flex-col ${isOutbound ? 'items-end' : 'items-start'}`}>
                         <div
-                          className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs space-y-1 whitespace-pre-wrap break-words ${
+                          className={`max-w-[80%] rounded-2xl text-xs whitespace-pre-wrap break-words ${
+                            isImageMsg ? 'p-0 overflow-hidden' : 'px-3.5 py-2 space-y-1'
+                          } ${
                             isOutbound
                               ? 'bg-primary text-primary-foreground rounded-tr-sm'
                               : 'bg-muted text-foreground rounded-tl-sm'
                           }`}
                         >
                           {m.sender === 'ai' && (
-                            <div className="flex items-center gap-1 text-[10px] font-bold opacity-85">
+                            <div className={`flex items-center gap-1 text-[10px] font-bold opacity-85 ${isImageMsg ? 'px-2.5 pt-1.5 pb-1' : ''}`}>
                               <Bot className="h-3 w-3" /> {m.senderName || 'AI Auto-Reply'}
                             </div>
                           )}
                           {m.sender === 'admin' && activeConv.channel === 'fb_comment' && m.senderName && (
-                            <div className="text-[10px] font-bold opacity-85">
+                            <div className={`text-[10px] font-bold opacity-85 ${isImageMsg ? 'px-2.5 pt-1.5 pb-1' : ''}`}>
                               {m.senderName}
                             </div>
                           )}
                           {m.mediaUrl && (
-                            !m.mediaType || m.mediaType === 'image' ? (
+                            isImageMsg ? (
                               <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="block">
                                 <Image
                                   src={m.mediaUrl}
                                   alt="Chat attachment"
-                                  width={220}
-                                  height={220}
+                                  width={260}
+                                  height={260}
                                   unoptimized
-                                  className="rounded-lg max-h-48 w-auto object-cover border border-border/30"
+                                  className="block max-h-60 max-w-[260px] w-auto object-cover"
                                 />
                               </a>
                             ) : m.mediaType === 'audio' ? (
@@ -1809,9 +1950,48 @@ export default function UnifiedInboxPage() {
                               </a>
                             )
                           )}
-                          {m.text && <div>{m.text}</div>}
-                          <div className="text-[9px] opacity-70 text-right">
-                            {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {displayMsgText && (
+                            <div className={isImageMsg ? 'px-2.5 pt-1.5' : ''}>{displayMsgText}</div>
+                          )}
+                          <div className={`flex items-center ${isImageMsg ? 'justify-between gap-3 px-2.5 py-1' : 'justify-end gap-1 mt-0.5'} text-[9px]`}>
+                            {isImageMsg && m.mediaUrl && (
+                              <a
+                                href={m.mediaUrl}
+                                download
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[10px] font-semibold underline opacity-85 hover:opacity-100"
+                              >
+                                Download
+                              </a>
+                            )}
+                            <div className="flex items-center gap-1 ml-auto">
+                              <span className="opacity-75">
+                                {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                              {isOutbound && (
+                                m.deliveryStatus === 'read' ? (
+                                  <span
+                                    className="inline-flex items-center rounded-full bg-background px-1 py-[1px] text-primary shadow-xs"
+                                    title="Read"
+                                  >
+                                    <CheckCheck className="h-2.5 w-2.5 stroke-[2.75]" />
+                                  </span>
+                                ) : m.deliveryStatus === 'delivered' ? (
+                                  <span className="inline-flex items-center opacity-85" title="Delivered">
+                                    <CheckCheck className="h-2.5 w-2.5" />
+                                  </span>
+                                ) : m.deliveryStatus === 'failed' ? (
+                                  <span className="inline-flex items-center text-destructive-foreground" title="Failed">
+                                    <AlertTriangle className="h-2.5 w-2.5" />
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center opacity-70" title="Sent">
+                                    <Check className="h-2.5 w-2.5" />
+                                  </span>
+                                )
+                              )}
+                            </div>
                           </div>
                         </div>
                         {commentActionId && !isCommentDeleted && (
@@ -2093,14 +2273,22 @@ export default function UnifiedInboxPage() {
                     {generatingAi ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-primary" />}
                     AI
                   </Button>
-                  <Input
+                  <textarea
+                    ref={replyTextareaRef}
+                    rows={1}
                     value={replyText}
                     onChange={(e) => {
                       setReplyText(e.target.value);
                       if (e.target.value.trim()) notifyAdminTyping(activeConv);
                     }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendReply();
+                      }
+                    }}
                     placeholder={`Reply via ${activeConv.channel}...`}
-                    className="order-first w-full sm:order-none sm:w-auto sm:flex-1 min-w-0 h-8 text-xs"
+                    className="order-first w-full sm:order-none sm:w-auto sm:flex-1 min-w-0 min-h-[36px] max-h-[160px] overflow-y-auto resize-none rounded-md border border-input bg-background px-2.5 py-1.5 text-xs leading-relaxed text-foreground outline-none focus:border-primary"
                     disabled={sending}
                   />
                   <Button

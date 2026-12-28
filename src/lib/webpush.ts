@@ -28,6 +28,8 @@ export interface PushNotificationPayload {
   badge?: string;
   url?: string;
   tag?: string;
+  renotify?: boolean;
+  silent?: boolean;
 }
 
 export interface PushTargetScope {
@@ -74,7 +76,9 @@ export async function sendWebPushNotification(
       icon: payload.icon || '/favicon.ico',
       badge: payload.badge || '/favicon.ico',
       url: payload.url || '/admin/orders',
-      tag: payload.tag || 'rumasworld-notification',
+      tag: payload.tag || `rumasworld-notification-${Date.now()}`,
+      renotify: payload.renotify ?? true,
+      silent: payload.silent ?? false,
     });
 
     await Promise.all(
@@ -85,7 +89,8 @@ export async function sendWebPushNotification(
               endpoint: sub.endpoint,
               keys: sub.keys,
             },
-            payloadString
+            payloadString,
+            { TTL: 86400, urgency: 'high' }
           );
           sent++;
         } catch (error: unknown) {

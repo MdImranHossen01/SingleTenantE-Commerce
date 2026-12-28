@@ -127,7 +127,7 @@ export async function sendChannelMessage(
   text: string,
   mediaUrl?: string,
   options?: { commentReplyMode?: 'public' | 'private'; directFile?: DirectFilePayload }
-): Promise<{ ok: boolean; externalMessageId?: string; error?: string }> {
+): Promise<{ ok: boolean; externalMessageId?: string; mediaUrl?: string; error?: string }> {
   const { channel, externalId } = conversation;
 
   if (channel === 'fb_comment') {
@@ -362,7 +362,11 @@ export async function sendChannelMessage(
         }).catch(() => {});
       }
 
-      return { ok: true, externalMessageId: sendData?.messages?.[0]?.id };
+      return {
+        ok: true,
+        externalMessageId: sendData?.messages?.[0]?.id,
+        mediaUrl: `/api/inbox/wa-media?id=${encodeURIComponent(String(uploadData.id))}`,
+      };
     }
 
     const bodyPayload: any = mediaUrl
@@ -487,4 +491,67 @@ Assistant:`;
     console.error('[AI Auto-Reply Error]', err);
     return null;
   }
+}
+
+export interface MetaSenderProfile {
+  name: string;
+  profileUrl: string;
+}
+
+export async function fetchMetaSenderProfile(
+  channel: 'messenger' | 'instagram',
+  senderId: string,
+  pageToken?: string
+): Promise<MetaSenderProfile> {
+  const token = pageToken?.trim();
+  const id = String(senderId || '').trim();
+  if (!token || !id) return { name: '', profileUrl: '' };
+
+  let name = '';
+  let profileUrl = '';
+
+  try {
+    const fields = channel === 'instagram' ? 'name,username' : 'first_name,last_name,name';
+    const profileRes = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(id)}?fields=${fields}&access_token=${encodeURIComponent(token)}`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (profileRes.ok) {
+      const p: any = await profileRes.json().catch(() => ({}));
+      const username = String(p?.username || '').trim().replace(/^@/, '');
+      name =
+        String(p?.name || '').trim() ||
+        [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim() ||
+        (username ? `@${username}` : '');
+      if (channel === 'instagram' && username) {
+        profileUrl = `https://www.instagram.com/${encodeURIComponent(username)}/`;
+      }
+    }
+  } catch {
+    // fallback below
+  }
+
+  if (channel === 'messenger' && (!name || !profileUrl)) {
+    try {
+      const convRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/conversations?user_id=${encodeURIComponent(id)}&fields=link,participants&access_token=${encodeURIComponent(token)}`,
+        { signal: AbortSignal.timeout(4000) }
+      );
+      if (convRes.ok) {
+        const cData: any = await convRes.json().catch(() => ({}));
+        const firstConv = cData?.data?.[0];
+        const participants = firstConv?.participants?.data;
+        if (!name && Array.isArray(participants)) {
+          const match = participants.find((pt: any) => String(pt?.id || '') === id);
+          if (match?.name && String(match.name).trim()) {
+            name = String(match.name).trim();
+          }
+        }
+      }
+    } catch {
+      // non-blocking
+    }
+  }
+
+  return { name, profileUrl };
 }
