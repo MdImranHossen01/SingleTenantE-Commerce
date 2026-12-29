@@ -396,6 +396,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
             salePrice: sz.salePrice ?? '',
             discountRate: sz.discountRate,
             stock: sz.stock ?? '',
+            weight: sz.weight ?? '',
             sku: idx === 0 ? (sz.sku || '') : '',
             barcode: idx === 0 ? (sz.barcode || '') : '',
           });
@@ -467,6 +468,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
           salePrice: sz.salePrice ?? '',
           discountRate: sz.discountRate,
           stock: sz.stock ?? '',
+          weight: sz.weight ?? '',
           sku: '',
           barcode: '',
         })),
@@ -523,7 +525,14 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
     form.setValue(`variants.${colorIndex}.sizes`, [
       ...currentSizes,
-      { size: '', price: form.getValues('price') || '', stock: '', sku: autoSku, barcode: '' }
+      {
+        size: '',
+        price: form.getValues('price') || '',
+        stock: '',
+        weight: currentSizes[currentSizes.length - 1]?.weight ?? form.getValues('weight') ?? '',
+        sku: autoSku,
+        barcode: '',
+      }
     ]);
   };
 
