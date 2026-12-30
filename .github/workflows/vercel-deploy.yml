@@ -40,6 +40,7 @@ on:
           - in-ex-city-design
           - shwastir-bazar-jiapixel
           - ma-pharmacy-jiapixel
+          - seba-jiapixel
 
 jobs:
   prepare:

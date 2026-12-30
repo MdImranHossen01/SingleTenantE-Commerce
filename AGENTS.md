@@ -32,7 +32,7 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
 - **Project Expiration Setting:** The `super_admin` must be able to set the project's expiration date from the System Design page (`/admin/system-design`), and this functionality must remain fully functional.
 
 ## 5. Client Provisioning & Seeding Rules
-- **Category Seeding Limit:** When seeding categories for any new client project, seed only **5 relevant categories** (with matching images from `public/assets/images`) instead of seeding a large number of categories/subcategories. Category names must be concise (**1–2 words** max, e.g. `Routers`, `Fiber Optic`, `Switches`, `Accessories`, `Power Backup`).
+- **Category Seeding Limit:** When seeding categories for any new client project, seed only **5 relevant categories** with concise names (**1–2 words** max, e.g. `Routers`, `Fiber Optic`, `Switches`, `Accessories`, `Power Backup`). Generate 5 matching `1:1` (`512 × 512 px`, `.webp`) clean centered product images (**NO text and NO CTA**, since category names render below the circular crop in HTML and auto-link to `/shop?category=<slug>`), upload them to Cloudflare R2 (`<client-slug>/category-<cat-slug>.webp`), and seed their R2 URLs.
 - **Product Seeding Standard:** Seed **6 products under each of the 5 categories (30 products total)** using relevant images from `public/assets/images`, with realistic titles, descriptions, SKUs, stock, and prices. Distribute them as:
   - **10** products in New Arrivals (`isNewArrival: true`)
   - **10** products in Featured Collections (`isFeatured: true`)
@@ -43,19 +43,16 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
   - `socialLinks` (`whatsapp`, `facebook`, and any provided `instagram`, `youtube`, `messenger` URLs) + `floatingContact` (`showWhatsapp: true`, `showPhone: true`)
   - `footerDescription` & `marqueeText` tailored to the client's business niche
   - `metaTitle` & `metaDescription` (SEO-friendly title and description for the brand)
-  - `deliveryChargeInsideDhaka`, `deliveryChargeOutsideDhaka`, and `freeDeliveryThreshold` (if provided)
+  - `deliveryChargeInsideDhaka` and `deliveryChargeOutsideDhaka` (if provided). **NEVER seed `freeDeliveryThreshold`** (leave it unset / `0` unless explicitly requested).
 - **Brands & FAQs Seeding:** Seed relevant `Brand` entries (matching the client's niche) and at least **5 realistic `FAQ` items** covering shipping, warranty/returns, payment, and order tracking.
 - **Super Admin Note:** Always seed the full client `.env.<client>` file content into `GlobalSettings.superAdminNote`.
-- **Banner Prompt Generation (`prompts.md`):** Whenever provisioning a new client, automatically write tailored, niche-specific AI banner prompts into `prompts.md`:
-  - **3 Hero Banners** (`21:9` aspect ratio) and **2 Promo Banners** (`16:10` aspect ratio — Left & Right).
-  - Every prompt MUST specify **100% full-bleed continuous edge-to-edge real-world editorial photography** with natural shallow depth of field (bokeh) — **no split-screen, no solid color side blocks, and no flat panels** — with crisp readable headline, subtitle, and Call-to-Action (CTA) button floating over the softly blurred part of the live scene.
-- **Local Assets vs. Cloudflare R2 Upload Rule:**
-  - **Local `public/assets/images` ONLY (No R2 Upload):** For all demo/seed categories, products, and default banners, ALWAYS pick **git-tracked** relative paths from `public/assets/images/...` (verified via `git ls-files public/assets/images`) and **NEVER upload them to Cloudflare R2**.
-  - **Upload to Cloudflare R2 ONLY for External Client Assets (outside `public/assets/images`):**
-    - **Logo:** Upload the client's provided logo image to Cloudflare R2 (`<client-slug>/logo.<ext>`) and save the public CDN URL in `GlobalSettings.logoUrl`.
-    - **Hero Banners:** When the client provides generated hero banners (outside `public/assets/images`), upload them to Cloudflare R2 (`<client-slug>/hero-banner-1.webp`, etc.), replace the `banners` collection, and link every banner (`link` and `primaryBtnLink`) to `'/shop'`.
-    - **Promo Banners:** When the 2 generated promo banners are ready, upload them to Cloudflare R2 (`<client-slug>/promo-banner-left.webp` and `<client-slug>/promo-banner-right.webp`) and save them in `GlobalSettings.promoBanners` (`left` & `right`) with `link: '/shop'` and `isActive: true`.
-    - **Client Product Images:** Whenever the client provides real product photos from outside `public/assets/images`, upload them to Cloudflare R2 (`<client-slug>/<product-slug>.<ext>`) and seed those products with accurate Bengali/English titles, detailed descriptions, and realistic prices.
+- **Automated AI Asset Generation, WebP Conversion & R2 Seeding Rule:**
+  Whenever provisioning a new client, automatically generate all storefront brand assets (using the built-in image generator), convert them to optimized `.webp`, upload them to Cloudflare R2 (default `jiapixel-media/<client-slug>/...` before domain access, or `<client-slug>-media/...` after domain access), and seed their CDN URLs in MongoDB:
+  - **Logo (`1:1`, `512 × 512 px`, `.webp`):** If the user provides a logo, convert it to `.webp` and upload to R2 (`<client-slug>/logo.webp`). If no logo is provided, generate a clean `1:1` brand logo matching the store name & niche (compatible with `logoShape: 'rounded'`), convert to `.webp`, upload to R2, and save in `GlobalSettings.logoUrl`.
+  - **3 Hero Banners (`21:9`, `1920 × 823 px`, `.webp`):** Generate 3 niche-specific **100% full-bleed continuous edge-to-edge editorial photography** banners (no split-screen, no solid color side blocks) with crisp in-image **Headline, Subtitle, and CTA button** (e.g., `SHOP NOW` / `EXPLORE NOW`) since `HeroAarong` renders clickable images with no HTML text overlay. Upload to R2 (`<client-slug>/hero-banner-1.webp`..`3.webp`) and seed in `banners` with `link: '/shop'` and `primaryBtnLink: '/shop'`.
+  - **2 Promo Banners (`16:10`, `1280 × 800 px`, `.webp` — Single-Tenant Left & Right):** Generate 2 niche-specific full-bleed editorial promo banners with crisp in-image **Headline, Subtitle, and CTA button** (`SHOP NOW`), convert to `.webp`, upload to R2 (`<client-slug>/promo-banner-left.webp` and `<client-slug>/promo-banner-right.webp`), and seed in `GlobalSettings.promoBanners` (`left` & `right`) with `link: '/shop'` and `isActive: true`.
+  - **5 Category Images (`1:1`, `512 × 512 px`, `.webp`):** Generate 5 clean, centered product images with **NO text and NO CTA** (since `CategoryV1` renders the category name below the circular crop in HTML and auto-links to `/shop?category=<slug>`), convert to `.webp`, upload to R2 (`<client-slug>/category-<cat-slug>.webp`), and seed in `categories`.
+  - **Demo Products vs. Client Product Photos:** For the 30 demo seed products, keep using **git-tracked** relative paths from `public/assets/images/...` (verified via `git ls-files public/assets/images`) without uploading them to R2. Whenever the client provides real product photos, convert them to `.webp`, upload to R2 (`<client-slug>/<product-slug>.webp`), and seed them.
 - **No Pre-Set Password for Seeded Client Admins:** When seeding a client `admin` user in MongoDB, **NEVER set a default `password` field** unless explicitly requested — leave `password` unset so the admin can log in directly and set their own password.
 - **Custom Domain & Dedicated R2 Onboarding Rule (When Client Gives Domain Access):**
   Whenever a client provides custom domain access (`<domain>`, e.g. `bddropship.com`), automatically perform all of the following steps in order:
@@ -100,4 +97,35 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
          - **Browser TTL:** `Respect origin TTL` | **Status:** `Active`
   4. **Replace `GlobalSettings.superAdminNote` on `/admin/system-design`:**
      - Remove/overwrite any old note in `GlobalSettings.superAdminNote` in MongoDB and seed the **updated `.env` content** so the System Design admin note always matches the live configuration.
+- **Client Slug & Vercel Project Naming Rule (`-jiapixel` Suffix):**
+  Every new client slug (and its Vercel project name/URL) MUST end with `-jiapixel`. For example, for `"Taqwa Online Shop"`, the slug MUST be `taqwa-online-shop-jiapixel` and the command MUST be:
+  `npm run new-client -- taqwa-online-shop-jiapixel "Taqwa Online Shop"` (producing `https://taqwa-online-shop-jiapixel.vercel.app`).
+- **Automated GitHub Environment, `ENV_FILE`, Cloudflare R2 & Vercel Deployment Rule (`npm run new-client`):**
+  Whenever a new client project is created via `npm run new-client -- <slug>-jiapixel "<Store Name>"` (e.g., `npm run new-client -- taqwa-online-shop-jiapixel "Taqwa Online Shop"`), the agent MUST automatically complete the full end-to-end provisioning and deployment pipeline using the connected `gh` CLI (GitHub plugin) and Cloudflare MCP / API (`MdImranHossen01/SingleTenantE-Commerce`):
+  1. **Keep Default Shared R2 Bucket Initially (Before Domain Access):**
+     - Do **NOT** create a new Cloudflare R2 bucket during initial `npm run new-client` setup. Keep using the default shared `jiapixel-media` bucket until custom domain access is provided.
+  2. **Create GitHub Environment (`<slug>`):**
+     - Automatically create the environment in Repository Settings → Environments:
+       `gh api --method PUT repos/MdImranHossen01/SingleTenantE-Commerce/environments/<slug>`
+  3. **Upload `ENV_FILE` Secret to GitHub Environment:**
+     - Automatically upload the full contents of `.env.<slug>` as the `ENV_FILE` secret in that environment:
+       `gh secret set ENV_FILE --env <slug> --repo MdImranHossen01/SingleTenantE-Commerce < .env.<slug>`
+  4. **Commit, Push & Deploy via GitHub Actions:**
+     - Commit and push `clients.json` and `.github/workflows/vercel-deploy.yml` (never commit `.env.<slug>`).
+     - Trigger the Vercel deployment directly from GitHub Actions:
+       `gh workflow run vercel-deploy.yml --repo MdImranHossen01/SingleTenantE-Commerce -f target_client=<slug>`
+     - Monitor the workflow run (`gh run list` / `gh run view`) until it completes successfully and confirm the live deployment.
+  5. **When Custom Domain Access Arrives (Dedicated R2 Bucket + Env Update + Re-deploy):**
+     - **Only after receiving custom domain access (`<domain>`):** create the dedicated Cloudflare R2 bucket `<slug>-media` via Cloudflare MCP / API, attach & enable custom domain `cdn.<domain>`, and apply the standard CORS policy (`GET`, `HEAD`, `PUT`, `POST`, `DELETE`, `AllowedOrigins: ["*"]`, `AllowedHeaders: ["*"]`, `MaxAgeSeconds: 3600`).
+     - Update `.env.<slug>` with the custom domain URLs, `R2_BUCKET_NAME="<slug>-media"`, `NEXT_PUBLIC_R2_PUBLIC_URL="https://cdn.<domain>"`, and `CLOUDFLARE_ZONE_ID`.
+     - Immediately re-upload the updated `.env.<slug>` to GitHub Environment `<slug>` via `gh secret set ENV_FILE --env <slug> --repo MdImranHossen01/SingleTenantE-Commerce < .env.<slug>`, update `GlobalSettings.superAdminNote` in MongoDB, and re-trigger `gh workflow run vercel-deploy.yml --repo MdImranHossen01/SingleTenantE-Commerce -f target_client=<slug>`.
+- **Automated Vercel + Cloudflare Domain & Subdomain Setup Rule:**
+  Whenever adding a custom domain or subdomain to a Vercel project and configuring its DNS on Cloudflare (using the connected Vercel MCP and Cloudflare MCP):
+  1. **Add Domain/Subdomain to Vercel:** Call `add_project_domain` on the target Vercel project and inspect the returned DNS requirements (`A` / `CNAME`) and any `verification` records (such as `TXT` `_vercel` / `vc-domain-verify=...`).
+  2. **Add Cloudflare DNS Records (`Proxied: OFF` Initially):**
+     - If Vercel requires a `TXT` ownership verification record, add that `TXT` record in Cloudflare DNS.
+     - Add the required `A` / `CNAME` record in Cloudflare DNS with **`proxied: false` (Grey Cloud / DNS Only)** so Vercel can verify DNS and issue the SSL certificate cleanly.
+  3. **Verify Domain & SSL Propagation on Vercel:** Call `verify_project_domain` and `get_domain_config` until `verified: true`, `misconfigured: false`, and SSL is active/propagated.
+  4. **Enable Cloudflare Proxy (`Proxied: ON`):** Once Vercel verification and SSL propagation succeed, update the `A` / `CNAME` record in Cloudflare DNS to **`proxied: true` (Orange Cloud)**.
+  5. **Purge Cloudflare Cache & Confirm Live:** Run Cloudflare cache purge (`purge_everything: true`) on the zone and verify the domain/subdomain responds successfully over `HTTPS`.
 <!-- END:nextjs-agent-rules -->
