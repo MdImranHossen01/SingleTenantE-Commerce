@@ -100,6 +100,16 @@ This project is a multi-version e-commerce platform (not a multi-tenant project)
 - **Client Slug & Vercel Project Naming Rule (`-jiapixel` Suffix):**
   Every new client slug (and its Vercel project name/URL) MUST end with `-jiapixel`. For example, for `"Taqwa Online Shop"`, the slug MUST be `taqwa-online-shop-jiapixel` and the command MUST be:
   `npm run new-client -- taqwa-online-shop-jiapixel "Taqwa Online Shop"` (producing `https://taqwa-online-shop-jiapixel.vercel.app`).
+- **MongoDB Atlas 10-Database Capacity Check & Auto Project Rotation Rule (Before `npm run new-client`):**
+  Before provisioning ANY new client in `FashionVally` or `SingleTenant-Master`:
+  1. **Check Current Active Atlas Cluster Database Count:** Inspect `MONGODB_URI` in `D:\project\SingleTenant-Master\.env.provisioner` and `D:\project\FashionVally\.env.provisioner` and count the existing user databases on that cluster (excluding `admin`, `local`, `config`).
+  2. **If `< 10` User Databases Exist:** Proceed to create the new client database on the current cluster as usual.
+  3. **If `>= 10` User Databases Already Exist (Rotate to a New Atlas Project):**
+     - Create a **new MongoDB Atlas Project** (e.g., `project 4`, `project 5`, etc.) under `Md. Imran's Org - 2026-07-17`.
+     - Create a new **Free (M0) Cluster** in **Mumbai, India (`AWS / ap-south-1`)**.
+     - Add **`0.0.0.0/0`** to the project's **Network Access → IP Access List**.
+     - Create a **Database User** with strong password and read/write permissions (`atlasAdmin` / `readWriteAnyDatabase`).
+     - Update `MONGODB_URI` in **BOTH** `D:\project\SingleTenant-Master\.env.provisioner` and `D:\project\FashionVally\.env.provisioner` with the new cluster's connection string before running `npm run new-client`.
 - **Automated GitHub Environment, `ENV_FILE`, Cloudflare R2 & Vercel Deployment Rule (`npm run new-client`):**
   Whenever a new client project is created via `npm run new-client -- <slug>-jiapixel "<Store Name>"` (e.g., `npm run new-client -- taqwa-online-shop-jiapixel "Taqwa Online Shop"`), the agent MUST automatically complete the full end-to-end provisioning and deployment pipeline using the connected `gh` CLI (GitHub plugin) and Cloudflare MCP / API (`MdImranHossen01/SingleTenantE-Commerce`):
   1. **Keep Default Shared R2 Bucket Initially (Before Domain Access):**

@@ -41,6 +41,7 @@ on:
           - shwastir-bazar-jiapixel
           - ma-pharmacy-jiapixel
           - seba-jiapixel
+          - pahar-shop-jiapixel
 
 jobs:
   prepare:
