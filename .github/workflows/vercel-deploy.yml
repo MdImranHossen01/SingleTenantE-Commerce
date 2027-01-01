@@ -43,6 +43,7 @@ on:
           - pahar-shop-jiapixel
           - rare-jiapixel
           - shotobag-khati-jiapixel
+          - goods-laboratory-jiapixel
 
 jobs:
   prepare:
