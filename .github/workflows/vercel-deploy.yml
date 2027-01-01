@@ -42,6 +42,7 @@ on:
           - ma-pharmacy-jiapixel
           - pahar-shop-jiapixel
           - rare-jiapixel
+          - shotobag-khati-jiapixel
 
 jobs:
   prepare:
