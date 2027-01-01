@@ -24,8 +24,10 @@ import {
   getCachedFAQs,
   getCachedSettings,
   getCachedActiveCoupon,
-  getCachedCombos
+  getCachedCombos,
+  getCachedBrands
 } from '@/lib/data-fetching';
+import { AsmiHomeSections } from '@/components/storefront/AsmiHomeSections';
 import { generateOrganizationSchema } from '@/lib/seo';
 import Script from 'next/script';
 
@@ -136,6 +138,11 @@ async function getHomeData() {
       getCachedCombos(12)
     ]);
 
+    const isAsmiLayout = settings?.uiTemplates?.layout === 'asmi';
+    const [brands, allProducts] = isAsmiLayout
+      ? await Promise.all([getCachedBrands(), getCachedProducts({}, 80)])
+      : [[], []];
+
     return {
       banners,
       categories,
@@ -147,7 +154,9 @@ async function getHomeData() {
       faqs: faqs && faqs.length > 0 ? faqs : [],
       settings,
       activeCoupon,
-      combos
+      combos,
+      brands: brands || [],
+      allProducts: allProducts || []
     };
   } catch (error) {
     console.error("Error fetching home data via cache:", error);
@@ -160,7 +169,9 @@ async function getHomeData() {
       trending: [],
       blogs: [],
       faqs: [],
-      combos: []
+      combos: [],
+      brands: [],
+      allProducts: []
     };
   }
 }
@@ -176,6 +187,24 @@ export default async function Home() {
 
   const orgSchema = data.settings ? await generateOrganizationSchema(data.settings) : null;
   const isLayoutV3 = ui.layout === 'v3';
+  const isLayoutAsmi = ui.layout === 'asmi';
+
+  const asmiCategoryRows = isLayoutAsmi
+    ? (data.categories || [])
+        .filter((cat: any) => !cat.parentCategory && cat.isActive !== false)
+        .map((category: any) => {
+          const catId = String(category._id);
+          const products = (data.allProducts || []).filter((p: any) =>
+            (p.categories || []).some((c: any) => {
+              const cid = typeof c === 'object' ? c?._id : c;
+              return String(cid || '') === catId;
+            })
+          );
+          return { category, products };
+        })
+        .filter((row: any) => row.products.length > 0)
+        .slice(0, 8)
+    : [];
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -187,9 +216,23 @@ export default async function Home() {
         />
       )}
       {/* 0. Free Delivery Announcement Bar */}
-      <FreeDeliveryBanner settings={data.settings} />
+      {!isLayoutAsmi && <FreeDeliveryBanner settings={data.settings} />}
 
-      {isLayoutV3 ? (
+      {isLayoutAsmi ? (
+        <>
+          <HeroSlider banners={data.banners} style={ui.hero} layout={ui.layout} />
+          <CategoryShowcase categories={data.categories} style={ui.categories} />
+          <AsmiHomeSections
+            flashSale={data.flashSale}
+            featuredProducts={data.featuredProducts}
+            newArrivals={data.newArrivals}
+            trending={data.trending}
+            categoryRows={asmiCategoryRows}
+            brands={data.brands}
+            cardStyle={ui.productCard}
+          />
+        </>
+      ) : isLayoutV3 ? (
         <div className="container mx-auto max-w-[1400px] px-0 py-0 lg:px-4 lg:py-4 flex gap-6 items-start">
           {/* Left Sticky Sidebar */}
           <aside className="w-64 shrink-0 hidden lg:block sticky top-14 bg-card rounded-xl border border-border/80 shadow-sm p-4 overflow-y-auto max-h-[calc(100vh-80px)] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">

@@ -10,6 +10,7 @@ const FooterV4 = dynamic(() => import('./footers/FooterV4'));
 const FooterV5 = dynamic(() => import('./footers/FooterV5'));
 const FooterV6 = dynamic(() => import('./footers/FooterV6'));
 const FooterAarong = dynamic(() => import('./footers/FooterAarong'));
+const FooterAsmi = dynamic(() => import('./footers/FooterAsmi'));
 
 export const FooterSelector = ({ style }: { style: string }) => {
   switch (style) {
@@ -20,6 +21,7 @@ export const FooterSelector = ({ style }: { style: string }) => {
     case 'v5': return <FooterV5 />;
     case 'v6': return <FooterV6 />;
     case 'aarong': return <FooterAarong />;
+    case 'asmi': return <FooterAsmi />;
     default: return <FooterV1 />;
   }
 };
@@ -32,6 +34,7 @@ const ProductDetailsV4 = dynamic(() => import('./product-details/ProductDetailsV
 const ProductDetailsV5 = dynamic(() => import('./product-details/ProductDetailsV5'));
 const ProductDetailsV6 = dynamic(() => import('./product-details/ProductDetailsV6'));
 const ProductDetailsAarong = dynamic(() => import('./product-details/ProductDetailsAarong'));
+const ProductDetailsAsmi = dynamic(() => import('./product-details/ProductDetailsAsmi'));
 
 export const ProductDetailsSelector = ({ style, product }: { style: string, product: any }) => {
   const renderDetails = () => {
@@ -43,6 +46,7 @@ export const ProductDetailsSelector = ({ style, product }: { style: string, prod
       case 'v5': return <ProductDetailsV5 product={product} />;
       case 'v6': return <ProductDetailsV6 product={product} />;
       case 'aarong': return <ProductDetailsAarong product={product} />;
+      case 'asmi': return <ProductDetailsAsmi product={product} />;
       default: return <ProductDetailsV1 product={product} />;
     }
   };

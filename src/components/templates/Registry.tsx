@@ -10,6 +10,7 @@ const NavbarV6 = dynamic(() => import('./navbars/NavbarV6'));
 const NavbarAarong = dynamic(() => import('./navbars/NavbarAarong'));
 const NavbarGhorerBazar = dynamic(() => import('./navbars/NavbarGhorerBazar'));
 const NavbarFalak = dynamic(() => import('./navbars/NavbarFalak'));
+const NavbarAsmi = dynamic(() => import('./navbars/NavbarAsmi'));
 
 export const NavbarSelector = ({ style }: { style: string }) => {
   switch (style) {
@@ -22,6 +23,7 @@ export const NavbarSelector = ({ style }: { style: string }) => {
     case 'aarong': return <NavbarAarong />;
     case 'ghorer-bazar': return <NavbarGhorerBazar />;
     case 'falak': return <NavbarFalak />;
+    case 'asmi': return <NavbarAsmi />;
     default: return <NavbarV1 />;
   }
 };
@@ -37,6 +39,7 @@ const HeroV7 = dynamic(() => import('./heros/HeroV7'));
 const HeroAarong = dynamic(() => import('./heros/HeroAarong'));
 const HeroGhorerBazar = dynamic(() => import('./heros/HeroGhorerBazar'));
 const HeroFalak = dynamic(() => import('./heros/HeroFalak'));
+const HeroAsmi = dynamic(() => import('./heros/HeroAsmi'));
 
 export const HeroSelector = ({ style, banners, layout, onSlideChange }: { style: string, banners: any[], layout?: string, onSlideChange?: (index: number) => void }) => {
   switch (style) {
@@ -50,6 +53,7 @@ export const HeroSelector = ({ style, banners, layout, onSlideChange }: { style:
     case 'aarong': return <HeroAarong banners={banners} layout={layout} onSlideChange={onSlideChange} />;
     case 'ghorer-bazar': return <HeroGhorerBazar banners={banners} onSlideChange={onSlideChange} />;
     case 'falak': return <HeroFalak banners={banners} onSlideChange={onSlideChange} />;
+    case 'asmi': return <HeroAsmi banners={banners} onSlideChange={onSlideChange} />;
     default: return <HeroV1 banners={banners} layout={layout} onSlideChange={onSlideChange} />;
   }
 };
@@ -64,6 +68,7 @@ const ProductCardV6 = dynamic(() => import('./product-cards/ProductCardV6'));
 const ProductCardV7 = dynamic(() => import('./product-cards/ProductCardV7'));
 const ProductCardV8 = dynamic(() => import('./product-cards/ProductCardV8'));
 const ProductCardAarong = dynamic(() => import('./product-cards/ProductCardAarong'));
+const ProductCardAsmi = dynamic(() => import('./product-cards/ProductCardAsmi'));
 
 export const ProductCardSelector = ({ style, product, isFlashSale, priority, layout }: { style: string, product: any, isFlashSale?: boolean, priority?: boolean, layout?: string }) => {
   switch (style) {
@@ -76,6 +81,7 @@ export const ProductCardSelector = ({ style, product, isFlashSale, priority, lay
     case 'v7': return <ProductCardV7 product={product} isFlashSale={isFlashSale} />;
     case 'v8': return <ProductCardV8 product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
     case 'aarong': return <ProductCardAarong product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
+    case 'asmi': return <ProductCardAsmi product={product} isFlashSale={isFlashSale} priority={priority} layout={layout} />;
     default: return <ProductCardV1 product={product} isFlashSale={isFlashSale} />;
   }
 };
@@ -87,6 +93,7 @@ const CategoryV3 = dynamic(() => import('./categories/CategoryV3'));
 const CategoryV4 = dynamic(() => import('./categories/CategoryV4'));
 const CategoryV5 = dynamic(() => import('./categories/CategoryV5'));
 const CategoryAarong = dynamic(() => import('./categories/CategoryAarong'));
+const CategoryAsmi = dynamic(() => import('./categories/CategoryAsmi'));
 
 export const CategorySelector = ({ style, categories }: { style: string, categories: any[] }) => {
   // Only show main categories (where parentCategory is null, undefined or empty)
@@ -99,6 +106,7 @@ export const CategorySelector = ({ style, categories }: { style: string, categor
     case 'v4': return <CategoryV4 categories={mainCategories} />;
     case 'v5': return <CategoryV5 categories={mainCategories} />;
     case 'aarong': return <CategoryAarong categories={mainCategories} />;
+    case 'asmi': return <CategoryAsmi categories={mainCategories} />;
     default: return <CategoryV1 categories={mainCategories} />;
   }
 };

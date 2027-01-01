@@ -31,17 +31,27 @@ export default async function PublicLayout({ children }: { children: React.React
     footer: settings?.uiTemplates?.footer || 'v1',
   };
 
+  const isAsmiShell = ui.layout === 'asmi' || ui.navbar === 'asmi';
+
   return (
     <>
       {showBlocker && <SubscriptionBlocker brandName={storeName} />}
-      {ui.layout !== 'v2' && marqueeText && <Marquee marqueeText={marqueeText} />}
+      {!isAsmiShell && ui.layout !== 'v2' && marqueeText && <Marquee marqueeText={marqueeText} />}
       <Navbar style={ui.navbar} />
-      <main className="flex-1">{children}</main>
-      <div className="pb-16 md:pb-0">
-        <Footer style={ui.footer} />
+      <div
+        className={
+          isAsmiShell
+            ? 'flex-1 flex flex-col pt-[100px] lg:pt-[77px] lg:pl-[230px] [[data-asmi-sidebar=closed]_&]:lg:pl-0 transition-[padding] duration-200'
+            : 'flex-1 flex flex-col'
+        }
+      >
+        <main className="flex-1">{children}</main>
+        <div className={isAsmiShell ? 'pb-16 lg:pb-0' : 'pb-16 md:pb-0'}>
+          <Footer style={ui.footer} />
+        </div>
       </div>
       <ScrollToTop />
-      <MobileBottomNavbar />
+      {!isAsmiShell && <MobileBottomNavbar />}
     </>
   );
 }

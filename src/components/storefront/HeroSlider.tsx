@@ -80,9 +80,10 @@ export function HeroSlider({
     (layout || '').toLowerCase() === 'v2' ||
     isV2;
   const isAarong = activeStyle === 'aarong';
+  const isAsmi = activeStyle === 'asmi';
   const isGhorerBazar = activeStyle === 'ghorer-bazar';
   const isFalak = activeStyle === 'falak';
-  const isImageOnlyHero = isAarong || isGhorerBazar || isFalak;
+  const isImageOnlyHero = isAarong || isAsmi || isGhorerBazar || isFalak;
   const isV3 = activeStyle === 'v3';
   const isV4 = activeStyle === 'v4';
   const isV5 = activeStyle === 'v5';
