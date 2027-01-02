@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { checkAiCreditLimit, recordAiUsage } from "@/lib/ai-usage-tracker";
 
 export interface ChatMessage {
   role: 'user' | 'model';
@@ -95,6 +96,12 @@ export const getChatResponse = async (
 
   const systemInstruction = buildSystemInstruction(profile);
 
+  // 0. Enforce per-project Super Admin AI Credit Limit before any API call
+  const creditStatus = await checkAiCreditLimit();
+  if (!creditStatus.allowed) {
+    return "দুঃখিত, এই ওয়েবসাইটের AI ক্রেডিট লিমিট শেষ হয়ে গেছে। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।";
+  }
+
   // 1. Resolve Gemini Key(s)
   const effectiveGeminiKey =
     apiKey || process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY || "";
@@ -162,11 +169,11 @@ export const getChatResponse = async (
 
   // Second line of defense (or primary if only OpenRouter key is configured): OpenRouter
   if (effectiveOpenRouterKey) {
-    // Exact free & fast fallback models used in Trishna Electronics
+    // Low-cost paid Gemini Flash Lite models via OpenRouter (no free models)
     const candidateModels = [
-      "openrouter/free",
-      "nvidia/nemotron-3.5-lightning:free",
-      "google/gemini-2.0-flash-001",
+      "google/gemini-2.5-flash-lite",
+      "google/gemini-3.1-flash-lite",
+      "google/gemini-3.5-flash-lite",
       "google/gemini-2.5-flash",
     ];
 
@@ -197,6 +204,7 @@ export const getChatResponse = async (
             model,
             messages,
             max_tokens: 1500,
+            usage: { include: true },
           }),
         });
 
@@ -205,6 +213,12 @@ export const getChatResponse = async (
           const text = data.choices?.[0]?.message?.content;
           if (text) {
             console.log(`✅ OpenRouter response successful with model: ${model}`);
+            await recordAiUsage({
+              promptTokens: data.usage?.prompt_tokens,
+              completionTokens: data.usage?.completion_tokens,
+              totalTokens: data.usage?.total_tokens,
+              costUsd: typeof data.usage?.cost === 'number' ? data.usage.cost : undefined,
+            });
             return text;
           }
         } else {

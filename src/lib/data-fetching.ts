@@ -300,7 +300,7 @@ export const sanitizePublicSettings = (settings: any) => {
     process.env.OPENROUTER_API_KEY
   );
   delete safe.aiConfig;
-  safe.aiConfig = { enabled: hasAiKey };
+  safe.aiConfig = { enabled: Boolean(settings?.aiConfig?.enabled === true && hasAiKey) };
   delete safe.facebookAccessToken;
   delete safe.facebookTestEventCode;
   delete safe.tiktokAccessToken;

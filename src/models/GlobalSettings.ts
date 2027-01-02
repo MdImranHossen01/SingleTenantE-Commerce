@@ -125,8 +125,20 @@ export interface IGlobalSettings extends Document {
     clientSecret?: string;
   };
   aiConfig?: {
+    enabled?: boolean;
     geminiApiKey?: string;
     openRouterApiKey?: string;
+    creditLimitUsd?: number;
+  };
+  aiUsage?: {
+    totalCostUsd?: number;
+    dailyCostUsd?: number;
+    monthlyCostUsd?: number;
+    dailyDate?: string;
+    monthlyKey?: string;
+    totalRequests?: number;
+    totalTokens?: number;
+    lastUsedAt?: Date;
   };
   uiTemplates?: {
     layout?: string;
@@ -255,8 +267,20 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
       clientSecret: { type: String, default: '' },
     },
     aiConfig: {
+      enabled: { type: Boolean, default: false },
       geminiApiKey: { type: String },
-      openRouterApiKey: { type: String }
+      openRouterApiKey: { type: String },
+      creditLimitUsd: { type: Number, default: 0 },
+    },
+    aiUsage: {
+      totalCostUsd: { type: Number, default: 0 },
+      dailyCostUsd: { type: Number, default: 0 },
+      monthlyCostUsd: { type: Number, default: 0 },
+      dailyDate: { type: String, default: '' },
+      monthlyKey: { type: String, default: '' },
+      totalRequests: { type: Number, default: 0 },
+      totalTokens: { type: Number, default: 0 },
+      lastUsedAt: { type: Date },
     },
     uiTemplates: { type: Object, default: {} },
     saasSubscription: {

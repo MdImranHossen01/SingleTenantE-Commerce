@@ -18,6 +18,9 @@ export async function POST(req: NextRequest) {
     const settingsDoc = await GlobalSettings.findOne().sort({ updatedAt: -1 }).lean();
     const settings: any = settingsDoc || {};
     const aiConfig = settings.aiConfig || {};
+    if (aiConfig.enabled !== true) {
+      return NextResponse.json({ error: 'AI Chatbot is currently turned off.' }, { status: 403 });
+    }
 
     const apiKey =
       aiConfig.geminiApiKey ||

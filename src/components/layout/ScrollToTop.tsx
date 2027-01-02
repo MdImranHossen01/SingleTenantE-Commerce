@@ -70,11 +70,7 @@ export function ScrollToTop() {
   const showPhone = settings?.floatingContact?.showPhone ?? false;
   const showMessenger = settings?.floatingContact?.showMessenger ?? false;
 
-  const isAiChatbotEnabled = Boolean(
-    settings?.aiConfig?.enabled ||
-    settings?.aiConfig?.geminiApiKey ||
-    settings?.aiConfig?.openRouterApiKey
-  );
+  const isAiChatbotEnabled = Boolean(settings?.aiConfig?.enabled === true);
 
   const activeContacts = useMemo<ContactChannel[]>(() => {
     const items: ContactChannel[] = [];
