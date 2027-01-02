@@ -14,6 +14,48 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const mongoose = require('mongoose');
+const sharp = require('sharp');
+const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+
+async function processAndUploadLogo1x1(logoUrl, slug, clientEnv) {
+  if (!logoUrl || !/^https?:\/\//i.test(logoUrl)) return logoUrl || '/logo.webp';
+  try {
+    console.log(`🖼️ Downloading customer logo and converting to 1:1 (512x512) WebP...`);
+    const res = await fetch(logoUrl);
+    if (!res.ok) return logoUrl;
+    const rawBuf = Buffer.from(await res.arrayBuffer());
+    const squareBuf = await sharp(rawBuf)
+      .resize(456, 456, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+      .extend({ top: 28, bottom: 28, left: 28, right: 28, background: { r: 255, g: 255, b: 255, alpha: 1 } })
+      .webp({ quality: 92 })
+      .toBuffer();
+
+    const s3 = new S3Client({
+      region: 'auto',
+      endpoint: `https://${clientEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: clientEnv.R2_ACCESS_KEY_ID,
+        secretAccessKey: clientEnv.R2_SECRET_ACCESS_KEY,
+      },
+    });
+    const key = `${slug}/logo.webp`;
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: clientEnv.R2_BUCKET_NAME,
+        Key: key,
+        Body: squareBuf,
+        ContentType: 'image/webp',
+        CacheControl: 'public, max-age=31536000, immutable',
+      })
+    );
+    const cdnUrl = `${String(clientEnv.NEXT_PUBLIC_R2_PUBLIC_URL || 'https://cdn.jiapixel.com').replace(/\/$/, '')}/${key}`;
+    console.log(`✅ 1:1 Logo uploaded to R2: ${cdnUrl}`);
+    return cdnUrl;
+  } catch (err) {
+    console.warn('⚠️ Logo 1:1 R2 upload failed, using original URL:', err?.message || err);
+    return logoUrl;
+  }
+}
 
 const ROOT = path.resolve(__dirname, '..');
 const JIAPIXEL_ENV = 'D:/project/jiapixel/.env.local';
@@ -103,11 +145,15 @@ async function seedClientDatabase(slug, details, envRaw) {
     { upsert: true }
   );
 
-  // 2. Seed GlobalSettings (per AGENTS.md defaults, no freeDeliveryThreshold)
+  // 2. Process Logo to 1:1 WebP & upload to R2 if customer sent one on WhatsApp
+  const finalLogoUrl = await processAndUploadLogo1x1(details.logoUrl, slug, clientEnv);
+
+  // Seed GlobalSettings (per AGENTS.md defaults, no freeDeliveryThreshold)
   await db.collection('globalsettings').deleteMany({});
   await db.collection('globalsettings').insertOne({
     brandName: shopName,
-    logoUrl: details.logoUrl || '/logo.webp',
+    logoUrl: finalLogoUrl,
+    faviconUrl: finalLogoUrl,
     metaTitle: `${shopName} | Online Store Bangladesh`,
     metaDescription: `Shop authentic quality products at ${shopName}. Fast nationwide delivery across Bangladesh.`,
     footerDescription: `${shopName} — Your trusted online shopping destination in Bangladesh.`,
