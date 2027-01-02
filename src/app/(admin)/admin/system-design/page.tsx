@@ -25,6 +25,7 @@ import {
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { AiUsageCard } from '@/components/admin/AiUsageCard';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -536,6 +537,9 @@ export default function SuperConfigPage() {
               </div>
            </CardContent>
         </Card>
+
+        {/* Live AI Usage & Credit Limits (Super Admin Only) */}
+        <AiUsageCard className="lg:col-span-3" />
 
         {/* Design Templates */}
         <Card className="lg:col-span-3 border-2 border-primary/10 shadow-none overflow-hidden rounded-3xl">
